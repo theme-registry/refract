@@ -160,7 +160,7 @@ describe("modes — CSS emit (dual media + attribute blocks)", () => {
     const css = theme.css as string;
 
     expect(css).toContain("@media (prefers-color-scheme: dark) {");
-    expect(css).toContain(':root[data-theme="dark"] {');
+    expect(css).toContain(':root[data-theme="dark"], [data-theme="dark"] {');
     // Both blocks redefine the SAME base var name.
     const occurrences = css.split("--dt-colors-surface: rgb(13, 17, 23);").length - 1;
     expect(occurrences).toBe(2);
@@ -177,7 +177,7 @@ describe("modes — CSS emit (dual media + attribute blocks)", () => {
   it("an arbitrary named mode (no OS signal) emits attribute-only", () => {
     const theme = build({ modes: ["dark", "light", "hc"], colors: { surface: { base: "#ffffff", modes: [{ mode: "hc", base: "#000000" }] } } });
     const css = theme.css as string;
-    expect(css).toContain(':root[data-theme="hc"] {');
+    expect(css).toContain(':root[data-theme="hc"], [data-theme="hc"] {');
     expect(css.includes("prefers-color-scheme: hc")).toBe(false);
   });
 
@@ -195,7 +195,7 @@ describe("modes — CSS emit (dual media + attribute blocks)", () => {
     const theme = build({ typography: { letterSpacing: { base: "0", modes: [{ mode: "dark", base: "0.01em" }] } } });
     const css = theme.css as string;
     expect(css).toContain("--dt-typography-letterspacing: 0.01em;");
-    expect(css).toContain(':root[data-theme="dark"] {');
+    expect(css).toContain(':root[data-theme="dark"], [data-theme="dark"] {');
   });
 
   it("a custom prefix renames mode var names too (MFE isolation)", () => {
@@ -245,5 +245,58 @@ describe("modes — override() re-derivation", () => {
     const parent = build({ colors: { ink: { base: "#ffffff", modes: [{ mode: "dark", modifiers: [{ darken: 80 }] }] } } });
     const child = parent.override({ colors: { ink: { base: "#c0c0c0", modes: [{ mode: "dark", modifiers: [{ darken: 80 }] }] } } });
     expect(child.css).toContain(`--dt-colors-ink: ${darken("#c0c0c0", 80)};`);
+  });
+});
+
+describe("modes — themed islands ([data-theme] on any element, both ways)", () => {
+  const css = (raw: Record<string, unknown>) => String(build(raw).css);
+  const raw = {
+    breakpoints: { md: 768 },
+    colors: {
+      surface: {
+        base: "#ffffff",
+        tones: false,
+        modes: [{ mode: "dark", base: "#0d1117" }],
+        responsive: [{ breakpoint: "md", query: "min", base: "#f8f9fa" }],
+      },
+      brand: { base: "#4c6ef5", tones: false },
+    },
+    borders: { width: { base: 1, modes: [{ mode: "hc", base: 3 }] } },
+    modes: ["dark", "light", "hc"],
+  };
+  const out = css(raw);
+  /** Every top-level (unindented) block with this selector, joined — each subsystem emits its own. */
+  const block = (selector: string): string => {
+    const blocks = out.split("\n" + selector + " {").slice(1).map(rest => rest.slice(0, rest.indexOf("}")));
+    expect(blocks.length, `missing block ${selector}`).toBeGreaterThan(0);
+    return blocks.join("\n");
+  };
+
+  it("the OS dark block steps aside for an explicit light page", () => {
+    expect(out).toMatch(/@media \(prefers-color-scheme: dark\) \{\s*:root:not\(\[data-theme="light"\]\) \{/);
+  });
+
+  it("a dark block matches any element, keeping the :root specificity for the page toggle", () => {
+    expect(block(':root[data-theme="dark"], [data-theme="dark"]')).toContain("--dt-colors-surface: rgb(13, 17, 23);");
+  });
+
+  it("a light island restores the base value of every var a mode overrides — and only those", () => {
+    const light = block(':root[data-theme="light"], [data-theme="light"]');
+    expect(light).toContain("--dt-colors-surface: rgb(255, 255, 255);");
+    expect(light).toContain("--dt-borders-width: 1px;"); // restored from a custom (hc) mode too
+    expect(light).not.toContain("--dt-colors-brand"); // no mode touches it → inherited as-is
+  });
+
+  it("restores before the breakpoint blocks, and restores the breakpoint's light value inside them", () => {
+    const restore = out.indexOf(':root[data-theme="light"], [data-theme="light"] {');
+    const media = out.indexOf("@media (min-width: 768px)");
+    expect(restore).toBeLessThan(media);
+    expect(out).toMatch(
+      /@media \(min-width: 768px\) \{[^@]*:root\[data-theme="light"\], \[data-theme="light"\] \{\s*--dt-colors-surface: rgb\(248, 249, 250\);/,
+    );
+  });
+
+  it("a theme with no modes emits no island blocks (byte-identical)", () => {
+    expect(css({ colors: { brand: "#4c6ef5" } })).not.toContain("data-theme");
   });
 });

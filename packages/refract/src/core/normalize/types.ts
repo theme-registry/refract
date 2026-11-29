@@ -33,6 +33,13 @@ export type Containers = Record<string, ContainerDefinition>;
 
 export type ResponsiveQuery = "min" | "max" | "exact";
 
+/**
+ * A raw-theme **alias** — `{ ref: "colors.neutral.50" }` in place of a value: the token IS its target
+ * (a live `var(--target)` link in CSS), on a property, its `base`, a variant, a mode or a responsive
+ * entry. With `modifiers` it becomes a derivation instead (colours).
+ */
+export type TokenAlias = { ref: string };
+
 export type ResponsiveOrientation = "landscape" | "portrait";
 
 export type ResponsiveOverride<
@@ -50,7 +57,7 @@ export type ResponsiveOverride<
   mode?: string;
   target?: string;
   orientation?: ResponsiveOrientation;
-} & Partial<{ base: TValue } & TExtra>;
+} & Partial<{ base: TValue | TokenAlias } & TExtra>;
 
 export type NormalizedResponsiveOverride<
   TValue,
@@ -64,7 +71,7 @@ export type VariantValue<
   TValue,
   TExtra extends Record<string, unknown> = {},
   TBreakpoint extends string = string,
-> = TValue | ({ base: TValue } & TExtra);
+> = TValue | TokenAlias | ({ base: TValue | TokenAlias } & TExtra);
 
 /** dec.2 — one modifier dial in a derivation chain: a single-key object `{ [fn]: args }`
  *  (`{ darken: 10 }`, `{ alpha: 40 }`, `{ adjust: { l, c, h } }`). */
@@ -90,7 +97,8 @@ export type ModeValue<
   TExtra extends Record<string, unknown> = {},
 > =
   | (ModeDerivation & Partial<TExtra>)
-  | ({ base?: TValue } & Partial<TExtra>);
+  | (TokenAlias & Partial<TExtra>)
+  | ({ base?: TValue | TokenAlias } & Partial<TExtra>);
 
 /**
  * One entry in a property's `modes` **array** — its `mode` name (the WHEN, validated against the
@@ -108,7 +116,7 @@ export type ExtendedProperty<
   TExtra extends Record<string, unknown> = {},
   TBreakpoint extends string = string,
 > = {
-  base: TValue;
+  base: TValue | TokenAlias;
   responsive?: ResponsiveOverride<TValue, TExtra, TBreakpoint>[];
   variants?: Record<string, VariantValue<TValue, TExtra, TBreakpoint>>;
   modes?: ModeOverride<TValue, TExtra>[];
@@ -126,7 +134,7 @@ export type PropertyValue<
   TValue,
   TExtra extends Record<string, unknown> = {},
   TBreakpoint extends string = string,
-> = TValue | ExtendedProperty<TValue, TExtra, TBreakpoint> | ExternalProperty;
+> = TValue | TokenAlias | ExtendedProperty<TValue, TExtra, TBreakpoint> | ExternalProperty;
 
 export type NormalizedVariantValue<
   TValue,
@@ -281,17 +289,18 @@ type RemoveIndexSignature<T> = {
 
 /**
  * dec.7 — one modifier delta inside a **recipe's** `variants` map (§7A). Layered onto the recipe's
- * own props by `mergeRecipe` to desugar into a flat sibling `<recipe>-<variant>` recipe. **FLAT**: a
- * prop delta (delta wins) or `null` to drop an inherited ref. A variant's conditional behaviour lives
- * in the ITEM's `states`/`responsive` — NOT nested here (no nested `states`/`responsive`/`variants`).
- * (A property variant is a token value → flat; a recipe variant is a sibling recipe → still authored
- * flat here, its states come from the item. Globals is the exception, see {@link GlobalsElementVariantModifier}.)
+ * own props by `mergeRecipe` to desugar into a flat sibling `<recipe>-<variant>` recipe: a prop delta
+ * (delta wins) or `null` to drop an inherited ref; `states` merge by state name and `responsive[]`
+ * concatenates (see `mergeRecipe`). Variants don't nest — no `variants` inside a variant.
  */
 export type RecipeVariantModifier<
   TProps extends Record<string, unknown>,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   TBreakpoint extends string = string,
-> = Partial<TProps> & {
+> = RemoveIndexSignature<{ [K in keyof TProps]?: TProps[K] | null }> & {
+  /** Merged into the recipe's states by state name (a shared state shallow-merges, delta wins). */
+  states?: RecipeStates<TProps>;
+  /** Appended after the recipe's own responsive entries. */
+  responsive?: RecipeResponsiveOverride<TProps, TBreakpoint>[];
   /** A prop delta (delta wins) or `null` to drop an inherited ref. */
   [property: string]: unknown;
 };

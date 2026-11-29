@@ -1248,7 +1248,7 @@ exports[`json adapter — the parts DTCG can't represent > keeps states, respons
       "value": "rgba(0, 0, 0, 0.1)"
     },
     "layout.container--inset": {
-      "ref": "layout.spacing"
+      "value": 0
     },
     "effects.shadow": {
       "struct": [
@@ -1352,10 +1352,12 @@ exports[`json adapter — the parts DTCG can't represent > keeps states, respons
           "value": "auto"
         },
         "padding-left": {
-          "ref": "layout.container--inset"
+          "ref": "layout.container--inset",
+          "value": 0
         },
         "padding-right": {
-          "ref": "layout.container--inset"
+          "ref": "layout.container--inset",
+          "value": 0
         },
         "max-width": {
           "value": "576px"

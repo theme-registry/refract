@@ -55,6 +55,17 @@ const NAMED_DARKER_ORDER = ["dark", "darker"];
  * available during this property's single normalize pass, so it's deferred to the post-build
  * `bakeCrossPropertyDerivations` resolve pass. A bare name or a same-property dotted path is intra.
  */
+/**
+ * A full path to the property's own token (`colors.neutral.900` on `neutral`) means the same as the bare
+ * step name (`"900"`); `colors.neutral` itself means the base. Leaves any other ref untouched.
+ */
+const ownPathStripped = (ref: string | undefined, propertyName: string): string | undefined => {
+  if (ref === undefined) return ref;
+  const own = `colors.${propertyName}`;
+  if (ref === own) return undefined;
+  return ref.startsWith(`${own}.`) ? ref.slice(own.length + 1) : ref;
+};
+
 const isCrossPropertyRef = (ref: string | undefined, propertyName: string): boolean => {
   if (!ref || !ref.includes(".")) return false;
   const [seg0, seg1] = ref.split(".");
@@ -152,7 +163,10 @@ export const finalizePaletteNormalization = (
     tones: normalized.tones === true ? true : undefined,
   });
   if (normalized.aliasOf !== undefined) {
-    const ownBase = Object.entries(derivationSpecs).find(([, spec]) => !spec.ref || spec.ref === "base");
+    const ownBase = Object.entries(derivationSpecs).find(([, spec]) => {
+      const ref = ownPathStripped(spec.ref, name);
+      return !ref || ref === "base";
+    });
     if (ownBase) {
       throw new RefractError(
         "REFRACT_E_PROPERTY",
@@ -163,13 +177,23 @@ export const finalizePaletteNormalization = (
   }
   const baseParseable = normalized.aliasOf === undefined && isParseableColor(normalized.base);
   const hasSteps = !!(normalized.steps && normalized.steps.length);
-  const hasDerivations = Object.keys(derivationSpecs).length > 0;
+  // A cross-property derivation (`{ ref: "colors.neutral.900", modifiers }`) is baked post-build
+  // against its own source, so only a SAME-property derivation needs a derivable local base.
+  const localDerivations = Object.entries(derivationSpecs).filter(
+    ([, spec]) => !isCrossPropertyRef(ownPathStripped(spec.ref, name), name),
+  );
+  const hasDerivations = localDerivations.length > 0;
   const hasHarmony = normalized.harmony !== undefined;
 
   if ((hasSteps || hasDerivations || hasHarmony) && !baseParseable) {
+    const asked = [hasSteps && "steps", hasHarmony && "harmony", hasDerivations && `variant "${localDerivations[0][0]}"`]
+      .filter(Boolean)
+      .join(" / ");
     throw new RefractError(
       "REFRACT_E_STEPS",
-      `colors.${name} declares derived steps/variants but its base "${normalized.base}" is not a hex or [r,g,b] colour.`,
+      `colors.${name} derives ${asked} from its own base, but its base ` +
+        (normalized.base === undefined ? "is missing" : `"${normalized.base}" is not a derivable colour`) +
+        ` — give it a literal colour base, or derive from another token: { ref: "colors.<name>.<step>", modifiers: [...] }.`,
     );
   }
 
@@ -642,6 +666,7 @@ const bakeDerivationVariants = (
     }
     baking.add(variantName);
     const modifiers = parseSpecModifiers(spec, propertyName, variantName);
+    spec = { ...spec, ref: ownPathStripped(spec.ref, propertyName) };
     // dec.4 — a CROSS-property source is deferred: emit UNBAKED (no `base`), carrying the dotted ref
     // + chain. The post-build `bakeCrossPropertyDerivations` pass fills the value; `buildPropertyModel`
     // tolerates a base-less variant that carries a `derive.ref`.

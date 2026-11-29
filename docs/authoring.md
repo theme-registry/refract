@@ -179,10 +179,15 @@ lightness moves look even and one lightness reads the same across hues. A palett
 ```ts
 brand:   { base: "#4c6ef5", lightenBy: 12, darkenBy: 15 },          // tune the named pair (OKLCH ΔL points)
 accent:  { base: "#e64980", steps: [100,200,300,400,500,600,700,800,900] }, // absolute-L ladder: L = (1000 − label)/10
-neutral: { base: "#868e96", variants: { hover: { adjust: { l: 45, c: 0.8 } } } }, // one-shot OKLCH placement
+neutral: { base: "#868e96", variants: { hover: { modifiers: [{ adjust: { l: 45, c: 0.8 } }] } } }, // one-shot OKLCH placement
 danger:  { base: "#e03131", harmony: "complement" },               // auto hue-rotated relatives
 imported: { base: "#24348f", tones: false, variants: { hover: "#2f44a8" } }, // no generated tones at all
 ```
+
+A derived variant always goes through `modifiers` — a bare `{ adjust: … }` is rejected
+(`REFRACT_E_VARIANT`). An authored numeric step can be re-placed the same way and still re-derives
+from the seed, which is how a palette gets a chroma curve:
+`accent: { base: "#e64980", steps: [50, 100, …], variants: { "50": { modifiers: [{ adjust: { l: 95, c: 0.28 } }] } } }`.
 
 `tones: false` turns off both the named set and `steps`, so the property carries only its base and
 the variants you write. A DTCG import sets it, so an imported palette comes out exactly as designed.
@@ -660,6 +665,21 @@ subtree, so a dark island can live inside a light page:
 
 The variables cascade, so nesting works too (a `light` island inside a `dark` region). Use
 `scheme: "both"` to follow the OS by default *and* let a manual `[data-theme]` toggle override it.
+
+The CSS adapter always emits all three, so the OS default, a page toggle and islands work in both
+directions:
+
+```css
+:root[data-theme="light"], [data-theme="light"] { /* base values of every var a mode overrides */ }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { /* dark */ } }
+:root[data-theme="dark"], [data-theme="dark"] { /* dark */ }
+```
+
+`<html data-theme="light">` stays light on a dark OS, and a `data-theme="light"` section inside a
+dark page gets the light values back. One limit comes from CSS itself: a custom property's `var()`
+resolves where it is declared, so an alias declared on `:root` (`--dt-colors-highlight:
+var(--dt-colors-accent)`) keeps the page's value inside an island. Give the alias its own `modes`
+entry if it has to flip inside islands.
 
 ## Build to disk
 

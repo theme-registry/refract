@@ -50,6 +50,17 @@ const sizesRef = (variant: string): Ref => ({
 const configRef = (key: string): Ref => ({ ref: `layout.${key}` });
 const literal = (value: string | number): Ref => ({ value });
 
+/** Which of the layout scales the theme declares — a defaulted config ref only points at one that exists. */
+export type LayoutScales = { spacing: boolean; gutters: boolean };
+const ALL_SCALES: LayoutScales = { spacing: true, gutters: true };
+/**
+ * A config knob the author left unset falls back to a scale step (`inset` → `spacing.none` / `spacing`,
+ * `gutter` → `gutters`). With no such scale declared that default would dangle, so it lowers to `0`
+ * instead — an AUTHORED step is kept as a ref and validated (fails loud) in `createTheme`.
+ */
+const defaultedRef = (authored: string | undefined, fallback: string, present: boolean, toRef: (v: string) => Ref): Ref =>
+  authored !== undefined || present ? toRef(authored ?? fallback) : literal(0);
+
 const sortByWidth = (breakpoints: Record<string, number>): string[] =>
   Object.keys(breakpoints).sort((a, b) => breakpoints[a] - breakpoints[b]);
 
@@ -60,17 +71,16 @@ const sortByWidth = (breakpoints: Record<string, number>): string[] =>
 export const buildColumns = (
   input: ColumnsValue | undefined,
   breakpoints: Record<string, number>,
+  scales: LayoutScales = ALL_SCALES,
 ): LayoutStructuralOutput | undefined => {
   if (!input) return undefined;
   const config = typeof input === "number" ? { size: input } : input;
   const size = config.size;
-  const gutterRef = config.gutter ?? "base";
-  const insetRef = config.inset ?? "none";
 
   const configProperties: Record<string, PropertyModel> = {
     "columns--size": { base: literal(String(size)) },
-    "columns--gutter": { base: guttersRef(gutterRef) },
-    "columns--inset": { base: spacingRef(insetRef) },
+    "columns--gutter": { base: defaultedRef(config.gutter, "base", scales.gutters, guttersRef) },
+    "columns--inset": { base: defaultedRef(config.inset, "none", scales.spacing, spacingRef) },
   };
 
   const group: RuleSetGroup = {};
@@ -251,6 +261,7 @@ export const buildContainer = (
   breakpoints: Record<string, number>,
   sizeNames: ReadonlySet<string> = new Set(),
   mediaConfig?: MediaConfig,
+  scales: LayoutScales = ALL_SCALES,
 ): LayoutStructuralOutput => {
   // Fixed-container max-widths are breakpoint-DERIVED, so they format in the same px/em/rem unit the
   // `@media` thresholds use (§10.5) — NOT the §21 declaration-`units` axis. `formatWidth` is the shared
@@ -288,7 +299,7 @@ export const buildContainer = (
     const insetKey = `container${suffix}--inset`;
     const gutterKey = `container${suffix}--gutter`;
 
-    const insetRef = config.inset ?? baseConfig.inset ?? "base";
+    const authoredInset = config.inset ?? baseConfig.inset;
     const gutterRef = config.gutter ?? baseConfig.gutter;
     const mode = config.mode ?? baseConfig.mode ?? "fixed";
     const direction = config.direction ?? baseConfig.direction;
@@ -296,7 +307,7 @@ export const buildContainer = (
     const justify = config.justify ?? baseConfig.justify;
     const maxWidthValue = config.maxWidth ?? (name ? baseConfig.maxWidth : undefined);
 
-    configProperties[insetKey] = { base: spacingRef(insetRef) };
+    configProperties[insetKey] = { base: defaultedRef(authoredInset, "base", scales.spacing, spacingRef) };
     if (gutterRef) configProperties[gutterKey] = { base: guttersRef(gutterRef) };
 
     const declarations: Record<string, Ref> = {
@@ -399,6 +410,7 @@ export const buildLayoutStructural = (
   rawSlice: Record<string, unknown>,
   breakpoints: Record<string, number>,
   mediaConfig?: MediaConfig,
+  properties?: Record<string, unknown>,
 ): LayoutStructuralOutput => {
   const ruleSetGroups: Record<string, RuleSetGroup> = {};
   const configProperties: Record<string, PropertyModel> = {};
@@ -409,10 +421,14 @@ export const buildLayoutStructural = (
     Object.assign(configProperties, out.configProperties);
   };
 
-  merge(buildColumns(rawSlice.columns as ColumnsValue | undefined, breakpoints));
+  // The scales the theme declares (own ⊕ inherited on override); without `properties` assume both.
+  const scales: LayoutScales = properties
+    ? { spacing: "spacing" in properties, gutters: "gutters" in properties }
+    : ALL_SCALES;
+  merge(buildColumns(rawSlice.columns as ColumnsValue | undefined, breakpoints, scales));
   merge(buildGrids(rawSlice.grids as GridsDefinition | undefined));
   merge(buildStacks(rawSlice.stacks as StacksDefinition | undefined));
-  merge(buildContainer(rawSlice.container, breakpoints, collectSizeNames(rawSlice.sizes), mediaConfig));
+  merge(buildContainer(rawSlice.container, breakpoints, collectSizeNames(rawSlice.sizes), mediaConfig, scales));
 
   return { ruleSetGroups, configProperties };
 };
