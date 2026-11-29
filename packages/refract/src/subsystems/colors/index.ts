@@ -27,6 +27,7 @@ import { interpretPaletteRecipeVariant } from "./recipes";
 import type { AdjustDials } from "./utils";
 import { lighten, darken, alpha, setL, rotateHue, adjust } from "./utils";
 import { coerceColorInput } from "./colorInput";
+import { RefractError } from "../../core/errors";
 
 /** Sub-keys of `raw.colors` that are not palette properties. */
 const RESERVED_KEYS: ReadonlySet<string> = new Set(["recipes"]);
@@ -38,6 +39,36 @@ const isDerivationSpec = (value: unknown): value is PaletteDerivationSpec =>
   !Array.isArray(value) &&
   !("base" in value) &&
   Array.isArray((value as { modifiers?: unknown }).modifiers);
+
+/** The derivation fns a `modifiers` chain step can name (mirrors `colorsSubsystem.derivations`). */
+const MODIFIER_FNS: ReadonlySet<string> = new Set(["lighten", "darken", "alpha", "setL", "rotateHue", "adjust"]);
+
+/**
+ * A modifier written as a bare key on a variant or mode entry (`hover: { adjust: {…} }`) isn't a
+ * derivation: with no `base` it would inherit the property's base and keep `adjust` as an inert extra,
+ * so the variant silently equals the base colour. Reject it with the `modifiers` form instead.
+ */
+const assertNoBareModifiers = (name: string, value: unknown): void => {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return;
+  const check = (entry: unknown, where: string): void => {
+    if (typeof entry !== "object" || entry === null || Array.isArray(entry)) return;
+    const bare = Object.keys(entry).filter(key => MODIFIER_FNS.has(key));
+    if (!bare.length) return;
+    const fn = bare[0];
+    throw new RefractError(
+      "REFRACT_E_VARIANT",
+      `colors.${name}.${where}: '${fn}' is a modifier, not a field — write ` +
+        `\`{ modifiers: [{ ${fn}: … }] }\` (add \`ref\` to derive from another step).`,
+    );
+  };
+  const { variants, modes } = value as { variants?: unknown; modes?: unknown };
+  if (variants && typeof variants === "object") {
+    for (const [key, variant] of Object.entries(variants)) check(variant, `variants.${key}`);
+  }
+  if (Array.isArray(modes)) {
+    modes.forEach((entry, i) => check(entry, `modes[${i}]`));
+  }
+};
 
 /**
  * Peel derivation-spec variants (`{ darken|lighten|alpha, ref? }`) out of an authored colour so
@@ -89,6 +120,7 @@ export const colorsSubsystem: Subsystem = {
     for (const [name, value] of Object.entries(rawSlice)) {
       if (RESERVED_KEYS.has(name)) continue;
 
+      assertNoBareModifiers(name, value);
       const { value: plainValue, specs } = splitDerivationVariants(value);
       // Specs are stripped above and a tuple base is coerced by `coerceValue`, so the residual is
       // core-shaped — cast to the core authoring type at this boundary.

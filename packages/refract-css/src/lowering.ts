@@ -86,6 +86,7 @@ const expandResponsiveVariableNodes = <TBreakpoint extends string>(
   media: MediaDescriptor<TBreakpoint>,
   resolveName: ResolveVariableName,
   formatValue: (ref: Ref) => string,
+  restore: ReadonlySet<string> = new Set(),
 ): CssVariablesNode[] => {
   // Grouped by `<media>||<selector>` so a mode-gated override lands in its own block. A plain
   // (no-mode) override keeps selector `:root`, so its key/order is unchanged → goldens byte-identical.
@@ -113,12 +114,16 @@ const expandResponsiveVariableNodes = <TBreakpoint extends string>(
       const mode = entry.mode;
       if (!mode) {
         add(mediaQuery, ":root", updates);
+        // A light island re-declares this breakpoint's light value for every var a mode overrides, so
+        // it doesn't inherit the dark one from an ancestor.
+        const restored = pickVariables(updates, restore);
+        if (Object.keys(restored).length) add(mediaQuery, modeSelector(LIGHT), restored);
       } else {
-        // dec.9 — the override applies only under `mode`: a `[data-theme]` block (manual toggle) always,
-        // plus an OS-preference combined block for first-class modes (dark/light) — mirrors mode emit.
-        add(mediaQuery, `:root[data-theme="${mode}"]`, updates);
+        // dec.9 — the override applies only under `mode`: a `[data-theme]` block (manual toggle, any
+        // element) always, plus an OS-preference combined block for first-class modes — mirrors mode emit.
+        add(mediaQuery, modeSelector(mode), updates);
         const osMedia = MODE_MEDIA[mode];
-        if (osMedia) add(combineMedia(mediaQuery, osMedia), ":root", updates);
+        if (osMedia) add(combineMedia(mediaQuery, osMedia), MODE_OS_SELECTOR[mode], updates);
       }
     }
   }
@@ -172,6 +177,68 @@ const MODE_MEDIA: Record<string, string> = {
   light: "@media (prefers-color-scheme: light)",
 };
 
+/** The mode a light island restores. Base values are light; a `light` mode's values layer on top. */
+const LIGHT = "light";
+
+/**
+ * A mode's attribute selector: `:root[data-theme="dark"]` keeps the page-level toggle's specificity
+ * (it beats the OS-preference block on `<html>`), and the bare `[data-theme="dark"]` lets any element
+ * carry the attribute — a themed island, nested either way.
+ */
+const modeSelector = (mode: string): string => `:root[data-theme="${mode}"], [data-theme="${mode}"]`;
+
+/**
+ * The `:root` selector inside a first-class mode's OS-preference block: it steps aside when the page
+ * explicitly asks for the opposite mode, so `<html data-theme="light">` stays light on a dark OS.
+ */
+const MODE_OS_SELECTOR: Record<string, string> = {
+  dark: `:root:not([data-theme="light"])`,
+  light: `:root:not([data-theme="dark"])`,
+};
+
+/** The entries of `variables` whose name is in `names`. */
+const pickVariables = (variables: Record<string, string>, names: ReadonlySet<string>): Record<string, string> => {
+  const out: Record<string, string> = {};
+  for (const [name, value] of Object.entries(variables)) if (names.has(name)) out[name] = value;
+  return out;
+};
+
+/**
+ * Every var a non-light mode re-declares — top-level `modes` (from the collected mode map) and
+ * responsive `mode` entries. A light island has to restore exactly these.
+ */
+const modeTouchedNames = (
+  byMode: Map<string, Record<string, string>>,
+  properties: Record<string, PropertyModel>,
+  resolveName: ResolveVariableName,
+  formatValue: (ref: Ref) => string,
+): Set<string> => {
+  const names = new Set<string>();
+  for (const [mode, variables] of byMode) {
+    if (mode !== LIGHT) for (const name of Object.keys(variables)) names.add(name);
+  }
+  for (const [propertyName, model] of Object.entries(properties)) {
+    for (const entry of model.responsive ?? []) {
+      if (!entry.mode || entry.mode === LIGHT) continue;
+      for (const name of Object.keys(computeEntryUpdates(propertyName, entry, resolveName, formatValue))) {
+        names.add(name);
+      }
+    }
+  }
+  return names;
+};
+
+/**
+ * The light-island block: `[data-theme="light"]` re-declares the base (light) value of every var a
+ * mode overrides, so a light section inside a dark page — or `<html data-theme="light">` on a dark
+ * OS — doesn't inherit the dark values. Emitted before the responsive blocks so a breakpoint's light
+ * value still wins inside the island. A var the theme doesn't define (an external) can't be restored.
+ */
+const lightRestoreNodes = (baseVariables: Record<string, string>, touched: ReadonlySet<string>): CssVariablesNode[] => {
+  const variables = pickVariables(baseVariables, touched);
+  return Object.keys(variables).length ? [{ kind: "variables", selector: modeSelector(LIGHT), variables }] : [];
+};
+
 /** Fetch (or create) the per-mode variable dict in a mode→vars accumulator, preserving mode order. */
 const modeVars = (byMode: Map<string, Record<string, string>>, mode: string): Record<string, string> => {
   let vars = byMode.get(mode);
@@ -194,8 +261,8 @@ const modeVariableNodes = (byMode: Map<string, Record<string, string>>): CssVari
   for (const [mode, variables] of byMode) {
     if (!Object.keys(variables).length) continue;
     const media = MODE_MEDIA[mode];
-    if (media) nodes.push({ kind: "variables", selector: ":root", media, variables: { ...variables } });
-    nodes.push({ kind: "variables", selector: `:root[data-theme="${mode}"]`, variables: { ...variables } });
+    if (media) nodes.push({ kind: "variables", selector: MODE_OS_SELECTOR[mode], media, variables: { ...variables } });
+    nodes.push({ kind: "variables", selector: modeSelector(mode), variables: { ...variables } });
   }
   return nodes;
 };
@@ -257,10 +324,14 @@ export const deriveColorsVariableNodes = <TBreakpoint extends string = string>(
     }
   }
 
+  const formatResponsive = (ref: Ref): string => formatColor(ref.value);
+  const byMode = collectColorsModes(properties, varName, formatColor);
+  const touched = modeTouchedNames(byMode, properties, nameFor, formatResponsive);
   return [
     ...rootNode(variables),
-    ...expandResponsiveVariableNodes(properties, ctx.media, nameFor, ref => formatColor(ref.value)),
-    ...deriveColorsModeNodes(properties, varName, formatColor),
+    ...lightRestoreNodes(variables, touched),
+    ...expandResponsiveVariableNodes(properties, ctx.media, nameFor, formatResponsive, touched),
+    ...modeVariableNodes(byMode),
   ];
 };
 
@@ -269,11 +340,11 @@ export const deriveColorsVariableNodes = <TBreakpoint extends string = string>(
  * base var names — `--<t>-colors-<name>` for the `base` field and `--<t>-colors-<name>-text` for the
  * `text` extra — with the mode value, grouped per mode into the dual media + `[data-theme]` blocks.
  */
-const deriveColorsModeNodes = (
+const collectColorsModes = (
   properties: Record<string, PropertyModel>,
   varName: VarNamer,
   formatColor: (value: unknown) => string,
-): CssVariablesNode[] => {
+): Map<string, Record<string, string>> => {
   const byMode = new Map<string, Record<string, string>>();
   for (const [name, model] of Object.entries(properties)) {
     if (!model.modes) continue;
@@ -296,7 +367,7 @@ const deriveColorsModeNodes = (
       }
     }
   }
-  return modeVariableNodes(byMode);
+  return byMode;
 };
 
 /**
@@ -467,10 +538,13 @@ const deriveRegularVariableNodes = <TBreakpoint extends string = string>(
   }
 
   const formatResponsive = spec.formatResponsive ?? dimensionCss;
+  const byMode = collectRegularModes(properties, (key, variant) => nameFor(key, variant), spec.formatRoot);
+  const touched = modeTouchedNames(byMode, properties, nameFor, formatResponsive);
   return [
     ...rootNode(variables),
-    ...expandResponsiveVariableNodes(properties, ctx.media, nameFor, formatResponsive),
-    ...deriveRegularModeNodes(properties, (key, variant) => nameFor(key, variant), spec.formatRoot),
+    ...lightRestoreNodes(variables, touched),
+    ...expandResponsiveVariableNodes(properties, ctx.media, nameFor, formatResponsive, touched),
+    ...modeVariableNodes(byMode),
   ];
 };
 
@@ -479,11 +553,11 @@ const deriveRegularVariableNodes = <TBreakpoint extends string = string>(
  * redefines only the property's base var (via the same `formatRoot` formatting the base emit uses);
  * any non-base mode field is ignored. Grouped per mode into the dual media/attr blocks.
  */
-const deriveRegularModeNodes = (
+const collectRegularModes = (
   properties: Record<string, PropertyModel>,
   varNameFor: (property: string, variant?: string) => string,
   formatRoot: (propertyKey: string, ref: Ref) => string,
-): CssVariablesNode[] => {
+): Map<string, Record<string, string>> => {
   const byMode = new Map<string, Record<string, string>>();
   for (const [name, model] of Object.entries(properties)) {
     if (!model.modes) continue;
@@ -495,7 +569,7 @@ const deriveRegularModeNodes = (
       modeVars(byMode, entry.mode)[varNameFor(name, entry.target)] = formatRoot(name, baseRef);
     }
   }
-  return modeVariableNodes(byMode);
+  return byMode;
 };
 
 /** Build a `tokenPath → cssVarName` map for a regular subsystem (uniform naming). */

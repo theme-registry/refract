@@ -15,9 +15,31 @@ import type { EffectsRecipeProps } from "./types";
 import { interpretEffectsRecipeVariant } from "./recipes";
 import { coerceShadowValue, coerceTransitionValue } from "./utils";
 import type { ShadowInput, TransitionInput } from "./utils";
+import { RefractError } from "../../core/errors";
 
 /** Sub-keys of `raw.effects` that are not properties. */
 const RESERVED_KEYS: ReadonlySet<string> = new Set(["recipes"]);
+
+/**
+ * Stroke geometry moved out of effects into `borders` (§14). Effects accepts any property name, so an
+ * author following an older example would get a plain unitless token (`--dt-effects-radius: 8`) with
+ * no warning — reject these names with a pointer to where they live now.
+ */
+const RADIUS = "`borders.radius`";
+const WIDTH = "`borders.width`";
+const OUTLINE = 'a `borders` recipe with `as: "outline"`';
+const MOVED_TO_BORDERS: Record<string, string> = {
+  radius: RADIUS,
+  radii: RADIUS,
+  borderRadius: RADIUS,
+  borderWidth: WIDTH,
+  borderWidths: WIDTH,
+  borderStyle: "`borders.style`",
+  outline: OUTLINE,
+  outlines: OUTLINE,
+  outlineWidth: WIDTH,
+  outlineOffset: "`borders.offset`",
+};
 
 /**
  * §15 object-leaf properties: the value-field set the core assembles into the base (vs `TExtra`
@@ -48,6 +70,13 @@ export const effectsSubsystem: Subsystem = {
 
     for (const [name, value] of Object.entries(rawSlice)) {
       if (RESERVED_KEYS.has(name)) continue;
+      const movedTo = MOVED_TO_BORDERS[name];
+      if (movedTo) {
+        throw new RefractError(
+          "REFRACT_E_PROPERTY",
+          `effects.${name}: stroke geometry lives in the \`borders\` subsystem — use ${movedTo}.`,
+        );
+      }
 
       const leafFields = LEAF_FIELDS[name];
       const coerceValue = coerceFor(name);

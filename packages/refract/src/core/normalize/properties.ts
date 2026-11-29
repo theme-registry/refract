@@ -305,8 +305,9 @@ const normalizeVariant = <
     : ({ base: variant } as ExtendedProperty<TValue, TExtra, TBreakpoint>);
 
   const { base, ...rest } = extended;
+  // Aliases were split off above, so the remaining base is a value (TokenAlias is authoring-only).
   const { base: resolvedBase, extra } = resolveBaseAndExtra(
-    base,
+    base as TValue,
     rest as Record<string, unknown>,
     fallbackBase, // dec.3 — inherit the property base when the variant omits its own.
     { ...options, propertyPath: variantPath },
@@ -350,7 +351,7 @@ export const normalizePropertyValue = <
   const { base: resolvedBase, extra } =
     aliasOf !== undefined
       ? { base: undefined as unknown as TValue, extra: rest as Record<string, unknown> }
-      : resolveBaseAndExtra(base, rest as Record<string, unknown>, options.fallbackBase, options);
+      : resolveBaseAndExtra(base as TValue, rest as Record<string, unknown>, options.fallbackBase, options);
   const normalizedVariants = variants
     ? Object.fromEntries(
         Object.entries(variants).map(([name, definition]) => [

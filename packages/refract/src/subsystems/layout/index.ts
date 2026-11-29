@@ -80,7 +80,7 @@ export const layoutSubsystem: Subsystem = {
     );
   },
   buildStructural(rawSlice, ctx) {
-    return buildLayoutStructural(rawSlice, ctx.breakpoints, ctx.mediaConfig);
+    return buildLayoutStructural(rawSlice, ctx.breakpoints, ctx.mediaConfig, ctx.properties);
   },
 };
 
