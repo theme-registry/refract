@@ -50,6 +50,8 @@ $dt-colors-shadow-dark: rgb(0, 0, 0);
 $dt-colors-shadow-darker: rgb(0, 0, 0);
 $dt-colors-shadow-a10: rgba(0, 0, 0, 0.1);
 
+$dt-layout-container-inset: 0;
+
 $dt-borders-radius: 6px;
 $dt-borders-radius-lg: 12px;
 

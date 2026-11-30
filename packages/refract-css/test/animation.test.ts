@@ -92,17 +92,17 @@ describe("animation — CSS emit", () => {
   });
 
   it("emits a @keyframes at-rule per keyframe with verbatim stops", () => {
-    expect(css).toContain("@keyframes fadeIn {");
-    expect(css).toMatch(/@keyframes fadeIn \{\s*from \{\s*opacity: 0;\s*\}\s*to \{\s*opacity: 1;\s*\}\s*\}/);
+    expect(css).toContain("@keyframes dt-fadein {");
+    expect(css).toMatch(/@keyframes dt-fadein \{\s*from \{\s*opacity: 0;\s*\}\s*to \{\s*opacity: 1;\s*\}\s*\}/);
     // Themed step ref lowers to a var(--…); geometric values pass through.
-    expect(css).toContain("@keyframes slideUp {");
+    expect(css).toContain("@keyframes dt-slideup {");
     expect(css).toContain("background: var(--dt-colors-surface);");
     expect(css).toContain("transform: translateY(20px);");
   });
 
   it("recipes lower to a class with the composed animation: shorthand (duration easing [delay] name)", () => {
-    expect(css).toContain(".dt-animation-fade-default {\n  animation: var(--dt-animation-duration-fast) var(--dt-animation-easing-emphasized) fadeIn;\n}");
-    expect(css).toContain(".dt-animation-rise-default {\n  animation: var(--dt-animation-duration-slow) var(--dt-animation-easing-emphasized) var(--dt-animation-delay-short) slideUp;\n}");
+    expect(css).toContain(".dt-animation-fade-default {\n  animation: var(--dt-animation-duration-fast) var(--dt-animation-easing-emphasized) dt-fadein;\n}");
+    expect(css).toContain(".dt-animation-rise-default {\n  animation: var(--dt-animation-duration-slow) var(--dt-animation-easing-emphasized) var(--dt-animation-delay-short) dt-slideup;\n}");
   });
 
   it("classes surface the recipe class names", () => {
@@ -116,18 +116,18 @@ describe("animation — CSS emit", () => {
 describe("animation — delivery modes", () => {
   it("inline bakes every part of the shorthand + the keyframe step ref", () => {
     const css = build({ inline: true }).css;
-    expect(css).toContain(".dt-animation-fade-default {\n  animation: 150ms cubic-bezier(0.2, 0, 0, 1) fadeIn;\n}");
-    expect(css).toContain(".dt-animation-rise-default {\n  animation: 500ms cubic-bezier(0.2, 0, 0, 1) 100ms slideUp;\n}");
+    expect(css).toContain(".dt-animation-fade-default {\n  animation: 150ms cubic-bezier(0.2, 0, 0, 1) dt-fadein;\n}");
+    expect(css).toContain(".dt-animation-rise-default {\n  animation: 500ms cubic-bezier(0.2, 0, 0, 1) 100ms dt-slideup;\n}");
     expect(css).toContain("background: rgb(255, 255, 255);");
     expect(css.includes(":root")).toBe(false); // inline drops the variable blocks
   });
 
-  it("a custom prefix renames the vars but leaves the keyframe identifier untouched", () => {
+  it("a custom prefix renames the vars and the keyframe identifier", () => {
     const css = build({ prefix: "mfe" }).css;
     expect(css).toContain("--mfe-animation-duration-fast: 150ms;");
-    expect(css).toContain("animation: var(--mfe-animation-duration-fast) var(--mfe-animation-easing-emphasized) fadeIn;");
+    expect(css).toContain("animation: var(--mfe-animation-duration-fast) var(--mfe-animation-easing-emphasized) mfe-fadein;");
     expect(css).toContain("background: var(--mfe-colors-surface);"); // step ref uses the prefix
-    expect(css).toContain("@keyframes fadeIn {"); // keyframe name is not a variable — keeps its identity
+    expect(css).toContain("@keyframes mfe-fadein {"); // prefixed like a class, so two themes don't collide
   });
 });
 
@@ -158,13 +158,13 @@ describe("animation — override re-flow", () => {
 
     // Motion-token change re-flows to the var (the shorthand references it, so it flips for free).
     expect(child.css).toContain("--dt-animation-duration-fast: 80ms;");
-    expect(child.css).toContain("animation: var(--dt-animation-duration-fast) var(--dt-animation-easing-emphasized) fadeIn;");
+    expect(child.css).toContain("animation: var(--dt-animation-duration-fast) var(--dt-animation-easing-emphasized) dt-fadein;");
     // Keyframe replaced (name-level), slideUp inherited untouched.
-    expect(child.css).toMatch(/@keyframes fadeIn \{\s*from \{\s*opacity: 0.3;/);
-    expect(child.css).toContain("@keyframes slideUp {");
+    expect(child.css).toMatch(/@keyframes dt-fadein \{\s*from \{\s*opacity: 0.3;/);
+    expect(child.css).toContain("@keyframes dt-slideup {");
 
     // Parent is byte-unchanged (immutable derive).
     expect(parent.css).toContain("--dt-animation-duration-fast: 150ms;");
-    expect(parent.css).toMatch(/@keyframes fadeIn \{\s*from \{\s*opacity: 0;/);
+    expect(parent.css).toMatch(/@keyframes dt-fadein \{\s*from \{\s*opacity: 0;/);
   });
 });

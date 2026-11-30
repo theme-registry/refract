@@ -54,7 +54,7 @@ describe("regular subsystems honour the modes LIST", () => {
     const css = build({
       borders: { width: { base: 1, modes: [{ mode: "dark", base: 2 }] } },
     }).css as string;
-    expect(css).toContain(':root[data-theme="dark"] {');
+    expect(css).toContain(':root[data-theme="dark"], [data-theme="dark"] {');
     expect(css).toContain("--dt-borders-width: 2px;");
   });
 
@@ -62,7 +62,7 @@ describe("regular subsystems honour the modes LIST", () => {
     const css = build({
       layout: { spacing: { base: 8, modes: [{ mode: "dark", base: 12 }] } },
     }).css as string;
-    expect(css).toContain(':root[data-theme="dark"] {');
+    expect(css).toContain(':root[data-theme="dark"], [data-theme="dark"] {');
     expect(css).toContain("--dt-layout-spacing: 12px;");
   });
 });

@@ -36,12 +36,13 @@ import {
   lowerMergedRuleSet,
   lowerGlobalsGroups,
   lowerKeyframes,
+  inlineKeyframeRefs,
   lowerAnimationRecipeGroup,
   deriveContainerContextNodes,
   CSS_KNOWN_STATES,
   CSS_STATE_SELECTORS,
 } from "./lowering";
-import { resolveNaming, createNamer } from "./naming";
+import { resolveNaming, createNamer, sanitizeIdentifierSegment } from "./naming";
 import type { NamingOverrides } from "./naming";
 import {
   renderToCssString,
@@ -286,6 +287,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
       //    shorthand. Processed after the base subsystems so keyframe step refs (e.g. `colors.*`)
       //    resolve against the global path→var union. ──
       const animation = model.subsystems.animation;
+      const keyframeNames = new Map<string, string>(); // authored → emitted keyframe identifier
       if (animation) {
         const props = propsOf(animation);
         const pathToVar = buildAnimationPathToVar(props, varName);
@@ -293,8 +295,11 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
         const variableNodes = deriveAnimationVariableNodes(props, { varName, media });
 
         const keyframes = animation.keyframes ?? {};
-        const keyframeNodes = lowerKeyframes(keyframes, globalPathToVar);
-        const keyframeNames = new Set(Object.keys(keyframes));
+        // Theme-prefixed (`dt-spin`) so two themes' keyframes on one page don't collide.
+        for (const name of Object.keys(keyframes)) {
+          keyframeNames.set(name, `${namer.naming.classToken}-${sanitizeIdentifierSegment(name)}`);
+        }
+        const keyframeNodes = lowerKeyframes(keyframes, globalPathToVar, keyframeNames);
 
         const recipeNodes: CssNode[] = [...keyframeNodes];
         const selectors: Record<string, Record<string, string>> = {};
@@ -330,7 +335,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
         };
 
         for (const [group, ruleSetGroup] of Object.entries(components.ruleSets ?? {})) {
-          const { nodes, variants } = lowerRecipeGroup(ruleSetGroup, {
+          const { nodes, variants } = lowerRecipeGroup(inlineKeyframeRefs(ruleSetGroup, keyframeNames), {
             media,
             selectorBuilder: variant => `.${namer.className("recipe", "components", group, variant)}`,
             pathToVar: globalPathToVar,
@@ -359,7 +364,10 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
       //    resolve against them, then HOISTED ahead of all recipes in collectNodes. ──
       const globals = model.subsystems.globals;
       if (globals) {
-        const recipeNodes = lowerGlobalsGroups(globals.ruleSets ?? {}, globalPathToVar, media, ctx.containers);
+        const globalsGroups = Object.fromEntries(
+          Object.entries(globals.ruleSets ?? {}).map(([key, group]) => [key, inlineKeyframeRefs(group, keyframeNames)]),
+        );
+        const recipeNodes = lowerGlobalsGroups(globalsGroups, globalPathToVar, media, ctx.containers);
         lowered.globals = { variableNodes: [], recipeNodes, selectors: {} };
       }
 
@@ -575,8 +583,10 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
           // never added to the emitted stylesheet a consumer ships.
           const PIN_PREFIX = "rfp-s-";
           const PIN_SUFFIXES = Object.entries(CSS_STATE_SELECTORS).sort((a, b) => b[1].length - a[1].length);
+          // `aria-current=page` → `rfp-s-aria-current-page`: a state name may carry `=`, a class can't.
+          const pinClassOf = (state: string): string => `${PIN_PREFIX}${state.replace(/[^a-zA-Z0-9-]/g, "-")}`;
           const statePinClass = (state: string): string | undefined =>
-            CSS_STATE_SELECTORS[state] ? `${PIN_PREFIX}${state}` : undefined;
+            CSS_STATE_SELECTORS[state] ? pinClassOf(state) : undefined;
 
           const buildStatePinCss = (): string => {
             collectNodes(); // enrich once; recipeNodes are mutated in place
@@ -591,7 +601,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
                   if (!node.selector.endsWith(suffix)) continue;
                   pinned.push({
                     ...node,
-                    selector: `${node.selector.slice(0, -suffix.length)}.${PIN_PREFIX}${state}`,
+                    selector: `${node.selector.slice(0, -suffix.length)}.${pinClassOf(state)}`,
                   });
                   break;
                 }

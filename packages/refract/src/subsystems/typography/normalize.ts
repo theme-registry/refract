@@ -2,7 +2,7 @@
  * Typography's `normalizeProperty` hook — modular font-size scale synthesis.
  *
  * When `fontSize` is authored with a `ratio`, this generates the scale steps
- * (`xs`…`4xl`) as variants — each `base * ratio^step` (or a custom `algorithm`),
+ * (`xs`…`4xl`, or the authored `steps` list) as variants — each `base * ratio^step` (or a custom `algorithm`),
  * rounded to `precision`. Author-declared steps are preserved and seed the chain.
  * Non-`fontSize` properties and ratio-less `fontSize` pass through untouched.
  */
@@ -77,7 +77,7 @@ const rejectGeneratorsOnAlias = (path: string, aliasOf: string | undefined, sett
  * core reads the scalar ones (`ratio: "major-third"`, `unit: "rem"`) as extras and mints
  * `typography.fontSize.ratio` etc. as tokens.
  */
-const SCALE_SETTINGS = ["ratio", "precision", "unit", "baseFontSize", "algorithm"] as const;
+const SCALE_SETTINGS = ["ratio", "precision", "unit", "baseFontSize", "algorithm", "steps"] as const;
 
 const stripScaleSettings = (normalized: NormalizedPropertyValue<unknown>): NormalizedPropertyValue<unknown> => {
   if (!SCALE_SETTINGS.some(key => key in normalized)) return normalized;
@@ -86,18 +86,53 @@ const stripScaleSettings = (normalized: NormalizedPropertyValue<unknown>): Norma
   return out as NormalizedPropertyValue<unknown>;
 };
 
+/** The step that sits at exponent 0 (the base size) in an authored `steps` list. */
+const ANCHOR_STEP = "md";
+
 /**
- * Build the `xs`…`4xl` scale variants from `base`, `ratio`, and `precision`.
- * Returns the input unchanged when there is no (recognized) `ratio`.
+ * The step → exponent ladder: the default `xs`…`4xl` (−2…5), or an authored `steps` name list
+ * anchored on `md` (`["xs","sm","md","lg",…,"6xl"]` → −2…7), so a theme can extend the scale both ways
+ * and every step stays derived from `base` + `ratio`.
+ */
+const scaleLadder = (steps: unknown): Array<[string, number]> => {
+  if (steps === undefined) return Object.entries(DEFAULT_SCALE_STEPS);
+  const names = Array.isArray(steps) ? steps.map(String) : undefined;
+  const anchor = names?.indexOf(ANCHOR_STEP) ?? -1;
+  if (!names || anchor < 0 || new Set(names).size !== names.length) {
+    throw new RefractError(
+      "REFRACT_E_PROPERTY",
+      `typography.fontSize.steps must be an ordered list of unique step names that includes "${ANCHOR_STEP}" ` +
+        `(the base size), e.g. ["xs","sm","md","lg","xl","2xl","3xl","4xl","5xl","6xl"].`,
+    );
+  }
+  return names.map((name, i) => [name, i - anchor]);
+};
+
+/**
+ * Build the scale variants from `base`, `ratio`, `precision` and the step ladder ({@link scaleLadder}).
+ * Returns the input unchanged when there is no `ratio`; an unknown ratio, or `steps` without one, throws.
  */
 const generateFontSizeScaleVariants = (
   normalized: NormalizedPropertyValue<number, FontSizeExtras>,
 ): NormalizedPropertyValue<number, FontSizeExtras> => {
   const ratio = normalized.ratio;
-  if (!ratio) return normalized;
+  if (!ratio) {
+    if (normalized.steps !== undefined) {
+      throw new RefractError(
+        "REFRACT_E_PROPERTY",
+        `typography.fontSize.steps needs a "ratio" to derive the steps from (e.g. ratio: "major-third").`,
+      );
+    }
+    return normalized;
+  }
 
   const ratioValue = TYPOGRAPHY_RATIOS[ratio];
-  if (!ratioValue) return normalized;
+  if (!ratioValue) {
+    throw new RefractError(
+      "REFRACT_E_PROPERTY",
+      `typography.fontSize: unknown ratio "${ratio}" — use one of ${Object.keys(TYPOGRAPHY_RATIOS).join(", ")}.`,
+    );
+  }
 
   const baseFontSize = normalized.baseFontSize ?? normalized.base;
   const precision = normalized.precision ?? DEFAULT_PRECISION;
@@ -107,7 +142,7 @@ const generateFontSizeScaleVariants = (
 
   let previousValue: number | null = null;
 
-  for (const [key, step] of Object.entries(DEFAULT_SCALE_STEPS) as [TypographyScaleKey, number][]) {
+  for (const [key, step] of scaleLadder(normalized.steps)) {
     if (existingVariants[key]) {
       previousValue = existingVariants[key].base ?? null;
       continue;

@@ -5,6 +5,7 @@ import type {
   NormalizedPropertyValue,
   RecipeBlock,
   ResponsiveOverride,
+  TokenAlias,
 } from "../../core/normalize";
 import type { AdjustDials, RGBTuple } from "./utils";
 
@@ -54,8 +55,9 @@ export type HarmonyOption = HarmonyScheme | Partial<Record<HarmonyScheme, string
  */
 export type PaletteVariantInput =
   | ColorInput
+  | TokenAlias
   | PaletteDerivationSpec
-  | ({ base: ColorInput } & Record<string, unknown>);
+  | ({ base: ColorInput | TokenAlias } & Record<string, unknown>);
 
 /**
  * Colors' property extras — the palette-synthesis config that rides alongside a colour value.
@@ -88,13 +90,14 @@ export type PalettePropertyExtras = {
  * the canonical core shape (`base: string`) at normalize time.
  */
 export type PaletteExtendedProperty = {
-  base: ColorInput;
+  /** A literal colour, or an alias of another colour token (`{ ref: "colors.neutral.50" }`). */
+  base: ColorInput | TokenAlias;
   responsive?: ResponsiveOverride<ColorInput, PalettePropertyExtras>[];
   variants?: Record<string, PaletteVariantInput>;
   modes?: ModeOverride<ColorInput, PalettePropertyExtras>[];
 } & PalettePropertyExtras;
 
-export type PalettePropertyValue = ColorInput | PaletteExtendedProperty | ExternalProperty;
+export type PalettePropertyValue = ColorInput | TokenAlias | PaletteExtendedProperty | ExternalProperty;
 
 export type NormalizedPaletteValue = NormalizedPropertyValue<string, PalettePropertyExtras>;
 

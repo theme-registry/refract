@@ -72,14 +72,14 @@ describe("dec.9 — property responsive `mode` condition", () => {
   it("a dark-mode responsive override emits BOTH a [data-theme] block and an OS-combined block", () => {
     const css = buildMode([{ breakpoint: "lg", query: "min", mode: "dark", base: "#000000" }]).css as string;
     // manual-toggle path — nested under the breakpoint media.
-    expect(css).toMatch(/@media \(min-width: 1024px\) \{\s*:root\[data-theme="dark"\] \{/);
+    expect(css).toMatch(/@media \(min-width: 1024px\) \{\s*:root\[data-theme="dark"\], \[data-theme="dark"\] \{/);
     // OS-preference path — the two media conditions combined.
     expect(css).toContain("@media (min-width: 1024px) and (prefers-color-scheme: dark) {");
   });
 
   it("a custom (declared) mode emits ONLY the [data-theme] block (no OS signal)", () => {
     const css = buildMode([{ breakpoint: "lg", query: "min", mode: "hc", base: "#000000" }], ["dark", "light", "hc"]).css as string;
-    expect(css).toContain(':root[data-theme="hc"] {');
+    expect(css).toContain(':root[data-theme="hc"], [data-theme="hc"] {');
     expect(css.includes("prefers-color-scheme: hc")).toBe(false);
   });
 

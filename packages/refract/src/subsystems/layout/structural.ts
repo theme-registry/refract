@@ -18,6 +18,7 @@
  * prepends the class prefix + sanitizes. No CSS syntax is produced here — core stays format-neutral.
  */
 import type { PropertyModel, Ref, RuleSet, RuleSetGroup, RuleSetOverride } from "../../core/model";
+import { RefractError } from "../../core/errors";
 import { type MediaConfig, formatWidth, resolveMediaConfig } from "../../core/media";
 import type {
   ColumnsValue,
@@ -50,6 +51,17 @@ const sizesRef = (variant: string): Ref => ({
 const configRef = (key: string): Ref => ({ ref: `layout.${key}` });
 const literal = (value: string | number): Ref => ({ value });
 
+/** Which of the layout scales the theme declares — a defaulted config ref only points at one that exists. */
+export type LayoutScales = { spacing: boolean; gutters: boolean };
+const ALL_SCALES: LayoutScales = { spacing: true, gutters: true };
+/**
+ * A config knob the author left unset falls back to a scale step (`inset` → `spacing.none` / `spacing`,
+ * `gutter` → `gutters`). With no such scale declared that default would dangle, so it lowers to `0`
+ * instead — an AUTHORED step is kept as a ref and validated (fails loud) in `createTheme`.
+ */
+const defaultedRef = (authored: string | undefined, fallback: string, present: boolean, toRef: (v: string) => Ref): Ref =>
+  authored !== undefined || present ? toRef(authored ?? fallback) : literal(0);
+
 const sortByWidth = (breakpoints: Record<string, number>): string[] =>
   Object.keys(breakpoints).sort((a, b) => breakpoints[a] - breakpoints[b]);
 
@@ -60,17 +72,16 @@ const sortByWidth = (breakpoints: Record<string, number>): string[] =>
 export const buildColumns = (
   input: ColumnsValue | undefined,
   breakpoints: Record<string, number>,
+  scales: LayoutScales = ALL_SCALES,
 ): LayoutStructuralOutput | undefined => {
   if (!input) return undefined;
   const config = typeof input === "number" ? { size: input } : input;
   const size = config.size;
-  const gutterRef = config.gutter ?? "base";
-  const insetRef = config.inset ?? "none";
 
   const configProperties: Record<string, PropertyModel> = {
     "columns--size": { base: literal(String(size)) },
-    "columns--gutter": { base: guttersRef(gutterRef) },
-    "columns--inset": { base: spacingRef(insetRef) },
+    "columns--gutter": { base: defaultedRef(config.gutter, "base", scales.gutters, guttersRef) },
+    "columns--inset": { base: defaultedRef(config.inset, "none", scales.spacing, spacingRef) },
   };
 
   const group: RuleSetGroup = {};
@@ -251,6 +262,7 @@ export const buildContainer = (
   breakpoints: Record<string, number>,
   sizeNames: ReadonlySet<string> = new Set(),
   mediaConfig?: MediaConfig,
+  scales: LayoutScales = ALL_SCALES,
 ): LayoutStructuralOutput => {
   // Fixed-container max-widths are breakpoint-DERIVED, so they format in the same px/em/rem unit the
   // `@media` thresholds use (§10.5) — NOT the §21 declaration-`units` axis. `formatWidth` is the shared
@@ -288,7 +300,7 @@ export const buildContainer = (
     const insetKey = `container${suffix}--inset`;
     const gutterKey = `container${suffix}--gutter`;
 
-    const insetRef = config.inset ?? baseConfig.inset ?? "base";
+    const authoredInset = config.inset ?? baseConfig.inset;
     const gutterRef = config.gutter ?? baseConfig.gutter;
     const mode = config.mode ?? baseConfig.mode ?? "fixed";
     const direction = config.direction ?? baseConfig.direction;
@@ -296,7 +308,7 @@ export const buildContainer = (
     const justify = config.justify ?? baseConfig.justify;
     const maxWidthValue = config.maxWidth ?? (name ? baseConfig.maxWidth : undefined);
 
-    configProperties[insetKey] = { base: spacingRef(insetRef) };
+    configProperties[insetKey] = { base: defaultedRef(authoredInset, "base", scales.spacing, spacingRef) };
     if (gutterRef) configProperties[gutterKey] = { base: guttersRef(gutterRef) };
 
     const declarations: Record<string, Ref> = {
@@ -321,16 +333,31 @@ export const buildContainer = (
         typeof maxWidthValue === "string" && breakpoints[maxWidthValue] !== undefined
           ? maxWidthValue
           : undefined;
+      // A fixed container steps through the breakpoint widths; a cap is a breakpoint name (stop at its
+      // width) or a px number (no step wider than it). A size name / CSS length can't be compared with
+      // the steps at build time — that cap belongs to a `fluid` container.
+      const capPx = typeof maxWidthValue === "number" ? maxWidthValue : undefined;
+      if (maxWidthValue !== undefined && maxBp === undefined && capPx === undefined) {
+        throw new RefractError(
+          "REFRACT_E_LAYOUT",
+          `layout.container${name ? `.${name}` : ""}: a "fixed" container's maxWidth must be a breakpoint name or a ` +
+            `number (px), got "${maxWidthValue}". For a size name or CSS length use base: "fluid".`,
+        );
+      }
       const maxBpIndex = maxBp ? sortedKeys.indexOf(maxBp) : -1;
 
+      let capped = false;
       for (let i = 0; i < sortedKeys.length; i++) {
         const key = sortedKeys[i];
         const refKey = maxBpIndex >= 0 && i > maxBpIndex ? maxBp! : key;
-        const width = breakpoints[refKey];
-        if (width === 0) {
+        const stepWidth = breakpoints[refKey];
+        if (stepWidth === 0) {
           if (i === 0) declarations["max-width"] = literal("none");
           continue;
         }
+        if (capped) break; // already at the cap — wider breakpoints keep it
+        const width = capPx !== undefined && stepWidth >= capPx ? capPx : stepWidth;
+        if (width === capPx) capped = true;
         if (i === 0) {
           declarations["max-width"] = literal(mediaLen(width));
         } else {
@@ -399,6 +426,7 @@ export const buildLayoutStructural = (
   rawSlice: Record<string, unknown>,
   breakpoints: Record<string, number>,
   mediaConfig?: MediaConfig,
+  properties?: Record<string, unknown>,
 ): LayoutStructuralOutput => {
   const ruleSetGroups: Record<string, RuleSetGroup> = {};
   const configProperties: Record<string, PropertyModel> = {};
@@ -409,10 +437,14 @@ export const buildLayoutStructural = (
     Object.assign(configProperties, out.configProperties);
   };
 
-  merge(buildColumns(rawSlice.columns as ColumnsValue | undefined, breakpoints));
+  // The scales the theme declares (own ⊕ inherited on override); without `properties` assume both.
+  const scales: LayoutScales = properties
+    ? { spacing: "spacing" in properties, gutters: "gutters" in properties }
+    : ALL_SCALES;
+  merge(buildColumns(rawSlice.columns as ColumnsValue | undefined, breakpoints, scales));
   merge(buildGrids(rawSlice.grids as GridsDefinition | undefined));
   merge(buildStacks(rawSlice.stacks as StacksDefinition | undefined));
-  merge(buildContainer(rawSlice.container, breakpoints, collectSizeNames(rawSlice.sizes), mediaConfig));
+  merge(buildContainer(rawSlice.container, breakpoints, collectSizeNames(rawSlice.sizes), mediaConfig, scales));
 
   return { ruleSetGroups, configProperties };
 };

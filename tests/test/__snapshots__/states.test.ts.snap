@@ -37,7 +37,7 @@ exports[`states — CSS output > full css snapshot 1`] = `
 }
 
 :root {
-  --dt-layout-container-inset: var(--dt-layout-spacing);
+  --dt-layout-container-inset: 0;
 }
 
 .dt-layout-container-container {
