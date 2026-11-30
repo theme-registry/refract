@@ -79,7 +79,7 @@ knowing up front, so you look them up rather than memorize them:
 | `layout` | `spacing`, `gutters`, `sizes`, `aspectRatio` | **yes** — spacing/size scale ramps | **closed** (fixed keys); structural generators `columns`/`grids`/`stacks`/`container` |
 | `effects` | `radius`, `shadow`, `transitions`, `opacity`, `zIndex`, `outline`, `borderWidth`, `blur` | no — values pass through | recipe keys differ from token keys (`boxShadow`→`shadow`, `transition`→`transitions`); `blur`→`filter` |
 | `borders` | `width`, `style`, `offset`, `radius` | no | stroke geometry; `color` is a value-level `colors.*` ref |
-| `animation` | `duration`, `easing`, `delay` | no | + `keyframes`; `reducedMotion` is a CSS-adapter option |
+| `animation` | `duration`, `easing`, `delay` | no | + `keyframes` (emitted theme-prefixed: `@keyframes dt-spin`; a component `css` can name one with `ref("animation.keyframes.spin")`); `reducedMotion` is a CSS-adapter option |
 | `components` | *(none)* | n/a | **closed**, recipes-only — composes the others' recipes, owns no tokens |
 | `globals` | *(none)* | n/a | mints **no classes** — a `preset` + themed bare-element rules (`a`, `h1`, …) |
 
@@ -228,6 +228,11 @@ fontSize: {
 }
 ```
 
+The default steps are `xs`…`4xl` (`md` = `base`). `steps` names your own ladder, in order, anchored
+on `md`: `steps: ["xs", "sm", "md", "lg", "xl", "2xl", "3xl", "4xl", "5xl", "6xl"]` adds two display
+sizes that still follow `base` and `ratio` (step = `base × ratio^(position − position of md)`).
+An unknown `ratio`, or `steps` without one, fails the build.
+
 ## Recipes and states
 
 Recipes come in three tiers: a **recipe group** (`solid`) is a family; a **recipe**
@@ -274,15 +279,21 @@ An entry needs `state`, `has` or both (`{ state: "hover", has: "checked" }` → 
 `has` and `within` only exist in the list form; the `{ hover: {…} }` map form takes `state` names only.
 
 **State names.** A state is something the element *is*. The CSS, SCSS and styled-components adapters
-accept two forms, and an unknown name fails the build (so a typo never becomes a silent selector):
+accept three forms, and an unknown name fails the build (so a typo never becomes a silent selector):
 
 - a CSS state from this list, emitted in this order (later wins at equal specificity):
   `link`, `visited`, `hover`, `focus`, `focus-visible`, `focus-within`, `active`, `checked`,
-  `indeterminate`, `placeholder-shown`, `disabled` (→ `[disabled]`); each renders as its pseudo-class;
+  `indeterminate`, `placeholder-shown`, `read-only`, `disabled` (→ `[disabled]`); each renders as its
+  pseudo-class;
 - `aria-<name>` for a WAI-ARIA state: `aria-selected`, `aria-expanded`, `aria-invalid`,
   `aria-checked`, `aria-current`, `aria-busy`, `aria-hidden`, `aria-readonly`, `aria-required`,
   `aria-disabled`, `aria-pressed` → `[aria-<name>="true"]`. They sort among the CSS states
-  (`aria-selected` after `indeterminate`, `aria-disabled` just before `disabled`).
+  (`aria-selected` after `indeterminate`, `aria-disabled` just before `disabled`);
+- `aria-<name>=<value>` for an ARIA token value → `[aria-<name>="<value>"]`: `aria-current=page`
+  (also `step`, `location`, `date`, `time`), `aria-sort=ascending` (also `descending`, `other`,
+  `none`), `aria-checked=mixed`, `aria-pressed=mixed`, `aria-invalid=grammar` / `spelling`, and
+  `=true` / `=false` on every state above (`aria-expanded=false`). Each sorts right after its
+  `aria-<name>`; `read-only` (→ `:read-only`) sorts just before `aria-readonly`.
 
 `pressed` is an alias of `aria-pressed`.
 
@@ -386,6 +397,10 @@ layout: {
   container: { base: "fixed", inset: "lg", variants: { fluid: { base: "fluid", maxWidth: 1600 } } },
 }
 ```
+
+A `fixed` container steps its `max-width` through the breakpoints; `maxWidth` caps the steps — a
+number (px: `maxWidth: 1280` never steps wider than 1280px) or a breakpoint name (stop at that
+breakpoint's width). A size name or CSS length belongs to a `fluid` container and fails on `fixed`.
 
 **Synthesized scales (§10.6).** `spacing`, `gutters` and `sizes` can generate their variant
 ramp from a `base` + a curve — the same pattern as colours' tonal steps and typography's

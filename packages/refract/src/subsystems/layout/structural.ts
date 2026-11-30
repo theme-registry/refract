@@ -18,6 +18,7 @@
  * prepends the class prefix + sanitizes. No CSS syntax is produced here — core stays format-neutral.
  */
 import type { PropertyModel, Ref, RuleSet, RuleSetGroup, RuleSetOverride } from "../../core/model";
+import { RefractError } from "../../core/errors";
 import { type MediaConfig, formatWidth, resolveMediaConfig } from "../../core/media";
 import type {
   ColumnsValue,
@@ -332,16 +333,31 @@ export const buildContainer = (
         typeof maxWidthValue === "string" && breakpoints[maxWidthValue] !== undefined
           ? maxWidthValue
           : undefined;
+      // A fixed container steps through the breakpoint widths; a cap is a breakpoint name (stop at its
+      // width) or a px number (no step wider than it). A size name / CSS length can't be compared with
+      // the steps at build time — that cap belongs to a `fluid` container.
+      const capPx = typeof maxWidthValue === "number" ? maxWidthValue : undefined;
+      if (maxWidthValue !== undefined && maxBp === undefined && capPx === undefined) {
+        throw new RefractError(
+          "REFRACT_E_LAYOUT",
+          `layout.container${name ? `.${name}` : ""}: a "fixed" container's maxWidth must be a breakpoint name or a ` +
+            `number (px), got "${maxWidthValue}". For a size name or CSS length use base: "fluid".`,
+        );
+      }
       const maxBpIndex = maxBp ? sortedKeys.indexOf(maxBp) : -1;
 
+      let capped = false;
       for (let i = 0; i < sortedKeys.length; i++) {
         const key = sortedKeys[i];
         const refKey = maxBpIndex >= 0 && i > maxBpIndex ? maxBp! : key;
-        const width = breakpoints[refKey];
-        if (width === 0) {
+        const stepWidth = breakpoints[refKey];
+        if (stepWidth === 0) {
           if (i === 0) declarations["max-width"] = literal("none");
           continue;
         }
+        if (capped) break; // already at the cap — wider breakpoints keep it
+        const width = capPx !== undefined && stepWidth >= capPx ? capPx : stepWidth;
+        if (width === capPx) capped = true;
         if (i === 0) {
           declarations["max-width"] = literal(mediaLen(width));
         } else {
