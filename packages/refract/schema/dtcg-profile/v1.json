@@ -402,7 +402,7 @@
                 "properties": {
                   "state": {
                     "type": "string",
-                    "description": "What the element is: a CSS state (hover, focus-visible, checked, …) or aria-<name> (aria-selected, …)."
+                    "description": "What the element is: a CSS state (hover, focus-visible, checked, …), aria-<name> (aria-selected, …) or aria-<name>=<value> (aria-current=page, …)."
                   },
                   "has": {
                     "description": "Components: what the element contains — a state name, or { state }.",

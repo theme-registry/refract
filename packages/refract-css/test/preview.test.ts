@@ -298,11 +298,12 @@ describe("CSS adapter preview.html", () => {
     const raw = {
       layout: {
         spacing: { base: 4, variants: { sm: 8, md: 12, lg: 16 } },
+        sizes: { base: 40, variants: { main: 960 } },
         recipes: {
           padding: { field: { paddingX: "md", paddingY: "md" } },
           gap: { row: { gap: "sm" } },
           // A centring wrapper is a STRUCTURE, not a measure — it has a real size of its own.
-          shell: { main: { paddingX: "lg", maxWidth: 960 } },
+          shell: { main: { paddingX: "lg", maxWidth: "main" } },
         },
       },
     };

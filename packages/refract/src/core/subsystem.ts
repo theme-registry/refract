@@ -43,6 +43,11 @@ export interface StructuralContext {
   /** Container queries (§10.5) — `name → allowed size-names`, validated on a structural rule-set's
    *  container overrides (globals element `responsive` container entries). */
   readonly allowedContainers?: ReadonlyMap<string, ReadonlySet<string>>;
+  /**
+   * The subsystem's normalized properties — its own, overlaid on the parent's on `override()` (the same
+   * set recipe interpretation resolves against). Lets a generator default only to a token that exists.
+   */
+  readonly properties?: NormalizedProperties;
 }
 
 /**

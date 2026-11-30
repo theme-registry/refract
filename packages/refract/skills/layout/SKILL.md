@@ -52,7 +52,8 @@ tokens by name.
   wrap; `gap` → `spacing` ref).
 - **`container`** — a mode string (`"fixed"` / `"fluid"` / a width) or `{ base, inset, gutter,
   direction, align, justify, maxWidth, variants, responsive }`. Always emits a default container
-  (defaults to `"fixed"`). `fixed` steps `max-width` per breakpoint; `fluid` applies a `maxWidth` cap
+  (defaults to `"fixed"`). `fixed` steps `max-width` per breakpoint, capped by `maxWidth` when it is
+  a number (px) or a breakpoint name (anything else throws — use `fluid`); `fluid` applies a `maxWidth` cap
   (a `sizes` variant name → unit-aware ref, a breakpoint name → its px width, else a literal); a
   custom width becomes that `max-width`. Emits `container--inset/gutter` config tokens.
 

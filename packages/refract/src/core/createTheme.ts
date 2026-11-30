@@ -298,6 +298,7 @@ function buildSubsystemInput(
       // `states` / container `responsive`) validates them against the same sets the recipe path uses.
       allowedStates: ctx.allowedStates,
       allowedContainers: ctx.allowedContainers,
+      properties: interpretProperties,
     });
     ruleSetGroups = { ...structural.ruleSetGroups, ...recipeGroups };
     if (Object.keys(structural.configProperties).length) {
@@ -565,6 +566,7 @@ export function createTheme(
     ...collectComponentReferenceErrors(model),
     ...collectComponentCssRefErrors(model),
     ...collectGlobalsRefErrors(model),
+    ...collectLayoutRefErrors(model),
     ...collectModeErrors(model, allowedModes),
     ...aliasErrors,
   ];
@@ -643,6 +645,18 @@ function collectComponentReferenceErrors(model: ThemeModel): string[] {
 }
 
 /**
+ * The token map plus every keyframe path (`animation.keyframes.<name>`) — keyframes aren't tokens, but
+ * a component `css` / globals declaration may name one (`animationName: ref("animation.keyframes.spin")`),
+ * which the adapter lowers to the emitted keyframe identifier.
+ */
+function referenceablePaths(model: ThemeModel): Record<string, unknown> {
+  const keyframes = model.subsystems.animation?.keyframes ?? {};
+  const paths: Record<string, unknown> = { ...buildTokenMap(model) };
+  for (const name of Object.keys(keyframes)) paths[`animation.keyframes.${name}`] = true;
+  return paths;
+}
+
+/**
  * §19: validate every component `css`-delta reference. A component's own rule-set declarations are
  * literal-first — a bare authored string stays a literal; only a `ref("…")` / `{ ref }` marker becomes
  * a `{ ref }`. Assert each such `{ ref }` points at a real token in the flat global namespace
@@ -653,7 +667,7 @@ function collectComponentReferenceErrors(model: ThemeModel): string[] {
 function collectComponentCssRefErrors(model: ThemeModel): string[] {
   const ruleSets = model.subsystems.components?.ruleSets;
   if (!ruleSets) return [];
-  const tokens = buildTokenMap(model);
+  const tokens = referenceablePaths(model);
   const errors: string[] = [];
   const checkDecls = (
     declarations: Record<string, Ref> | undefined,
@@ -692,7 +706,7 @@ function collectComponentCssRefErrors(model: ThemeModel): string[] {
 function collectGlobalsRefErrors(model: ThemeModel): string[] {
   const ruleSets = model.subsystems.globals?.ruleSets;
   if (!ruleSets) return [];
-  const tokens = buildTokenMap(model);
+  const tokens = referenceablePaths(model);
   const errors: string[] = [];
   const checkDecls = (
     declarations: Record<string, Ref> | undefined,
@@ -721,6 +735,49 @@ function collectGlobalsRefErrors(model: ThemeModel): string[] {
         checkDecls(variant.declarations, selector, where);
         for (const override of variant.overrides ?? []) {
           checkDecls(override.declarations, selector, `${where} (override)`);
+        }
+      }
+    }
+  }
+  return errors;
+}
+
+/**
+ * Validate the layout structural and recipe refs. `columns` / `container` config tokens
+ * (`layout.columns--gutter`, `layout.container--inset`, …) and every layout rule-set declaration
+ * (grid / stack `gap`, recipe spacing verbs) name a spacing / gutters / sizes step by token path. A
+ * step that doesn't exist would lower to a dangling `var(layout.gutters.lg)` the browser ignores, so
+ * assert each `{ ref }` resolves to a real token, collect-all.
+ */
+function collectLayoutRefErrors(model: ThemeModel): string[] {
+  const layout = model.subsystems.layout;
+  if (!layout) return [];
+  const tokens = buildTokenMap(model);
+  const errors: string[] = [];
+  const check = (ref: Ref | undefined, where: string): void => {
+    if (ref?.ref === undefined || ref.ref in tokens) return;
+    const scale = ref.ref.split(".").slice(0, 2).join(".");
+    const step = ref.ref.split(".")[2];
+    const hint =
+      scale in tokens
+        ? `'${scale}' has no '${step}' step`
+        : `the theme declares no '${scale}' scale — add it, or point at a step that exists`;
+    errors.push(`layout.${where} references unknown token '${ref.ref}' — ${hint}`);
+  };
+  for (const [name, pm] of Object.entries(layout.properties ?? {})) {
+    // Only the structural config tokens (`columns--gutter`, `container--inset`) carry a bare ref base;
+    // authored aliases are checked by resolveAliases.
+    if (!name.includes("--")) continue;
+    check(pm.base, name.replace(/--/g, "."));
+  }
+  for (const [group, ruleSetGroup] of Object.entries(layout.ruleSets ?? {})) {
+    for (const [variant, ruleSet] of Object.entries(ruleSetGroup)) {
+      for (const [property, ref] of Object.entries(ruleSet.declarations ?? {})) {
+        check(ref, `${group}.${variant}: '${property}'`);
+      }
+      for (const override of ruleSet.overrides ?? []) {
+        for (const [property, ref] of Object.entries(override.declarations ?? {})) {
+          check(ref, `${group}.${variant}: '${property}' (override)`);
         }
       }
     }

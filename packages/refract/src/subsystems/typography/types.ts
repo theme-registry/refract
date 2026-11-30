@@ -14,6 +14,11 @@ export type TypographyRatioKey =
 
 export type FontSizeExtras = {
   ratio?: TypographyRatioKey;
+  /**
+   * The scale's step names, in order, anchored on `"md"` (= `base`, exponent 0): each step is
+   * `base × ratio^(index − index of "md")`. Default `["xs","sm","md","lg","xl","2xl","3xl","4xl"]`.
+   */
+  steps?: string[];
   precision?: number;
   unit?: "px" | "rem";
   baseFontSize?: number;

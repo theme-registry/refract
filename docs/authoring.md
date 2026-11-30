@@ -79,7 +79,7 @@ knowing up front, so you look them up rather than memorize them:
 | `layout` | `spacing`, `gutters`, `sizes`, `aspectRatio` | **yes** — spacing/size scale ramps | **closed** (fixed keys); structural generators `columns`/`grids`/`stacks`/`container` |
 | `effects` | `radius`, `shadow`, `transitions`, `opacity`, `zIndex`, `outline`, `borderWidth`, `blur` | no — values pass through | recipe keys differ from token keys (`boxShadow`→`shadow`, `transition`→`transitions`); `blur`→`filter` |
 | `borders` | `width`, `style`, `offset`, `radius` | no | stroke geometry; `color` is a value-level `colors.*` ref |
-| `animation` | `duration`, `easing`, `delay` | no | + `keyframes`; `reducedMotion` is a CSS-adapter option |
+| `animation` | `duration`, `easing`, `delay` | no | + `keyframes` (emitted theme-prefixed: `@keyframes dt-spin`; a component `css` can name one with `ref("animation.keyframes.spin")`); `reducedMotion` is a CSS-adapter option |
 | `components` | *(none)* | n/a | **closed**, recipes-only — composes the others' recipes, owns no tokens |
 | `globals` | *(none)* | n/a | mints **no classes** — a `preset` + themed bare-element rules (`a`, `h1`, …) |
 
@@ -179,10 +179,15 @@ lightness moves look even and one lightness reads the same across hues. A palett
 ```ts
 brand:   { base: "#4c6ef5", lightenBy: 12, darkenBy: 15 },          // tune the named pair (OKLCH ΔL points)
 accent:  { base: "#e64980", steps: [100,200,300,400,500,600,700,800,900] }, // absolute-L ladder: L = (1000 − label)/10
-neutral: { base: "#868e96", variants: { hover: { adjust: { l: 45, c: 0.8 } } } }, // one-shot OKLCH placement
+neutral: { base: "#868e96", variants: { hover: { modifiers: [{ adjust: { l: 45, c: 0.8 } }] } } }, // one-shot OKLCH placement
 danger:  { base: "#e03131", harmony: "complement" },               // auto hue-rotated relatives
 imported: { base: "#24348f", tones: false, variants: { hover: "#2f44a8" } }, // no generated tones at all
 ```
+
+A derived variant always goes through `modifiers` — a bare `{ adjust: … }` is rejected
+(`REFRACT_E_VARIANT`). An authored numeric step can be re-placed the same way and still re-derives
+from the seed, which is how a palette gets a chroma curve:
+`accent: { base: "#e64980", steps: [50, 100, …], variants: { "50": { modifiers: [{ adjust: { l: 95, c: 0.28 } }] } } }`.
 
 `tones: false` turns off both the named set and `steps`, so the property carries only its base and
 the variants you write. A DTCG import sets it, so an imported palette comes out exactly as designed.
@@ -222,6 +227,11 @@ fontSize: {
   variants: { "4xl": 56 },   // an explicit step that overrides the computed value
 }
 ```
+
+The default steps are `xs`…`4xl` (`md` = `base`). `steps` names your own ladder, in order, anchored
+on `md`: `steps: ["xs", "sm", "md", "lg", "xl", "2xl", "3xl", "4xl", "5xl", "6xl"]` adds two display
+sizes that still follow `base` and `ratio` (step = `base × ratio^(position − position of md)`).
+An unknown `ratio`, or `steps` without one, fails the build.
 
 ## Recipes and states
 
@@ -269,15 +279,21 @@ An entry needs `state`, `has` or both (`{ state: "hover", has: "checked" }` → 
 `has` and `within` only exist in the list form; the `{ hover: {…} }` map form takes `state` names only.
 
 **State names.** A state is something the element *is*. The CSS, SCSS and styled-components adapters
-accept two forms, and an unknown name fails the build (so a typo never becomes a silent selector):
+accept three forms, and an unknown name fails the build (so a typo never becomes a silent selector):
 
 - a CSS state from this list, emitted in this order (later wins at equal specificity):
   `link`, `visited`, `hover`, `focus`, `focus-visible`, `focus-within`, `active`, `checked`,
-  `indeterminate`, `placeholder-shown`, `disabled` (→ `[disabled]`); each renders as its pseudo-class;
+  `indeterminate`, `placeholder-shown`, `read-only`, `disabled` (→ `[disabled]`); each renders as its
+  pseudo-class;
 - `aria-<name>` for a WAI-ARIA state: `aria-selected`, `aria-expanded`, `aria-invalid`,
   `aria-checked`, `aria-current`, `aria-busy`, `aria-hidden`, `aria-readonly`, `aria-required`,
   `aria-disabled`, `aria-pressed` → `[aria-<name>="true"]`. They sort among the CSS states
-  (`aria-selected` after `indeterminate`, `aria-disabled` just before `disabled`).
+  (`aria-selected` after `indeterminate`, `aria-disabled` just before `disabled`);
+- `aria-<name>=<value>` for an ARIA token value → `[aria-<name>="<value>"]`: `aria-current=page`
+  (also `step`, `location`, `date`, `time`), `aria-sort=ascending` (also `descending`, `other`,
+  `none`), `aria-checked=mixed`, `aria-pressed=mixed`, `aria-invalid=grammar` / `spelling`, and
+  `=true` / `=false` on every state above (`aria-expanded=false`). Each sorts right after its
+  `aria-<name>`; `read-only` (→ `:read-only`) sorts just before `aria-readonly`.
 
 `pressed` is an alias of `aria-pressed`.
 
@@ -381,6 +397,10 @@ layout: {
   container: { base: "fixed", inset: "lg", variants: { fluid: { base: "fluid", maxWidth: 1600 } } },
 }
 ```
+
+A `fixed` container steps its `max-width` through the breakpoints; `maxWidth` caps the steps — a
+number (px: `maxWidth: 1280` never steps wider than 1280px) or a breakpoint name (stop at that
+breakpoint's width). A size name or CSS length belongs to a `fluid` container and fails on `fixed`.
 
 **Synthesized scales (§10.6).** `spacing`, `gutters` and `sizes` can generate their variant
 ramp from a `base` + a curve — the same pattern as colours' tonal steps and typography's
@@ -660,6 +680,21 @@ subtree, so a dark island can live inside a light page:
 
 The variables cascade, so nesting works too (a `light` island inside a `dark` region). Use
 `scheme: "both"` to follow the OS by default *and* let a manual `[data-theme]` toggle override it.
+
+The CSS adapter always emits all three, so the OS default, a page toggle and islands work in both
+directions:
+
+```css
+:root[data-theme="light"], [data-theme="light"] { /* base values of every var a mode overrides */ }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { /* dark */ } }
+:root[data-theme="dark"], [data-theme="dark"] { /* dark */ }
+```
+
+`<html data-theme="light">` stays light on a dark OS, and a `data-theme="light"` section inside a
+dark page gets the light values back. One limit comes from CSS itself: a custom property's `var()`
+resolves where it is declared, so an alias declared on `:root` (`--dt-colors-highlight:
+var(--dt-colors-accent)`) keeps the page's value inside an island. Give the alias its own `modes`
+entry if it has to flip inside islands.
 
 ## Build to disk
 

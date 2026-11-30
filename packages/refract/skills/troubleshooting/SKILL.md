@@ -1,6 +1,6 @@
 ---
 name: troubleshooting
-description: Diagnose refract build errors — map createTheme's validation messages (unknown token/breakpoint/variant/state, cyclic or duplicate recipes, mode overrides nothing) to their cause and fix. Use when createTheme or refract build throws. Triggers: "createTheme throws", "references unknown token/breakpoint/variant", "state not allowed", "cyclic recipe", "duplicate recipe name", "overrides nothing".
+description: Diagnose refract build errors — map createTheme's validation messages (unknown token/breakpoint/variant/state, unknown layout step, effects radius, bare colour modifier, cyclic or duplicate recipes, mode overrides nothing) to their cause and fix. Use when createTheme or refract build throws. Triggers: "createTheme throws", "references unknown token/breakpoint/variant", "state not allowed", "cyclic recipe", "duplicate recipe name", "overrides nothing".
 tier: optional
 ---
 
@@ -79,6 +79,37 @@ silently). Add the value as a variant of the property and name it; put literal C
 
 `layout` is a closed set; a key like `padding` used to be dropped silently. Use a scale key, or
 express the use (padding, margins, sections) as a layout recipe.
+
+## `layout.<knob> references unknown token 'layout.<scale>.<step>'`
+
+> `layout.columns.gutter references unknown token 'layout.gutters.lg' — the theme declares no 'layout.gutters' scale — …`
+> `layout.container.inset references unknown token 'layout.spacing.lg' — 'layout.spacing' has no 'lg' step`
+
+A `columns` / `container` knob (`gutter`, `inset`), a grid / stack `gap` or a layout recipe verb
+(`paddingX`, `maxWidth`, …) names a step of a layout scale — spacing verbs read `layout.spacing`,
+sizing verbs `layout.sizes`, gutters `layout.gutters`. Add the step (or the scale), or name one that
+exists. A raw length isn't a step: `maxWidth: 960` fails — declare `sizes: { variants: { page: 960 } }`
+and write `maxWidth: "page"`. A knob you leave unset defaults to `0` when its scale isn't declared.
+
+## `effects.<name>: stroke geometry lives in the \`borders\` subsystem`
+
+`radius`, `borderWidth`, `outline` (and their spellings) moved to `borders` (§14). Under `effects`
+they used to build a unitless token (`--dt-effects-radius: 8`). Use `borders.radius`,
+`borders.width`, `borders.offset`, or a `borders` recipe with `as: "outline"`.
+
+## `colors.<name>.variants.<v>: '<fn>' is a modifier, not a field`
+
+A colour dial (`adjust`, `alpha`, `lighten`, `darken`, `setL`, `rotateHue`) written as a bare key on a
+variant or mode entry. It used to be kept as an inert field, so the variant came out equal to the
+base. Wrap it: `hover: { modifiers: [{ adjust: { l: 45, c: 0.8 } }] }`, plus `ref` to derive from
+another step or token.
+
+## `colors.<name> derives … from its own base, but its base is missing`
+
+A same-property derivation (no `ref`, or `ref` naming one of the property's own variants) on a
+property whose base is an alias or not a derivable colour. Derive from the target instead —
+`{ ref: "colors.neutral.900", modifiers: [{ alpha: 6 }] }` works on an aliased property — or give
+the property a literal colour base.
 
 ## `alias { ref: "<path>" } points at a token that doesn't exist` / `… holds a …`
 
