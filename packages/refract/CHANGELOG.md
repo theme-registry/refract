@@ -1,5 +1,45 @@
 # @theme-registry/refract
 
+## 0.1.22
+
+### Patch Changes
+
+- 0c98557: Fail loud on input that built silently wrong, from building Diffract on 0.1.21.
+
+  - Layout: a `columns` / `container` knob, a grid / stack `gap` or a layout recipe verb that names a
+    missing spacing / gutters / sizes step now throws (`REFRACT_E_VALIDATION`) instead of emitting
+    `var(layout.gutters.lg)`. A knob left unset defaults to `0` when its scale isn't declared (it was a
+    dangling `var()`, and an undefined variable in SCSS).
+  - `effects.radius` / `borderWidth` / `outline` (and their spellings) throw `REFRACT_E_PROPERTY` with a
+    pointer to `borders` instead of building a unitless token.
+  - A colour modifier written as a bare key on a variant or mode (`hover: { adjust: {…} }`) throws
+    `REFRACT_E_VARIANT` instead of coming out equal to the base. The docs example is fixed to
+    `modifiers: [{ adjust }]`.
+  - A derivation on an aliased palette from another palette's step (`ink: { base: { ref }, variants:
+{ "6": { ref: "colors.neutral.900", modifiers: [{ alpha: 6 }] } } }`) now builds, and a full path to
+    the property's own step (`ref: "colors.neutral.900"` on `neutral`) means the same as `"900"`. The
+    remaining error names the real cause instead of `base "undefined"`.
+  - CSS modes: `[data-theme="dark"]` now matches any element, the OS dark block steps aside for
+    `data-theme="light"`, and a `[data-theme="light"]` block restores the base values, so light islands
+    and a manual light toggle work on a dark OS.
+  - Types: `RawTheme` accepts `{ ref }` aliases (property, `base`, variant, mode, responsive `base`) in
+    every subsystem, and a recipe variant delta's `states`, `responsive` and `null` sentinel.
+
+- 658f7cd: Small features asked for by Diffract.
+
+  - `typography.fontSize.steps` — an ordered step list anchored on `md`
+    (`["xs", …, "4xl", "5xl", "6xl"]`), so display sizes past `4xl` stay derived from `base` + `ratio`.
+    An unknown `ratio`, or `steps` without one, now throws instead of silently producing no scale.
+  - A `fixed` container with a numeric `maxWidth` caps its stepped widths (`maxWidth: 1280` never
+    steps wider than 1280px). A size name or CSS length on `fixed` throws and points at `fluid`.
+  - State names `aria-<name>=<value>` for the ARIA token values (`aria-current=page`,
+    `aria-sort=ascending`, `aria-checked=mixed`, `aria-expanded=false`, …) → `[aria-current="page"]`,
+    and `read-only` → `:read-only`. Unknown values still fail the build.
+  - `@keyframes` names are theme-prefixed (`@keyframes dt-spin`), so two themes on one page don't
+    collide. **Output change:** CSS written by hand against the bare name (`animation-name: spin`) must
+    use the prefixed one, or name it from a component `css` with `ref("animation.keyframes.spin")`,
+    which now lowers to the emitted name.
+
 ## 0.1.21
 
 ### Patch Changes
