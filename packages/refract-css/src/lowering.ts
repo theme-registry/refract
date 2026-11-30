@@ -1270,11 +1270,13 @@ const KEYFRAME_REF_PREFIX = "animation.keyframes.";
  * Lower the animation subsystem's keyframes to `@keyframes` at-rule nodes. Each step keeps its
  * verbatim `stop`; declarations resolve through `globalPathToVar` — a literal `{ value }` passes
  * through, a token-path `{ ref }` (e.g. `colors.surface`) becomes `var(--…)` (so a keyframe can
- * animate a themed value). Keyframe identifiers are emitted raw (as authored).
+ * animate a themed value). Each identifier is the emitted name from `names` (the theme-prefixed
+ * `dt-spin`, so two themes on one page don't collide), falling back to the authored name.
  */
 export const lowerKeyframes = (
   keyframes: Record<string, Keyframe>,
   globalPathToVar: Record<string, string>,
+  names: ReadonlyMap<string, string> = new Map(),
 ): CssKeyframesNode[] => {
   const nodes: CssKeyframesNode[] = [];
   for (const [name, keyframe] of Object.entries(keyframes)) {
@@ -1285,7 +1287,7 @@ export const lowerKeyframes = (
         value: refToStyleValue(ref, globalPathToVar),
       })),
     }));
-    nodes.push({ kind: "keyframes", name, steps });
+    nodes.push({ kind: "keyframes", name: names.get(name) ?? name, steps });
   }
   return nodes;
 };
@@ -1302,10 +1304,10 @@ const ANIMATION_LONGHAND_ORDER: ReadonlyArray<string> = [
   "animation-name",
 ];
 
-/** Resolve an `animation-name` ref to its bare keyframe identifier, validating it against the known set. */
+/** Resolve an `animation-name` ref to its emitted keyframe identifier, validating it against the known set. */
 const resolveKeyframeName = (
   ref: Ref,
-  keyframeNames: ReadonlySet<string>,
+  keyframeNames: ReadonlyMap<string, string>,
   selector: string,
 ): string => {
   const name =
@@ -1320,7 +1322,47 @@ const resolveKeyframeName = (
         `no matching entry in animation.keyframes`,
     );
   }
-  return name;
+  return keyframeNames.get(name) as string;
+};
+
+/**
+ * Replace every `animation.keyframes.<name>` ref in a rule-set group (base, overrides, globals element
+ * variants) with the emitted keyframe identifier — a component `css` `animationName:
+ * ref("animation.keyframes.spin")` lowers to `animation-name: dt-spin`, not a `var()`. Core has already
+ * validated the name. Returns the group untouched when nothing refers to a keyframe.
+ */
+export const inlineKeyframeRefs = (group: RuleSetGroup, keyframeNames: ReadonlyMap<string, string>): RuleSetGroup => {
+  if (!keyframeNames.size) return group;
+  const swap = (decls: Record<string, Ref> | undefined): Record<string, Ref> | undefined => {
+    if (!decls) return decls;
+    let out: Record<string, Ref> | undefined;
+    for (const [property, ref] of Object.entries(decls)) {
+      const name = ref.ref?.startsWith(KEYFRAME_REF_PREFIX) ? keyframeNames.get(ref.ref.slice(KEYFRAME_REF_PREFIX.length)) : undefined;
+      if (name === undefined) continue;
+      out ??= { ...decls };
+      out[property] = { value: name };
+    }
+    return out ?? decls;
+  };
+  const out: RuleSetGroup = {};
+  for (const [key, ruleSet] of Object.entries(group)) {
+    out[key] = {
+      ...ruleSet,
+      declarations: swap(ruleSet.declarations) ?? {},
+      overrides: ruleSet.overrides.map(o => ({ ...o, declarations: swap(o.declarations) ?? {} })),
+      ...(ruleSet.variants
+        ? {
+            variants: Object.fromEntries(
+              Object.entries(ruleSet.variants).map(([name, v]) => [
+                name,
+                { ...v, declarations: swap(v.declarations) ?? {}, overrides: (v.overrides ?? []).map(o => ({ ...o, declarations: swap(o.declarations) ?? {} })) },
+              ]),
+            ),
+          }
+        : {}),
+    };
+  }
+  return out;
 };
 
 /**
@@ -1331,7 +1373,7 @@ const resolveKeyframeName = (
 const composeAnimationShorthand = (
   decls: Record<string, Ref>,
   pathToVar: Record<string, string>,
-  keyframeNames: ReadonlySet<string>,
+  keyframeNames: ReadonlyMap<string, string>,
   selector: string,
 ): string => {
   const parts: string[] = [];
@@ -1348,7 +1390,7 @@ const composeAnimationShorthand = (
 };
 
 export type LowerAnimationGroupOptions<TBreakpoint extends string = string> =
-  LowerRecipeGroupOptions<TBreakpoint> & { keyframeNames: ReadonlySet<string> };
+  LowerRecipeGroupOptions<TBreakpoint> & { keyframeNames: ReadonlyMap<string, string> };
 
 /**
  * Lower an animation recipe {@link RuleSetGroup} to class rules whose single declaration is the

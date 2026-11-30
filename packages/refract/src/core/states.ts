@@ -4,7 +4,9 @@
  * A state name is one of two forms, and nothing else (an unknown name fails the build, so a typo
  * never becomes a silent selector):
  *  - a CSS state from this list → its pseudo-class (`hover` → `:hover`; `disabled` → `[disabled]`);
- *  - `aria-<name>` from {@link ARIA_STATES} → `[aria-<name>="true"]`.
+ *  - `aria-<name>` from {@link ARIA_STATES} → `[aria-<name>="true"]`;
+ *  - `aria-<name>=<value>` from {@link ARIA_VALUES} → `[aria-<name>="<value>"]` — the ARIA token values
+ *    (`aria-current=page`, `aria-sort=ascending`, `aria-checked=mixed`, `aria-expanded=false`).
  * `pressed` (0.1.x) is an alias of `aria-pressed`.
  *
  * A recipe state entry can also carry `has: "<state>"` — a condition on what the element CONTAINS,
@@ -29,9 +31,36 @@ export const ARIA_STATES = [
   "aria-pressed",
 ] as const;
 
-const aria = (name: string): string => `[${name}="true"]`;
+const aria = (name: string, value = "true"): string => `[${name}="${value}"]`;
 
-/** State name → selector suffix, in canonical order. */
+const BOOLEAN = ["true", "false"] as const;
+
+/**
+ * The token values each ARIA state / property takes (WAI-ARIA 1.2), usable as `aria-<name>=<value>`.
+ * `aria-sort` has no boolean form, so it is only usable with a value.
+ */
+export const ARIA_VALUES: Readonly<Record<string, readonly string[]>> = {
+  "aria-selected": BOOLEAN,
+  "aria-expanded": BOOLEAN,
+  "aria-invalid": [...BOOLEAN, "grammar", "spelling"],
+  "aria-checked": [...BOOLEAN, "mixed"],
+  "aria-current": [...BOOLEAN, "page", "step", "location", "date", "time"],
+  "aria-sort": ["ascending", "descending", "other", "none"],
+  "aria-busy": BOOLEAN,
+  "aria-hidden": BOOLEAN,
+  "aria-readonly": BOOLEAN,
+  "aria-required": BOOLEAN,
+  "aria-disabled": BOOLEAN,
+  "aria-pressed": [...BOOLEAN, "mixed"],
+};
+
+/** The bare `aria-<name>` entry (when it has one) followed by its `aria-<name>=<value>` entries. */
+const ariaEntries = (name: string): Array<[string, string]> => [
+  ...((ARIA_STATES as readonly string[]).includes(name) ? [[name, aria(name)] as [string, string]] : []),
+  ...ARIA_VALUES[name].map(value => [`${name}=${value}`, aria(name, value)] as [string, string]),
+];
+
+/** State name → selector suffix, in canonical order (each ARIA name keeps its slot; its values follow it). */
 export const STATE_SELECTORS: Readonly<Record<string, string>> = {
   link: ":link",
   visited: ":visited",
@@ -42,20 +71,22 @@ export const STATE_SELECTORS: Readonly<Record<string, string>> = {
   active: ":active",
   checked: ":checked",
   indeterminate: ":indeterminate",
-  "aria-selected": aria("aria-selected"),
-  "aria-expanded": aria("aria-expanded"),
+  ...Object.fromEntries(ariaEntries("aria-selected")),
+  ...Object.fromEntries(ariaEntries("aria-expanded")),
+  ...Object.fromEntries(ariaEntries("aria-sort")),
   "placeholder-shown": ":placeholder-shown",
-  "aria-invalid": aria("aria-invalid"),
-  "aria-checked": aria("aria-checked"),
-  "aria-current": aria("aria-current"),
-  "aria-busy": aria("aria-busy"),
-  "aria-hidden": aria("aria-hidden"),
-  "aria-readonly": aria("aria-readonly"),
-  "aria-required": aria("aria-required"),
-  "aria-disabled": aria("aria-disabled"),
+  ...Object.fromEntries(ariaEntries("aria-invalid")),
+  ...Object.fromEntries(ariaEntries("aria-checked")),
+  ...Object.fromEntries(ariaEntries("aria-current")),
+  ...Object.fromEntries(ariaEntries("aria-busy")),
+  ...Object.fromEntries(ariaEntries("aria-hidden")),
+  "read-only": ":read-only",
+  ...Object.fromEntries(ariaEntries("aria-readonly")),
+  ...Object.fromEntries(ariaEntries("aria-required")),
+  ...Object.fromEntries(ariaEntries("aria-disabled")),
   disabled: "[disabled]",
   pressed: aria("aria-pressed"),
-  "aria-pressed": aria("aria-pressed"),
+  ...Object.fromEntries(ariaEntries("aria-pressed")),
 };
 
 /** Every valid state name — the adapters' `allowedStates`, which core validates `state` / `has` against. */

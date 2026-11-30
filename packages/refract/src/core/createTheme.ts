@@ -645,6 +645,18 @@ function collectComponentReferenceErrors(model: ThemeModel): string[] {
 }
 
 /**
+ * The token map plus every keyframe path (`animation.keyframes.<name>`) — keyframes aren't tokens, but
+ * a component `css` / globals declaration may name one (`animationName: ref("animation.keyframes.spin")`),
+ * which the adapter lowers to the emitted keyframe identifier.
+ */
+function referenceablePaths(model: ThemeModel): Record<string, unknown> {
+  const keyframes = model.subsystems.animation?.keyframes ?? {};
+  const paths: Record<string, unknown> = { ...buildTokenMap(model) };
+  for (const name of Object.keys(keyframes)) paths[`animation.keyframes.${name}`] = true;
+  return paths;
+}
+
+/**
  * §19: validate every component `css`-delta reference. A component's own rule-set declarations are
  * literal-first — a bare authored string stays a literal; only a `ref("…")` / `{ ref }` marker becomes
  * a `{ ref }`. Assert each such `{ ref }` points at a real token in the flat global namespace
@@ -655,7 +667,7 @@ function collectComponentReferenceErrors(model: ThemeModel): string[] {
 function collectComponentCssRefErrors(model: ThemeModel): string[] {
   const ruleSets = model.subsystems.components?.ruleSets;
   if (!ruleSets) return [];
-  const tokens = buildTokenMap(model);
+  const tokens = referenceablePaths(model);
   const errors: string[] = [];
   const checkDecls = (
     declarations: Record<string, Ref> | undefined,
@@ -694,7 +706,7 @@ function collectComponentCssRefErrors(model: ThemeModel): string[] {
 function collectGlobalsRefErrors(model: ThemeModel): string[] {
   const ruleSets = model.subsystems.globals?.ruleSets;
   if (!ruleSets) return [];
-  const tokens = buildTokenMap(model);
+  const tokens = referenceablePaths(model);
   const errors: string[] = [];
   const checkDecls = (
     declarations: Record<string, Ref> | undefined,

@@ -44,8 +44,10 @@ gate on a breakpoint too. An optional `target` scopes a state onto a recipe **va
 (`<item>-<variant>`), so two same-state entries can differ per variant:
 `states: [{ state: "hover", … }, { state: "hover", target: "lg", … }]`.
 
-State names: a CSS state (`hover`, `focus-visible`, `checked`, `disabled`, …) or `aria-<name>`
-(`aria-selected` → `[aria-selected="true"]`). Component recipes also take:
+State names: a CSS state (`hover`, `focus-visible`, `checked`, `read-only`, `disabled`, …),
+`aria-<name>` (`aria-selected` → `[aria-selected="true"]`), or `aria-<name>=<value>` for an ARIA token
+(`aria-current=page` → `[aria-current="page"]`, `aria-sort=ascending`, `aria-checked=mixed`,
+`aria-expanded=false`). Component recipes also take:
 - `has: "<state>"` — what the element **contains**: `{ has: "checked" }` → `.x:has(:checked)`. Refract
   state names only, never CSS selectors. An entry needs `state`, `has` or both.
 - `within: "<recipe>"` — the condition belongs to a sibling recipe of the same component (usually

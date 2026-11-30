@@ -43,7 +43,10 @@ fontSize: {
 ```
 
 Generated step keys and their exponents: `xs` (−2), `sm` (−1), `md` (0), `lg` (1), `xl` (2), `2xl`
-(3), `3xl` (4), `4xl` (5). Named ratios:
+(3), `3xl` (4), `4xl` (5). For more (or fewer) steps, list them in order with `md` as the anchor —
+`steps: ["xs","sm","md","lg","xl","2xl","3xl","4xl","5xl","6xl"]` derives `5xl`/`6xl` too (exponents
+6, 7), so display sizes keep following `base` + `ratio`. An unknown ratio or `steps` without a `ratio`
+throws. Named ratios:
 
 | Name | Factor | | Name | Factor |
 |---|---|---|---|---|
