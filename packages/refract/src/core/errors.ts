@@ -29,6 +29,7 @@ export type RefractErrorCode =
   | "REFRACT_E_TOKEN_PATH" // a token path is unknown / malformed / uses an unknown derivation fn
   | "REFRACT_E_BREAKPOINT" // a responsive entry omitted or named an unknown breakpoint
   | "REFRACT_E_STATE" // a recipe state entry named a state the adapter doesn't know
+  | "REFRACT_E_PSEUDO" // a `pseudo` block named an unknown pseudo-element, lacks `content`, or nests variants / pseudo
   | "REFRACT_E_CONTAINER" // a container-query entry named an unknown container / size / unsupported axis
   | "REFRACT_E_RESPONSIVE" // a responsive/mode override was malformed (variant+target conflict, unknown ref)
   | "REFRACT_E_MEDIA" // an invalid media / container query range (min > max)

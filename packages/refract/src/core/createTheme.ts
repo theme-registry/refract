@@ -100,6 +100,7 @@ function buildSubsystemRuleSets(
     properties: RecipeInterpretContext["properties"];
     allowedBreakpoints: string[];
     allowedStates?: ReadonlyArray<string>;
+    allowedPseudos?: ReadonlyArray<string>;
     allowedContainers?: ReadonlyMap<string, ReadonlySet<string>>;
   },
 ): Record<string, RuleSetGroup> {
@@ -114,6 +115,8 @@ function buildSubsystemRuleSets(
       propertyPath: groupPath,
       allowedBreakpoints: ctx.allowedBreakpoints,
       allowedStates: ctx.allowedStates,
+      allowedPseudos: ctx.allowedPseudos,
+      pseudo: subsystem.pseudo === true,
       allowedContainers: ctx.allowedContainers,
     });
 
@@ -236,6 +239,7 @@ interface SubsystemBuildContext {
   readonly mediaConfig?: MediaConfig;
   readonly allowedBreakpoints: string[];
   readonly allowedStates?: ReadonlyArray<string>;
+  readonly allowedPseudos?: ReadonlyArray<string>;
   /** Container queries (§10.5): `name → allowed size-names`, validated on container recipe overrides. */
   readonly allowedContainers?: ReadonlyMap<string, ReadonlySet<string>>;
   /**
@@ -280,6 +284,7 @@ function buildSubsystemInput(
       properties: interpretProperties,
       allowedBreakpoints: ctx.allowedBreakpoints,
       allowedStates: ctx.allowedStates,
+      allowedPseudos: ctx.allowedPseudos,
       allowedContainers: ctx.allowedContainers,
     },
   );
@@ -297,6 +302,7 @@ function buildSubsystemInput(
       // §9: a structural subsystem whose rule-sets carry recipe-style conditions (globals element
       // `states` / container `responsive`) validates them against the same sets the recipe path uses.
       allowedStates: ctx.allowedStates,
+      allowedPseudos: ctx.allowedPseudos,
       allowedContainers: ctx.allowedContainers,
       properties: interpretProperties,
     });
@@ -411,6 +417,7 @@ interface ThemeEngine {
   readonly adapter: ThemeAdapter;
   readonly derivationRegistry: ReturnType<typeof buildDerivationRegistry>;
   readonly allowedStates?: ReadonlyArray<string>;
+  readonly allowedPseudos?: ReadonlyArray<string>;
   /** Media unit config (§10.5 D6) — shared by the viewport `@media` + container `@container` descriptors. */
   readonly mediaConfig?: MediaConfig;
   /** Length-unit resolution config (§21) — `units` role map + `baseFontSize`. Stable across children. */
@@ -500,6 +507,8 @@ export function createTheme(
   const extendsPrefix = (raw.extends as { prefix?: string } | undefined)?.prefix ?? "dt";
   // The adapter owns the known-state set; core validates recipe `state:` refs against it (no CSS import).
   const allowedStates = adapter.allowedStates;
+  // Pseudo-element names (`placeholder`, `before`, …) — the adapter owns them too; absent ⇒ any name.
+  const allowedPseudos = adapter.allowedPseudos;
   // dec.1 — the appearance-mode registry. Property `modes` keys are validated against it (typo-detection).
   // Default `["dark", "light"]`; declaring `modes` is how a custom mode (e.g. `hc`) becomes valid.
   const allowedModes = new Set((raw.modes as string[] | undefined) ?? ["dark", "light"]);
@@ -522,6 +531,7 @@ export function createTheme(
       mediaConfig,
       allowedBreakpoints,
       allowedStates,
+      allowedPseudos,
       allowedContainers,
     });
     if (Object.keys(input).length) subsystemInputs[subsystem.key] = input;
@@ -579,7 +589,7 @@ export function createTheme(
     );
   }
 
-  return assembleTheme(model, { adapter, derivationRegistry, allowedStates, mediaConfig, unitConfig });
+  return assembleTheme(model, { adapter, derivationRegistry, allowedStates, allowedPseudos, mediaConfig, unitConfig });
 }
 
 /**
@@ -878,6 +888,7 @@ function overrideTheme(
       mediaConfig: engine.mediaConfig,
       allowedBreakpoints,
       allowedStates: engine.allowedStates,
+      allowedPseudos: engine.allowedPseudos,
       allowedContainers,
       inheritedProperties,
     });

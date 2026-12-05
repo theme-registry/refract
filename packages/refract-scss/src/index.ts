@@ -25,7 +25,13 @@ import type { MergedRuleSet } from "@theme-registry/refract";
 import type { MediaDescriptor, MediaVariant } from "@theme-registry/refract";
 import type { AdapterSpec, PreviewDescriptor, RenderContext, ThemeAdapter, UsageDescriptor, UsageRecipe } from "@theme-registry/refract";
 import { defineAdapter } from "@theme-registry/refract";
-import { KNOWN_STATES, conditionSuffix, isStateCondition, orderStateOverrides } from "@theme-registry/refract/adapter-kit";
+import {
+  KNOWN_STATES,
+  KNOWN_PSEUDOS,
+  conditionSuffixes,
+  isStateCondition,
+  orderStateOverrides,
+} from "@theme-registry/refract/adapter-kit";
 import type { ResolvedComponentClass, ScssAdapterOptions, ScssUnit } from "./types";
 
 export type { ResolvedComponentClass, ScssAdapterOptions, ScssUnit } from "./types";
@@ -91,6 +97,7 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
     version: 1,
     // SCSS compiles to CSS, so it renders the same state selectors CSS does.
     allowedStates: SCSS_KNOWN_STATES,
+    allowedPseudos: KNOWN_PSEUDOS,
     bind(model: ThemeModel, ctx: RenderContext) {
       const media = ctx.media;
       const tokenMap = buildTokenMap(model);
@@ -155,26 +162,34 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
           );
         }
         const decls = override.declarations ?? {};
-        const stateSuffix = isStateCondition(override) ? conditionSuffix(override) : undefined;
+        // One nested block per suffix: a vendor pseudo-element family (`range-thumb`) is written as
+        // separate rules, since one unknown selector in a group drops the whole rule.
+        const stateSuffixes: Array<string | undefined> = (isStateCondition(override) && conditionSuffixes(override)) || [
+          undefined,
+        ];
         const atRule = override.breakpoint !== undefined ? mediaQueryFor(override) : undefined;
         // Nothing renderable (e.g. a pure variant/target swap — not expressible in a $var recipe class).
         if (!Object.keys(decls).length) return "";
         if (override.breakpoint !== undefined && !atRule) return "";
 
-        const open: string[] = [];
-        const close: string[] = [];
-        let cur = level;
-        if (atRule) {
-          open.push(`${pad(cur)}${atRule} {`);
-          close.unshift(`${pad(cur)}}`);
-          cur += 1;
-        }
-        if (stateSuffix) {
-          open.push(`${pad(cur)}&${stateSuffix} {`);
-          close.unshift(`${pad(cur)}}`);
-          cur += 1;
-        }
-        return [...open, renderDeclarations(decls, cur, inline), ...close].join("\n");
+        return stateSuffixes
+          .map(stateSuffix => {
+            const open: string[] = [];
+            const close: string[] = [];
+            let cur = level;
+            if (atRule) {
+              open.push(`${pad(cur)}${atRule} {`);
+              close.unshift(`${pad(cur)}}`);
+              cur += 1;
+            }
+            if (stateSuffix) {
+              open.push(`${pad(cur)}&${stateSuffix} {`);
+              close.unshift(`${pad(cur)}}`);
+              cur += 1;
+            }
+            return [...open, renderDeclarations(decls, cur, inline), ...close].join("\n");
+          })
+          .join("\n");
       };
 
       /** Order overrides: canonical state order, base-state (no bp) before responsive. */

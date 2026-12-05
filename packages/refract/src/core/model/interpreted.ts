@@ -30,6 +30,8 @@ export type InterpretedRecipeOverride<TBreakpoint extends string> = {
   has?: string;
   /** components: the sibling recipe whose state this is (`.<within>:<state> .<self>`). */
   within?: string;
+  /** components: the pseudo-element this override styles (from a `pseudo` block). */
+  pseudo?: string;
   orientation?: "landscape" | "portrait";
   /** Container-query axis (§10.5): the named container + its size-name (in place of `breakpoint`). */
   container?: string;

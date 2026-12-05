@@ -183,6 +183,8 @@ export type OverrideCondition = {
   has?: string;
   /** components: apply while this sibling recipe of the group (its root) meets the condition. */
   within?: string;
+  /** components / globals: the pseudo-element this override styles (`placeholder`, `before`, …). */
+  pseudo?: string;
 };
 
 /**

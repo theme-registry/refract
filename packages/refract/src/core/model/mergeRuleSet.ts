@@ -38,6 +38,8 @@ export type MergedResponsiveEntry = {
   state?: string;
   /** A `has` condition (a state name): the bucket renders as `:has(<state>)`, with no at-rule if unconditioned. */
   has?: string;
+  /** The pseudo-element the bucket styles (written last: `:hover::before`). */
+  pseudo?: string;
   container?: string;
   size?: string;
   declarations: Record<string, Ref>;
@@ -89,7 +91,7 @@ const mergeDeclarations = (target: Record<string, Ref>, source: Record<string, R
 
 /** Stable string key for a conditioned bucket — `(breakpoint, query, orientation, state, container, size)`. */
 const responsiveKey = (o: RuleSetOverride): string =>
-  `${o.breakpoint ?? ""}|${o.query ?? ""}|${o.orientation ?? ""}|${o.state ?? ""}|${o.has ?? ""}|${o.container ?? ""}|${o.size ?? ""}`;
+  `${o.breakpoint ?? ""}|${o.query ?? ""}|${o.orientation ?? ""}|${o.state ?? ""}|${o.has ?? ""}|${o.container ?? ""}|${o.size ?? ""}|${o.pseudo ?? ""}`;
 
 /**
  * Flatten one component variant into a self-contained {@link MergedRuleSet}.
@@ -137,8 +139,14 @@ export const mergeComponentRuleSet = (
           `Component "${group}.${variant}": \`within\` can't be flattened.`,
         );
       }
-      // A `has` condition (with or without a breakpoint) → its own bucket, rendered as `:has(…)`.
-      if (override.breakpoint !== undefined || override.container !== undefined || override.has !== undefined) {
+      // A `has` condition or a pseudo-element (with or without a breakpoint) → its own bucket,
+      // rendered as `:has(…)` / `::before` after the class.
+      if (
+        override.breakpoint !== undefined ||
+        override.container !== undefined ||
+        override.has !== undefined ||
+        override.pseudo !== undefined
+      ) {
         const key = responsiveKey(override);
         let entry = responsiveByKey.get(key);
         if (!entry) {
@@ -148,6 +156,7 @@ export const mergeComponentRuleSet = (
             ...(override.orientation !== undefined ? { orientation: override.orientation } : {}),
             ...(override.state !== undefined ? { state: override.state } : {}),
             ...(override.has !== undefined ? { has: override.has } : {}),
+            ...(override.pseudo !== undefined ? { pseudo: override.pseudo } : {}),
             ...(override.container !== undefined ? { container: override.container } : {}),
             ...(override.size !== undefined ? { size: override.size } : {}),
             declarations: {},

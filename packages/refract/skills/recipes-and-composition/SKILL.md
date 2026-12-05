@@ -54,6 +54,33 @@ State names: a CSS state (`hover`, `focus-visible`, `checked`, `read-only`, `dis
   `root`, and each of its variants): `{ has: "checked", within: "root" }` on `tick` →
   `.root:has(:checked) .tick`. CSS adapter only for now.
 
+## Pseudo-elements — a `pseudo` block next to `states`
+
+Component recipe items (and globals elements) style `::placeholder`, `::before`, … with a `pseudo`
+block keyed by Refract names — never CSS selectors:
+
+```ts
+input: {
+  css: { color: ref("colors.text") },
+  pseudo: {
+    placeholder: {
+      css: { color: ref("colors.text.placeholder") },
+      states: [{ state: "disabled", css: { opacity: "0.5" } }], // → .x[disabled]::placeholder
+    },
+    after: { css: { content: '"*"' } },                         // before/after MUST set content
+  },
+},
+```
+
+- Names: `before`, `after`, `placeholder`, `selection`, `marker`, `first-line`, `first-letter`,
+  `backdrop`, `file-selector-button`, `range-thumb`, `range-track` (vendor selectors, written as
+  separate rules). Unknown name → `REFRACT_E_PSEUDO`.
+- Inside a block, `state` / `has` / `within` / `target` describe the **element**; the pseudo-element
+  is written last (`.root:has(:checked) .box::before`). No `variants` / `pseudo` inside a block.
+- A recipe variant carries its own `pseudo` delta (merged by name); `{ after: null }` drops a block.
+- Not on other subsystems' recipes (it's an unknown property there). Container entries inside a
+  block aren't supported yet.
+
 ## Variants — a modifier map on any recipe
 
 Add a `variants` map of deltas to any recipe in any subsystem. Each desugars to a flat sibling

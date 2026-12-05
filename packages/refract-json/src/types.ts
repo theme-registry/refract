@@ -50,6 +50,8 @@ export type JsonOverride = {
   size?: string;
   variant?: string;
   target?: string;
+  /** The pseudo-element the override styles (`placeholder`, `before`, …), from a `pseudo` block. */
+  pseudo?: string;
   declarations: Record<string, JsonLeaf>;
 };
 

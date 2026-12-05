@@ -3300,6 +3300,7 @@ sizes:       { base: <span class="s">"40rem"</span>, variants: { sm: <span class
                   <tr><td class="prop">css</td><td class="ty">Record&lt;string, CssDeltaValue&gt;</td><td>The own CSS delta rendered on the <code>dt-components-…</code> class. <b>Literal-first</b> (see the note above): a bare string / number is a raw literal, and <code>ref("…")</code> / <code>{ ref: "…" }</code> is a token reference → <code>var(--…)</code>.</td></tr>
                   <tr><td class="prop">states</td><td class="ty">StateEntry[]</td><td>Own-delta state overrides — a list of <code>{ state?, has?, within?, target?, … }</code>; each carries a <code>css</code> block (e.g. <code>{ state: "hover", css: {…} }</code>). <code>state</code> is a CSS state or <code>aria-&lt;name&gt;</code>; <code>has</code> is what the element contains; <code>within</code> names the sibling recipe whose condition it is; <code>target</code> scopes onto a variant sibling.</td></tr>
                   <tr><td class="prop">responsive</td><td class="ty">ResponsiveEntry[]</td><td>Own-delta <code>@media</code> overrides; each carries a <code>css</code> block.</td></tr>
+                  <tr><td class="prop">pseudo</td><td class="ty">PseudoBlocks</td><td>Pseudo-element blocks keyed by name (<code>placeholder</code>, <code>before</code>, <code>range-thumb</code>, …): each a <code>css</code> block plus its own <code>states</code> / <code>responsive</code>, whose conditions describe the element (<code>.x[disabled]::placeholder</code>). <code>before</code> / <code>after</code> must set <code>content</code>.</td></tr>
                 </tbody>
               </table>
             </div>
@@ -3376,6 +3377,31 @@ button.className = theme.classes.components.buttons.primary.className;</pre>
 <span class="c">// .dt-components-checkbox-root:has(:focus-visible) .dt-components-checkbox-box { outline: 2px solid; }</span>
 <span class="c">// .dt-components-checkbox-root:has(:checked) .dt-components-checkbox-tick { opacity: 1; }</span></pre>
             </div>
+            <h3>Pseudo-elements</h3>
+            <p>A <code>pseudo</code> block next to <code>states</code> styles a part of the element: one entry per pseudo-element, holding its <code>css</code> plus its own <code>states</code> and <code>responsive</code>. Inside a block, <code>state</code> / <code>has</code> / <code>within</code> / <code>target</code> still describe the element; the pseudo-element is written last. Names are Refract names, never selectors: <code>before</code>, <code>after</code>, <code>placeholder</code>, <code>selection</code>, <code>marker</code>, <code>first-line</code>, <code>first-letter</code>, <code>backdrop</code>, <code>file-selector-button</code>, and <code>range-thumb</code> / <code>range-track</code>, whose vendor selectors are written as separate rules (one unknown selector in a group drops the whole rule). <code>before</code> / <code>after</code> must set <code>content</code>; an unknown name fails with <code>REFRACT_E_PSEUDO</code>. A variant carries its own <code>pseudo</code> delta, merged by name. Globals elements take the same block, with flat declarations.</p>
+            <div class="codeblock">
+              <div class="cb-head"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-file">components.recipes.ts  ·  pseudo blocks</span><button class="cb-copy" data-copy>Copy</button></div>
+              <pre>field: {
+  input: {
+    css: { color: ref(<span class="s">"colors.text"</span>) },
+    pseudo: {
+      placeholder: {
+        css: { color: ref(<span class="s">"colors.text.placeholder"</span>) },
+        states: [{ state: <span class="s">"disabled"</span>, css: { opacity: <span class="s">"0.5"</span> } }],
+      },
+    },
+  },
+},
+checkbox: {
+  box: { pseudo: { before: {
+    css: { content: <span class="s">'""'</span>, inset: <span class="s">"3px"</span>, opacity: <span class="s">"0"</span> },
+    states: [{ has: <span class="s">"checked"</span>, within: <span class="s">"root"</span>, css: { opacity: <span class="s">"1"</span> } }],
+  } } },
+}
+<span class="c">// .dt-components-field-input::placeholder { color: var(--dt-colors-text-placeholder); }</span>
+<span class="c">// .dt-components-field-input[disabled]::placeholder { opacity: 0.5; }</span>
+<span class="c">// .dt-components-checkbox-root:has(:checked) .dt-components-checkbox-box::before { opacity: 1; }</span></pre>
+            </div>
           </div>
         </section>
 
@@ -3401,7 +3427,7 @@ button.className = theme.classes.components.buttons.primary.className;</pre>
                 <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
                 <tbody>
                   <tr><td class="prop">preset</td><td class="ty">"preflight" | "normalize" | "reset" | false</td><td>The static normalization + default-heading layers (see below). <code>false</code> disables them (elements only).</td></tr>
-                  <tr><td class="prop">elements</td><td class="ty">Record&lt;selector, GlobalsElement&gt;</td><td>Themed bare-selector rules. Each leaf is <b>literal-first</b> — a bare string is a raw literal, and <code>ref("colors.brand")</code> / <code>{ ref: "…" }</code> is a token reference. An element may carry <code>states</code>, <code>responsive</code>, and delta-only <code>variants</code>. No cross-subsystem composition refs, no <code>modes</code> (dark rides the referenced token's own modes). A <code>ref()</code> at an unknown token throws at build.</td></tr>
+                  <tr><td class="prop">elements</td><td class="ty">Record&lt;selector, GlobalsElement&gt;</td><td>Themed bare-selector rules. Each leaf is <b>literal-first</b> — a bare string is a raw literal, and <code>ref("colors.brand")</code> / <code>{ ref: "…" }</code> is a token reference. An element may carry <code>states</code>, <code>responsive</code>, <code>pseudo</code> blocks (<code>input: { pseudo: { placeholder: { color: … } } }</code> → <code>input::placeholder</code>), and delta-only <code>variants</code>. No cross-subsystem composition refs, no <code>modes</code> (dark rides the referenced token's own modes). A <code>ref()</code> at an unknown token throws at build.</td></tr>
                 </tbody>
               </table>
             </div>
@@ -4507,6 +4533,7 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
               <thead><tr><th>Hook</th><th>When to implement</th></tr></thead>
               <tbody>
                 <tr><td class="prop">allowedStates</td><td>The states your format understands (CSS: <code>hover</code>/<code>disabled</code>/…). Core validates recipe <code>state:</code> refs against it; <b>absent ⇒ any state accepted</b>. Declared at adapter level (normalization runs before <code>bind</code>).</td></tr>
+                <tr><td class="prop">allowedPseudos</td><td>The pseudo-elements your format understands (CSS-family: <code>KNOWN_PSEUDOS</code> from <code>adapter-kit</code>). Core validates the keys of <code>pseudo</code> blocks against it; <b>absent ⇒ any name accepted</b>. Build selectors with <code>conditionSuffixes(override)</code> — one per vendor selector, each its own rule.</td></tr>
                 <tr><td class="prop">extend(theme)</td><td>Attach runtime-only helpers to the theme root (the <code>theme.media</code> / <code>theme.classes</code> pattern).</td></tr>
                 <tr><td class="prop">emit(plan)</td><td>Build-time file output — switch on <code>plan.type</code> (single / split / subsystem / components) and throw for modes you don't support.</td></tr>
                 <tr><td class="prop">renderAll* overrides</td><td>Override the defaulted aggregators when your full document isn't a flat concatenation (JSON overrides these to merge buckets).</td></tr>
@@ -4656,6 +4683,7 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
                 <tr><td><code>Cyclic recipe reference in "&lt;group&gt;": …</code></td><td>Recipes reference each other in a loop. <b>Fix:</b> break the cycle.</td></tr>
                 <tr><td><code>components.&lt;g&gt;.&lt;v&gt;: css '&lt;prop&gt;' references unknown token '…' — check the token path, or use a bare string / number for a raw CSS value</code></td><td>A <code>ref("…")</code> in a component's <code>css</code> delta points at a token that doesn't exist. <b>Fix:</b> correct the path — or, if it's a raw CSS value, drop the <code>ref()</code> (a bare string in a <code>css</code> block is already a literal).</td></tr>
                 <tr><td><code>Recipe state entry … references unknown state "…".</code></td><td>A <code>states</code> key the adapter doesn't know (the CSS adapter knows <code>hover</code>, <code>disabled</code>, …). <b>Fix:</b> use a state the target adapter declares in <code>allowedStates</code>.</td></tr>
+                <tr><td><code>`pseudo` … names unknown pseudo-element "…".</code></td><td><code>REFRACT_E_PSEUDO</code>: a <code>pseudo</code> block keyed by a name the adapter doesn't know — or a <code>before</code> / <code>after</code> block without <code>content</code>, or <code>variants</code> / <code>pseudo</code> inside a block. <b>Fix:</b> use a known name (<code>placeholder</code>, <code>before</code>, <code>range-thumb</code>, …); add <code>content: '""'</code>; put a variant's pseudo-element in that variant's own <code>pseudo</code>.</td></tr>
               </tbody>
             </table>
           </div>
@@ -4916,14 +4944,14 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
           <div class="note"><b>What the lineage proves — and doesn't.</b> The <b>design</b> (author → override → runtime-or-prebuilt, foundations included) is battle-tested across real multi-brand estates: a flagship + ~130 regional sites on one shared infrastructure; a multi-brand media group with per-brand child overrides side by side; a pan-European NGO federation, override-per-member at federation scale; and a multi-identity civic institution, distinct identities on one platform without forking. <b>The idea has the better part of a decade of production behind it; the published package is new</b> — a clean, standardized rewrite that earns its own miles. Client names are withheld — the credibility is in the shapes, not the logos.</div>
 
           <h3>Tested &amp; gated</h3>
-          <p>Beta doesn't mean untested. refract ships with a real safety net: <b data-q="testcases">962</b> tests across <b data-q="testfiles">86</b> files (unit · golden-output · integration), and <b>every push to <code>main</code> runs five gates in CI</b> — a green run is a precondition for merge and for the docs deploy. The counts and budgets on this page are <b>drift-gated against a live compile</b>, so they can't quietly go stale.</p>
+          <p>Beta doesn't mean untested. refract ships with a real safety net: <b data-q="testcases">986</b> tests across <b data-q="testfiles">87</b> files (unit · golden-output · integration), and <b>every push to <code>main</code> runs five gates in CI</b> — a green run is a precondition for merge and for the docs deploy. The counts and budgets on this page are <b>drift-gated against a live compile</b>, so they can't quietly go stale.</p>
           <div class="tbl-wrap">
             <table class="doc-table">
               <thead><tr><th>CI gate</th><th>What every push must pass</th></tr></thead>
               <tbody>
                 <tr><td class="prop">Build</td><td><code>pnpm -r build</code> — every package compiles</td></tr>
                 <tr><td class="prop">Typecheck</td><td><code>pnpm -r typecheck</code> — no <code>tsc</code> errors across the monorepo</td></tr>
-                <tr><td class="prop">Test</td><td><code>pnpm -r test</code> — the full <b data-q="testcases">962</b>-case suite</td></tr>
+                <tr><td class="prop">Test</td><td><code>pnpm -r test</code> — the full <b data-q="testcases">986</b>-case suite</td></tr>
                 <tr><td class="prop">Docs drift</td><td><code>docs:validate</code> — every documented error message, emitted name, perf figure, and the counts above are checked against the live library</td></tr>
                 <tr><td class="prop">Size budget</td><td><code>pnpm run size</code> — the gzip footprint stays under a committed ceiling (below)</td></tr>
               </tbody>
@@ -4936,7 +4964,7 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
             <table class="doc-table">
               <thead><tr><th>Package</th><th>Budget (gzip)</th></tr></thead>
               <tbody>
-                <tr data-pkg="@theme-registry/refract"><td class="prop">@theme-registry/refract <span class="st-sub">runtime core</span></td><td><b>≤&nbsp;32&nbsp;KB</b></td></tr>
+                <tr data-pkg="@theme-registry/refract"><td class="prop">@theme-registry/refract <span class="st-sub">runtime core</span></td><td><b>≤&nbsp;33&nbsp;KB</b></td></tr>
                 <tr data-pkg="@theme-registry/refract-css"><td class="prop">@theme-registry/refract-css</td><td><b>≤&nbsp;10&nbsp;KB</b></td></tr>
                 <tr data-pkg="@theme-registry/refract-styled-components"><td class="prop">@theme-registry/refract-styled-components</td><td><b>≤&nbsp;6.5&nbsp;KB</b></td></tr>
                 <tr data-pkg="@theme-registry/refract/dtcg"><td class="prop">@theme-registry/refract/dtcg <span class="st-sub">interop subpath</span></td><td><b>≤&nbsp;19&nbsp;KB</b></td></tr>

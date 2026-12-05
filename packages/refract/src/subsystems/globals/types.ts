@@ -37,7 +37,8 @@ export type GlobalsElement = RecipeVariantDefinition<
   GlobalsDeclarations,
   string,
   // §9 exception to dec.7 — a globals element variant keeps its nested `states`/`responsive`.
-  GlobalsElementVariantModifier<GlobalsDeclarations, string>
+  GlobalsElementVariantModifier<GlobalsDeclarations, string>,
+  true
 >;
 
 /**

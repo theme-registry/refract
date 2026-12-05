@@ -26,3 +26,37 @@ describe("scss recipe states", () => {
     expect(() => scss([{ state: "hover", within: "root", css: { color: "gold" } }])).toThrow(/within: "root".*not supported yet/);
   });
 });
+
+const scssOf = (raw: Record<string, unknown>) =>
+  (createTheme(raw as never, { adapter: createScssAdapter({ prefix: "t" }) }) as unknown as { scss: string }).scss;
+
+describe("scss pseudo blocks", () => {
+  it("nests a pseudo-element after the element's state", () => {
+    const out = scssOf({
+      components: {
+        recipes: {
+          field: {
+            input: {
+              css: { color: "black" },
+              pseudo: { placeholder: { css: { color: "gray" }, states: [{ state: "disabled", css: { opacity: "0.5" } }] } },
+            },
+          },
+        },
+      },
+    });
+    expect(out).toContain("&::placeholder {\n    color: gray;");
+    expect(out).toContain("&[disabled]::placeholder {\n    opacity: 0.5;");
+  });
+
+  it("writes a vendor family as separate blocks", () => {
+    const out = scssOf({ components: { recipes: { slider: { input: { pseudo: { "range-thumb": { css: { width: "16px" } } } } } } } });
+    expect(out).toContain("&::-webkit-slider-thumb {\n    width: 16px;");
+    expect(out).toContain("&::-moz-range-thumb {\n    width: 16px;");
+  });
+
+  it("styles a globals element's pseudo-element", () => {
+    expect(scssOf({ globals: { elements: { input: { pseudo: { placeholder: { color: "gray" } } } } } })).toContain(
+      "&::placeholder {\n    color: gray;",
+    );
+  });
+});

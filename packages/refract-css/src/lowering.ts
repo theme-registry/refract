@@ -27,8 +27,12 @@ import type { ShadowDimension } from "@theme-registry/refract";
 import type { ContainerDescriptors, MediaDescriptor, MediaVariant } from "@theme-registry/refract";
 import {
   KNOWN_STATES,
+  KNOWN_PSEUDOS,
+  PSEUDO_SELECTORS,
   STATE_SELECTORS,
-  conditionSuffix,
+  conditionSuffixes,
+  elementConditionSuffix,
+  pseudoSuffixes,
   isStateCondition,
   orderStateOverrides,
 } from "@theme-registry/refract/adapter-kit";
@@ -978,21 +982,22 @@ const emitGlobalsRule = <TBreakpoint extends string>(
 
   const stateOverrides = overrides.filter(isStateCondition);
   for (const override of orderStateOverrides(stateOverrides)) {
-    const stateSelector = conditionSuffix(override);
-    if (!stateSelector) continue;
     const decls = declarationsFromRefs(override.declarations ?? {}, pathToVar);
     if (!decls.length) continue;
-    const node: CssRuleNode = { kind: "rule", selector: suffixSelector(selector, stateSelector), declarations: decls };
-    if (override.breakpoint) {
-      const mediaQuery = resolveMediaQuery(
-        media,
-        override.breakpoint as TBreakpoint,
-        (override.query ?? "exact") as MediaVariant,
-        override.orientation,
-      );
+    const mediaQuery = override.breakpoint
+      ? resolveMediaQuery(
+          media,
+          override.breakpoint as TBreakpoint,
+          (override.query ?? "exact") as MediaVariant,
+          override.orientation,
+        )
+      : "";
+    // One rule per suffix: a vendor pseudo-element family (`range-thumb`) is written as separate rules.
+    for (const stateSelector of conditionSuffixes(override) ?? []) {
+      const node: CssRuleNode = { kind: "rule", selector: suffixSelector(selector, stateSelector), declarations: decls };
       if (mediaQuery) node.media = mediaQuery;
+      nodes.push(node);
     }
-    nodes.push(node);
   }
 
   for (const override of overrides) {
@@ -1075,6 +1080,12 @@ export const CSS_STATE_SELECTORS: Readonly<Record<string, string>> = STATE_SELEC
 /** The states the CSS adapter can render (the validation set for recipe normalization). */
 export const CSS_KNOWN_STATES: ReadonlyArray<string> = KNOWN_STATES;
 
+/** Pseudo-element name → selector(s) — the shared table; a vendor family is written as separate rules. */
+export const CSS_PSEUDO_SELECTORS: Readonly<Record<string, readonly string[]>> = PSEUDO_SELECTORS;
+
+/** The pseudo-element names this adapter renders (core validates `pseudo` blocks against it). */
+export const CSS_KNOWN_PSEUDOS: ReadonlyArray<string> = KNOWN_PSEUDOS;
+
 const STATE_ORDER: Record<string, number> = Object.fromEntries(KNOWN_STATES.map((name, i) => [name, i]));
 
 const deriveStateNodes = <TBreakpoint extends string>(
@@ -1090,25 +1101,24 @@ const deriveStateNodes = <TBreakpoint extends string>(
 
   const nodes: CssRuleNode[] = [];
   for (const override of orderStateOverrides(stateOverrides)) {
-    const stateSelector = conditionSuffix(override);
-    if (!stateSelector) continue;
-
     const declarations = declarationsFromRefs(override.declarations ?? {}, pathToVar);
     if (!declarations.length) continue;
 
-    const node: CssRuleNode = { kind: "rule", selector: `${selector}${stateSelector}`, declarations };
+    const mediaQuery = override.breakpoint
+      ? resolveMediaQuery(
+          media,
+          override.breakpoint as TBreakpoint,
+          (override.query ?? "exact") as MediaVariant,
+          override.orientation,
+        )
+      : "";
 
-    if (override.breakpoint) {
-      const mediaQuery = resolveMediaQuery(
-        media,
-        override.breakpoint as TBreakpoint,
-        (override.query ?? "exact") as MediaVariant,
-        override.orientation,
-      );
+    // One rule per suffix: a vendor pseudo-element family (`range-thumb`) is written as separate rules.
+    for (const stateSelector of conditionSuffixes(override) ?? []) {
+      const node: CssRuleNode = { kind: "rule", selector: `${selector}${stateSelector}`, declarations };
       if (mediaQuery) node.media = mediaQuery;
+      nodes.push(node);
     }
-
-    nodes.push(node);
   }
   return nodes;
 };
@@ -1191,26 +1201,29 @@ export const lowerRecipeGroup = <TBreakpoint extends string = string>(
         throw new Error(
           `css adapter: recipe "${name}": a state is within "${override.within}", which is not a recipe of the same group.`,
         );
-      const condition = conditionSuffix(override);
+      // The state / `has` belongs to the sibling; a pseudo-element belongs to the part, written last.
+      const condition = elementConditionSuffix(override);
       if (!condition) continue;
       const declarations = declarationsFromRefs(override.declarations ?? {}, pathToVar);
       if (!declarations.length) continue;
       const part = override.target ? `${name}-${override.target}` : name;
-      const node: CssRuleNode = {
-        kind: "rule",
-        selector: `${selectorBuilder(override.within!)}${condition} ${selectorBuilder(part)}`,
-        declarations,
-      };
-      if (override.breakpoint) {
-        const mediaQuery = resolveMediaQuery(
-          media,
-          override.breakpoint as TBreakpoint,
-          (override.query ?? "exact") as MediaVariant,
-          override.orientation,
-        );
+      const mediaQuery = override.breakpoint
+        ? resolveMediaQuery(
+            media,
+            override.breakpoint as TBreakpoint,
+            (override.query ?? "exact") as MediaVariant,
+            override.orientation,
+          )
+        : "";
+      for (const pseudo of pseudoSuffixes(override.pseudo) ?? []) {
+        const node: CssRuleNode = {
+          kind: "rule",
+          selector: `${selectorBuilder(override.within!)}${condition} ${selectorBuilder(part)}${pseudo}`,
+          declarations,
+        };
         if (mediaQuery) node.media = mediaQuery;
+        stateNodes.push(node);
       }
-      stateNodes.push(node);
     }
   }
 
@@ -1221,22 +1234,22 @@ export const lowerRecipeGroup = <TBreakpoint extends string = string>(
   for (const [name, ruleSet] of Object.entries(group)) {
     for (const override of ruleSet.overrides) {
       if (!isStateCondition(override) || !override.target || override.within) continue;
-      const stateSelector = conditionSuffix(override);
-      if (!stateSelector) continue;
       const declarations = declarationsFromRefs(override.declarations ?? {}, pathToVar);
       if (!declarations.length) continue;
       const siblingSelector = selectorBuilder(`${name}-${override.target}`);
-      const node: CssRuleNode = { kind: "rule", selector: `${siblingSelector}${stateSelector}`, declarations };
-      if (override.breakpoint) {
-        const mediaQuery = resolveMediaQuery(
-          media,
-          override.breakpoint as TBreakpoint,
-          (override.query ?? "exact") as MediaVariant,
-          override.orientation,
-        );
+      const mediaQuery = override.breakpoint
+        ? resolveMediaQuery(
+            media,
+            override.breakpoint as TBreakpoint,
+            (override.query ?? "exact") as MediaVariant,
+            override.orientation,
+          )
+        : "";
+      for (const stateSelector of conditionSuffixes(override) ?? []) {
+        const node: CssRuleNode = { kind: "rule", selector: `${siblingSelector}${stateSelector}`, declarations };
         if (mediaQuery) node.media = mediaQuery;
+        targetedStateNodes.push(node);
       }
-      targetedStateNodes.push(node);
     }
   }
 
@@ -1444,7 +1457,7 @@ export const lowerAnimationRecipeGroup = <TBreakpoint extends string = string>(
     const selector = selectorBuilder(name);
     const stateOverrides = ruleSet.overrides.filter(isStateCondition);
     for (const override of orderStateOverrides(stateOverrides)) {
-      const stateSelector = conditionSuffix(override);
+      const stateSelector = conditionSuffixes(override)?.[0];
       if (!stateSelector) continue;
       let mediaQuery: string | undefined;
       if (override.breakpoint) {
@@ -1541,8 +1554,10 @@ export const lowerMergedRuleSet = <TBreakpoint extends string = string>(
     if (conditioned && !atRule) continue;
     const declarations = declarationsFromRefs(entry.declarations, pathToVar);
     if (!declarations.length) continue;
-    const stateSelector = conditionSuffix(entry) ?? "";
-    nodes.push({ kind: "rule", selector: `${selector}${stateSelector}`, ...(atRule ? { media: atRule } : {}), declarations });
+    // One rule per suffix: a vendor pseudo-element family (`range-thumb`) is written as separate rules.
+    for (const stateSelector of conditionSuffixes(entry) ?? [""]) {
+      nodes.push({ kind: "rule", selector: `${selector}${stateSelector}`, ...(atRule ? { media: atRule } : {}), declarations });
+    }
   }
 
   return nodes;

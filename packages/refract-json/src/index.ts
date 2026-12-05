@@ -132,6 +132,7 @@ export const createJsonAdapter = (options: JsonAdapterOptions = {}): ThemeAdapte
           size?: string;
           variant?: string;
           target?: string;
+          pseudo?: string;
         },
         dst: JsonOverride,
       ): void => {
@@ -143,6 +144,7 @@ export const createJsonAdapter = (options: JsonAdapterOptions = {}): ThemeAdapte
         if (src.size !== undefined) dst.size = src.size;
         if (src.variant !== undefined) dst.variant = src.variant;
         if (src.target !== undefined) dst.target = src.target;
+        if (src.pseudo !== undefined) dst.pseudo = src.pseudo;
       };
 
       // Assemble a rule-set with a readable key order: kind / selector / references first, then
