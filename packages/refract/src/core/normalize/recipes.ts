@@ -67,6 +67,13 @@ const formatContextLabel = (path?: string): string => (path ? ` for "${path}"` :
 /** §7A — the single-dash join between a recipe and one of its variants (`primary` + `sm` → `primary-sm`). */
 const VARIANT_NAME_SEPARATOR = "-";
 
+/**
+ * A recipe reference names a variant with a dot, like a token path (`root.sm`, `solid.primary.sm`): a
+ * dot separates every level. Variants desugar to sibling recipes named `<recipe>-<variant>`, so this maps
+ * the dotted name onto that sibling (`root.sm` → `root-sm`). The dash form stays accepted.
+ */
+export const recipeSiblingName = (name: string): string => name.split(".").join(VARIANT_NAME_SEPARATOR);
+
 /** Recipe-leaf keys with bespoke merge rules; every other key is a ref/scalar prop (delta replaces). */
 const RESPONSIVE_KEY = "responsive";
 const STATES_KEY = "states";
@@ -481,8 +488,13 @@ const normalizeRecipeStates = <
         throw new RefractError("REFRACT_E_STATE", `Recipe state entry${label} references unknown ${key} "${String(name)}".`);
       }
     };
-    if (stateName === undefined && has === undefined) {
-      throw new RefractError("REFRACT_E_STATE", `Recipe state entry${label} needs a \`state\`, a \`has\` or both.`);
+    // A `within` entry may carry no condition of its own: the part then follows its root's variant
+    // (`{ within: "root.sm" }` → `.root-sm .part`).
+    if (stateName === undefined && has === undefined && within === undefined) {
+      throw new RefractError(
+        "REFRACT_E_STATE",
+        `Recipe state entry${label} needs a \`state\`, a \`has\` or a \`within\`.`,
+      );
     }
     if (stateName !== undefined) checkState(stateName, "state");
 
@@ -516,15 +528,18 @@ const normalizeRecipeStates = <
     } as RecipeResponsiveOverride<TProps, TBreakpoint>;
     if (within === undefined) return [out];
 
-    // `within` — another recipe of the same component whose condition this is. Cross-component
-    // (`"button.root"`) comes later. Expands to the named recipe and each of its variants.
-    if (typeof within !== "string" || (context.allowedTargets && !isAllowedValue(within, context.allowedTargets))) {
+    // `within` — another recipe of the same component whose condition this is: `"root"`, or one of its
+    // variants as `"root.sm"`. A bare recipe expands to the recipe and each of its variants (variants are
+    // full sibling classes); a variant is that one class. Another component's part comes later, in the
+    // full form (`"components:button.root"`).
+    const sibling = typeof within === "string" ? recipeSiblingName(within) : undefined;
+    if (sibling === undefined || (context.allowedTargets && !isAllowedValue(sibling, context.allowedTargets))) {
       throw new RefractError(
         "REFRACT_E_STATE",
         `Recipe state entry${label}: \`within: "${String(within)}"\` is not a recipe of the same component.`,
       );
     }
-    return [within, ...(context.variantsOf?.get(within) ?? [])].map(
+    return [sibling, ...(context.variantsOf?.get(sibling) ?? [])].map(
       w => ({ ...out, within: w }) as RecipeResponsiveOverride<TProps, TBreakpoint>,
     );
   });
@@ -543,7 +558,11 @@ const normalizeRecipeResponsive = <
     return [];
   }
 
-  return overrides.map(entry => {
+  return overrides.map(authored => {
+    // `variant` / `target` name a sibling recipe of the group; `primary.sm` reaches its variant.
+    const entry = { ...authored };
+    if (entry.variant) entry.variant = recipeSiblingName(entry.variant);
+    if (entry.target) entry.target = recipeSiblingName(entry.target);
     // `variant` (adopt a sibling's base) and `target` (scope this override onto a variant's token) are
     // opposites — a source vs a destination. Setting both on one entry is contradictory; fail loud
     // rather than silently honouring one. (Documented on the Errors page + Variants & targets concept.)

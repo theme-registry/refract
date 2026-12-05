@@ -3377,6 +3377,7 @@ button.className = theme.classes.components.buttons.primary.className;</pre>
 <span class="c">// .dt-components-checkbox-root:has(:focus-visible) .dt-components-checkbox-box { outline: 2px solid; }</span>
 <span class="c">// .dt-components-checkbox-root:has(:checked) .dt-components-checkbox-tick { opacity: 1; }</span></pre>
             </div>
+            <p><code>within: "root.sm"</code> names one variant of the root. An entry with <code>within</code> needs no <code>state</code> or <code>has</code> of its own — the part then follows that variant: <code>{ within: <span class="s">"root.sm"</span>, css: { width: <span class="s">"12px"</span> } }</code> on a badge's <code>icon</code> → <code>.dt-components-badge-root-sm .dt-components-badge-icon { width: 12px; }</code>.</p>
             <h3>Pseudo-elements</h3>
             <p>A <code>pseudo</code> block next to <code>states</code> styles a part of the element: one entry per pseudo-element, holding its <code>css</code> plus its own <code>states</code> and <code>responsive</code>. Inside a block, <code>state</code> / <code>has</code> / <code>within</code> / <code>target</code> still describe the element; the pseudo-element is written last. Names are Refract names, never selectors: <code>before</code>, <code>after</code>, <code>placeholder</code>, <code>selection</code>, <code>marker</code>, <code>first-line</code>, <code>first-letter</code>, <code>backdrop</code>, <code>file-selector-button</code>, and <code>range-thumb</code> / <code>range-track</code>, whose vendor selectors are written as separate rules (one unknown selector in a group drops the whole rule). <code>before</code> / <code>after</code> must set <code>content</code>; an unknown name fails with <code>REFRACT_E_PSEUDO</code>. A variant carries its own <code>pseudo</code> delta, merged by name. Globals elements take the same block, with flat declarations.</p>
             <div class="codeblock">
@@ -3850,7 +3851,8 @@ spacing.responsive: [{ breakpoint: <span class="s">"sm"</span>, target: <span cl
             <li><b><code>null</code> removes, <code>"none"</code> keeps.</b> A prop set to <code>null</code> drops an inherited ref (<code>borders: null</code>). Not <code>"none"</code> — that stays a real value (<code>border: none</code>, effects <code>"none"</code>, the <code>radius.none</code> variant).</li>
             <li><b>Flat axis, no nesting</b> — matching token variants. Multi-axis modifiers are out of scope.</li>
             <li><b>Collisions throw.</b> A desugared <code>&lt;recipe&gt;-&lt;variant&gt;</code> that collides with an existing sibling recipe is a build <a href="#errors">error</a> — never a silent last-wins.</li>
-            <li><b>Same pattern as properties.</b> A responsive <code>variant:</code> / <code>target:</code> on a recipe references a sibling recipe — and because variants desugar <i>into</i> group members, <code>target: "primary-sm"</code> resolves against the same pool. See <a href="#c-variants">Variants &amp; targets</a>.</li>
+            <li><b>Same pattern as properties.</b> A responsive <code>variant:</code> / <code>target:</code> on a recipe references a sibling recipe — and because variants desugar <i>into</i> group members, <code>target: "primary.sm"</code> resolves against the same pool. See <a href="#c-variants">Variants &amp; targets</a>.</li>
+            <li><b>A dot between every level.</b> Every reference to a recipe names a variant with a dot, like a token path, read relative to where it's written: <code>colors: "solid.primary.sm"</code>, <code>variant: "primary.sm"</code>, <code>within: "root.sm"</code>. The emitted class keeps the dash; the dash form is still accepted.</li>
           </ul>
           <div class="note">The <code>variants</code> map is a reserved recipe-leaf key alongside <code>states</code> / <code>responsive</code>. A pre-pass in the shared recipe normalizer expands it before anything downstream runs, so the Model and every adapter are unchanged.</div>
         </section>
@@ -4944,14 +4946,14 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
           <div class="note"><b>What the lineage proves — and doesn't.</b> The <b>design</b> (author → override → runtime-or-prebuilt, foundations included) is battle-tested across real multi-brand estates: a flagship + ~130 regional sites on one shared infrastructure; a multi-brand media group with per-brand child overrides side by side; a pan-European NGO federation, override-per-member at federation scale; and a multi-identity civic institution, distinct identities on one platform without forking. <b>The idea has the better part of a decade of production behind it; the published package is new</b> — a clean, standardized rewrite that earns its own miles. Client names are withheld — the credibility is in the shapes, not the logos.</div>
 
           <h3>Tested &amp; gated</h3>
-          <p>Beta doesn't mean untested. refract ships with a real safety net: <b data-q="testcases">988</b> tests across <b data-q="testfiles">87</b> files (unit · golden-output · integration), and <b>every push to <code>main</code> runs five gates in CI</b> — a green run is a precondition for merge and for the docs deploy. The counts and budgets on this page are <b>drift-gated against a live compile</b>, so they can't quietly go stale.</p>
+          <p>Beta doesn't mean untested. refract ships with a real safety net: <b data-q="testcases">995</b> tests across <b data-q="testfiles">87</b> files (unit · golden-output · integration), and <b>every push to <code>main</code> runs five gates in CI</b> — a green run is a precondition for merge and for the docs deploy. The counts and budgets on this page are <b>drift-gated against a live compile</b>, so they can't quietly go stale.</p>
           <div class="tbl-wrap">
             <table class="doc-table">
               <thead><tr><th>CI gate</th><th>What every push must pass</th></tr></thead>
               <tbody>
                 <tr><td class="prop">Build</td><td><code>pnpm -r build</code> — every package compiles</td></tr>
                 <tr><td class="prop">Typecheck</td><td><code>pnpm -r typecheck</code> — no <code>tsc</code> errors across the monorepo</td></tr>
-                <tr><td class="prop">Test</td><td><code>pnpm -r test</code> — the full <b data-q="testcases">988</b>-case suite</td></tr>
+                <tr><td class="prop">Test</td><td><code>pnpm -r test</code> — the full <b data-q="testcases">995</b>-case suite</td></tr>
                 <tr><td class="prop">Docs drift</td><td><code>docs:validate</code> — every documented error message, emitted name, perf figure, and the counts above are checked against the live library</td></tr>
                 <tr><td class="prop">Size budget</td><td><code>pnpm run size</code> — the gzip footprint stays under a committed ceiling (below)</td></tr>
               </tbody>
@@ -4964,7 +4966,7 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
             <table class="doc-table">
               <thead><tr><th>Package</th><th>Budget (gzip)</th></tr></thead>
               <tbody>
-                <tr data-pkg="@theme-registry/refract"><td class="prop">@theme-registry/refract <span class="st-sub">runtime core</span></td><td><b>≤&nbsp;33&nbsp;KB</b></td></tr>
+                <tr data-pkg="@theme-registry/refract"><td class="prop">@theme-registry/refract <span class="st-sub">runtime core</span></td><td><b>≤&nbsp;34&nbsp;KB</b></td></tr>
                 <tr data-pkg="@theme-registry/refract-css"><td class="prop">@theme-registry/refract-css</td><td><b>≤&nbsp;10&nbsp;KB</b></td></tr>
                 <tr data-pkg="@theme-registry/refract-styled-components"><td class="prop">@theme-registry/refract-styled-components</td><td><b>≤&nbsp;6.5&nbsp;KB</b></td></tr>
                 <tr data-pkg="@theme-registry/refract/dtcg"><td class="prop">@theme-registry/refract/dtcg <span class="st-sub">interop subpath</span></td><td><b>≤&nbsp;19&nbsp;KB</b></td></tr>
