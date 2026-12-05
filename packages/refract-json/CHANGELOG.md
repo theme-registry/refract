@@ -1,5 +1,14 @@
 # @theme-registry/refract-json
 
+## 0.1.25
+
+### Patch Changes
+
+- 9e2bfd5: The JSON adapter keeps `has` and `within` on each override. Before, a `{ has: "checked", within: "root" }`
+  state landed in the document as a plain, unconditional override.
+- Updated dependencies [9e2bfd5]
+  - @theme-registry/refract@0.1.25
+
 ## 0.1.24
 
 ### Patch Changes
