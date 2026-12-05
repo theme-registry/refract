@@ -9,7 +9,9 @@
  *    document → the base raw theme.
  * 2. A modifier marked `"as": "modes"` (or, with no marker, one whose contexts are exactly light and
  *    dark): resolve each other context and compare it with the default. Each token that changed becomes
- *    a `modes` entry on its property, so one stylesheet switches values in place.
+ *    a `modes` entry on its property, so one stylesheet switches values in place. The marker's `"mode"`
+ *    names the mode (`"tone"` → `"tone.danger"`); without it the modifier is the theme mode (v1), and
+ *    at most one modifier may be.
  * 3. `"as": "themes"`: each other context becomes a partial raw theme for `override()` (whole changed
  *    properties, since `override()` replaces a property at a time).
  *
@@ -20,6 +22,7 @@ import type { DTCGDocument } from "./types";
 import { PROFILE_EXTENSION, readDTCGProfile } from "./profile";
 import type { ProfileReport } from "./profile";
 import { RefractError } from "../core";
+import { THEME_MODE } from "../core/modes";
 import type { RawTheme } from "../core";
 
 type Json = Record<string, unknown>;
@@ -55,7 +58,9 @@ export type ProfileSetResult = {
   };
 };
 
-type Item = { kind: "set"; name: string; sources: unknown[] } | { kind: "modifier"; name: string; contexts: Record<string, unknown[]>; default?: string; as?: string };
+type Item =
+  | { kind: "set"; name: string; sources: unknown[] }
+  | { kind: "modifier"; name: string; contexts: Record<string, unknown[]>; default?: string; as?: string; mode?: string };
 
 /** Deep-merge token documents in order; a token node (has `$value`) is replaced whole. */
 const merge = (target: Json, source: Json): Json => {
@@ -123,6 +128,8 @@ const modifierItem = (name: string, mod: Json, where: string): Item => {
   const ext = isObject(mod.$extensions) ? mod.$extensions[PROFILE_EXTENSION] : undefined;
   let as = isObject(ext) ? (ext.as as string | undefined) : undefined;
   if (as !== undefined && as !== "modes" && as !== "themes") fail(`modifier "${name}": "as" must be "modes" or "themes"`);
+  const mode = isObject(ext) && ext.mode !== undefined && ext.mode !== THEME_MODE ? ext.mode : undefined;
+  if (mode !== undefined && (typeof mode !== "string" || as !== "modes")) fail(`modifier "${name}": "mode" is a mode name, and only with "as": "modes"`);
   if (as === undefined) {
     const names = Object.keys(contexts).sort().join(",");
     if (names !== "dark,light") {
@@ -130,7 +137,7 @@ const modifierItem = (name: string, mod: Json, where: string): Item => {
     }
     as = "modes";
   }
-  return { kind: "modifier", name, contexts: contexts as Record<string, unknown[]>, default: def, as };
+  return { kind: "modifier", name, contexts: contexts as Record<string, unknown[]>, default: def, as, mode: mode as string | undefined };
 };
 
 /** Resolve the order with `choice[modifier]` as each modifier's context (else its default). */
@@ -221,10 +228,13 @@ const modeEntry = (mode: string, contextRaw: RawTheme, id: string): Json => {
 export const readDTCGProfileSet = (input: ProfileSetInput): ProfileSetResult => {
   const order = orderOf(input);
   const modifiers = order.filter((i): i is Extract<Item, { kind: "modifier" }> => i.kind === "modifier");
-  const modeModifiers = modifiers.filter(m => m.as === "modes");
-  if (modeModifiers.length > 1) {
-    fail(`only one modifier can be "as": "modes" (found ${modeModifiers.map(m => m.name).join(", ")}); make the others "themes"`);
+  const themeModifiers = modifiers.filter(m => m.as === "modes" && m.mode === undefined);
+  if (themeModifiers.length > 1) {
+    fail(`only one modifier can be the theme mode (found ${themeModifiers.map(m => m.name).join(", ")}); name the others' mode with "mode" in the marker, or make them "themes"`);
   }
+  const named = modifiers.filter(m => m.mode !== undefined).map(m => m.mode!);
+  const twice = named.find((m, i) => named.indexOf(m) !== i);
+  if (twice) fail(`two modifiers are mode "${twice}"`);
 
   const defaults = Object.fromEntries(modifiers.map(m => [m.name, m.default as string]));
   const baseDoc = resolve(order, input, defaults);
@@ -232,6 +242,8 @@ export const readDTCGProfileSet = (input: ProfileSetInput): ProfileSetResult => 
   const baseTokens = tokensOf(baseDoc);
   const out = structuredClone(raw) as Json;
   const modes: string[] = [];
+  /** Non-theme mode → its values, for the registry. */
+  const others = new Map<string, string[]>();
   const themes: Record<string, Record<string, Partial<RawTheme>>> = {};
 
   for (const mod of modifiers) {
@@ -243,13 +255,15 @@ export const readDTCGProfileSet = (input: ProfileSetInput): ProfileSetResult => 
       const contextRaw = readDTCGProfile(doc as unknown as DTCGDocument).raw;
 
       if (mod.as === "modes") {
-        modes.push(context);
+        const value = mod.mode === undefined ? context : `${mod.mode}.${context}`;
+        modes.push(value);
+        if (mod.mode !== undefined) others.set(mod.mode, [...(others.get(mod.mode) ?? []), context]);
         for (const id of changed) {
           const [sub, prop] = address(id);
           const p = propertyOf(out as RawTheme, sub, prop);
           if (!p) fail(`${id}: not in the default theme`);
           if (isObject(p) && "external" in p) fail(`${id}: an external token can't change per mode`);
-          p!.modes = [...(p!.modes ?? []), modeEntry(context, contextRaw, id)];
+          p!.modes = [...(p!.modes ?? []), modeEntry(value, contextRaw, id)];
         }
       } else {
         const partial: Json = {};
@@ -263,10 +277,12 @@ export const readDTCGProfileSet = (input: ProfileSetInput): ProfileSetResult => 
     }
   }
 
-  if (modes.length) {
-    const def = modeModifiers[0].default as string;
-    out.modes = [...new Set([...modes, def])];
-  }
+  // The registry: the theme list as in v1; with other modes, a map declaring them all.
+  const themeValues = themeModifiers.length
+    ? [...new Set([...modes.filter(m => !m.includes(".")), themeModifiers[0].default as string])]
+    : undefined;
+  if (others.size) out.modes = { ...(themeValues ? { [THEME_MODE]: themeValues } : {}), ...Object.fromEntries(others) };
+  else if (themeValues && modes.length) out.modes = themeValues;
 
   return { raw: out as RawTheme, themes, report: { ...report, modes } };
 };

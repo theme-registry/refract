@@ -138,6 +138,12 @@ export interface UsageDescriptor {
   readonly summary: readonly string[];
   /** The real recipe identities in this format, so a downstream agent never guesses a name. */
   readonly recipes: readonly UsageRecipe[];
+  /**
+   * General modes: the attribute that switches a mode in this format (`"tone"` → `"data-tone"`, with a
+   * `modePrefix` `"data-df-tone"`; `"theme"` → the theme attribute). Absent ⇒ the format has no
+   * attributes (JSON); the guide then lists modes without one.
+   */
+  readonly modeAttributeOf?: (mode: string) => string;
 }
 
 /** How one recipe is marked up in a preview document. `tag` omitted ⇒ the preview picks a sensible element. */
@@ -186,6 +192,8 @@ export interface PreviewDescriptor {
    * it would have no way to switch. The theme's own `prefers-color-scheme` blocks still apply.
    */
   readonly modeAttribute?: string;
+  /** The attribute for any mode (`"tone"` → `"data-tone"`), for a toggle per mode. Absent ⇒ theme only. */
+  readonly modeAttributeOf?: (mode: string) => string;
   /** Why a live render isn't possible, in the author's own words. Shown when `stylesheets` is empty. */
   readonly unavailable?: string;
   /** Caveats worth surfacing on the page even when rendering does work (e.g. "`variables: false` — …"). */

@@ -14,7 +14,10 @@
  * again per appearance mode when one of those colours changes.
  */
 import type { GradientLayer, ThemeModel, Ref, Literal } from "@theme-registry/refract";
+import { modeAttribute, splitMode, varNameFromPath, RESET_MODE_VALUE, THEME_MODE } from "@theme-registry/refract/adapter-kit";
+import type { ModeSelectorOptions } from "@theme-registry/refract/adapter-kit";
 import { themeKey } from "./identifiers";
+import { PREFERS, schemeRealizations, type SchemeOption } from "./scheme";
 
 /** A resolved literal in the theme object: a number stays a number (`fontWeight`), a length/colour is a string. */
 export type ThemeLiteral = string | number;
@@ -32,6 +35,23 @@ export interface ThemeData {
   readonly tokenPaths: Set<string>;
   /** `mode → set of dotted token paths that carry an override` — the recipe scheme block reads this. */
   readonly modeOverridePaths: Record<string, Set<string>>;
+  /**
+   * General modes — the CSS for variable-backed tokens (`""` when there are none): a token with a
+   * non-theme mode reads `var(--…, <base>)` from the theme object, and these blocks re-value it per
+   * attribute (`[data-tone="danger"]`, the `default` reset), so the nearest attribute wins (ADR 0003).
+   * A theme-moded token a toned value refers to is variable-backed too, with its theme blocks here.
+   */
+  readonly modeCss: string;
+}
+
+/** What {@link buildThemeData} needs to name and realize variable-backed tokens. */
+export interface ThemeDataOptions {
+  /** The leading segment of CSS variable names (`dt` → `--dt-colors-fill`). */
+  readonly varToken: string;
+  /** How theme modes are realized (OS media, the attribute, or both) — the variable blocks follow it. */
+  readonly scheme: SchemeOption;
+  /** The mode-attribute prefix (`modePrefix`). */
+  readonly modes?: ModeSelectorOptions;
 }
 
 /** A structured gradient token (§27) — its layers carry `stops`. */
@@ -76,7 +96,11 @@ const formatValue = (ref: Ref, path: string, resolve: (path: string) => Literal)
 };
 
 /** Walk the Model into the nested theme tree + modes tree. `resolve` fills in pure-alias tokens. */
-export const buildThemeData = (model: ThemeModel, resolve: (path: string) => Literal): ThemeData => {
+export const buildThemeData = (
+  model: ThemeModel,
+  resolve: (path: string) => Literal,
+  options: ThemeDataOptions = { varToken: "dt", scheme: "media" },
+): ThemeData => {
   const tree: ThemeTree = {};
   const modes: ModesTree = {};
   const modeNames: string[] = [];
@@ -88,6 +112,8 @@ export const buildThemeData = (model: ThemeModel, resolve: (path: string) => Lit
   const locations = new Map<string, { subsystem: string; key: string }>();
   const aliases: Array<{ subsystem: string; key: string; path: string; target: string }> = [];
   const gradients: Array<{ subsystem: string; key: string; path: string; layers: GradientLayer[] }> = [];
+  /** Non-theme mode overrides (`tone.danger`), realized as CSS variables below. */
+  const toned: Array<{ mode: string; path: string; ref: Ref; value: ThemeLiteral }> = [];
 
   const put = (subsystem: string, key: string, path: string, ref: Ref): void => {
     const value = formatValue(ref, path, resolve);
@@ -119,6 +145,7 @@ export const buildThemeData = (model: ThemeModel, resolve: (path: string) => Lit
       for (const entry of pm.modes ?? []) {
         const mode = entry.mode;
         if (mode === undefined) continue;
+        const themeMode = splitMode(mode).mode === THEME_MODE;
         const target = entry.target;
         const segments = target ? [property, target] : [property];
         const basePath = target ? `${subsystem}.${property}.${target}` : `${subsystem}.${property}`;
@@ -127,6 +154,10 @@ export const buildThemeData = (model: ThemeModel, resolve: (path: string) => Lit
           if (value === undefined) continue;
           const key = field === "base" ? themeKey(segments) : themeKey([...segments, field]);
           const path = field === "base" ? basePath : `${basePath}.${field}`;
+          if (!themeMode) {
+            toned.push({ mode, path, ref, value });
+            continue;
+          }
           if (!modeNames.includes(mode)) modeNames.push(mode);
           (((modes[mode] ??= {})[subsystem] ??= {}))[key] = value;
           (modeOverridePaths[mode] ??= new Set()).add(path);
@@ -169,7 +200,123 @@ export const buildThemeData = (model: ThemeModel, resolve: (path: string) => Lit
     }
   }
 
-  return { tree, modes, modeNames, tokenPaths, modeOverridePaths };
+  const modeCss = toned.length ? variableBacking(toned, { tree, modes, modeNames, locations, aliases, modeOverridePaths }, options) : "";
+  return { tree, modes, modeNames, tokenPaths, modeOverridePaths, modeCss };
+};
+
+/**
+ * General modes — make the toned tokens (and the theme-moded tokens their values refer to) read CSS
+ * variables, and write the blocks that set them. Mutates the tree / modes it is given. Blocks follow
+ * ADR 0002's token order: restores (the light island, each mode's `default` reset), theme blocks, then
+ * the other modes, each in first-use order. Token `responsive` entries stay out (SC has no responsive
+ * tokens).
+ */
+const variableBacking = (
+  toned: Array<{ mode: string; path: string; ref: Ref; value: ThemeLiteral }>,
+  data: {
+    tree: ThemeTree;
+    modes: ModesTree;
+    modeNames: string[];
+    locations: Map<string, { subsystem: string; key: string }>;
+    aliases: Array<{ subsystem: string; key: string; path: string; target: string }>;
+    modeOverridePaths: Record<string, Set<string>>;
+  },
+  options: ThemeDataOptions,
+): string => {
+  const { tree, modes, modeNames, locations, aliases, modeOverridePaths } = data;
+  const name = (path: string): string => varNameFromPath(options.varToken, path);
+  const at = (path: string): ThemeLiteral | undefined => {
+    const loc = locations.get(path);
+    return loc ? tree[loc.subsystem]?.[loc.key] : undefined;
+  };
+  /** Each variable-backed path → its base literal (before the tree value becomes a `var()`). */
+  const backed = new Map<string, ThemeLiteral>();
+  const back = (path: string): void => {
+    const base = at(path);
+    if (base !== undefined && !backed.has(path)) backed.set(path, base);
+  };
+  // A toned value that aliases a theme-moded token reads that token's variable, so it keeps following
+  // the theme mode (ADR 0003's cross-mode pattern).
+  const themeModed = (path: string): boolean => modeNames.some(m => modeOverridePaths[m]?.has(path));
+  const targets = toned.map(entry => (isAliasRef(entry.ref) && themeModed(entry.ref.ref) ? entry.ref.ref : undefined));
+  toned.forEach((entry, i) => {
+    back(entry.path);
+    if (targets[i]) back(targets[i]!);
+  });
+  const varOf = (path: string): string => `var(${name(path)}, ${backed.get(path)})`;
+
+  // Theme values of the backed theme-moded tokens move from `modes` (recipe re-reads) to variable blocks.
+  const themeBlocks = new Map<string, Record<string, ThemeLiteral>>();
+  for (const mode of modeNames) {
+    for (const path of backed.keys()) {
+      const loc = locations.get(path)!;
+      const value = modes[mode]?.[loc.subsystem]?.[loc.key];
+      if (value === undefined) continue;
+      (themeBlocks.get(mode) ?? themeBlocks.set(mode, {}).get(mode)!)[name(path)] = value;
+      delete modes[mode][loc.subsystem][loc.key];
+      modeOverridePaths[mode]?.delete(path);
+    }
+  }
+  // The tree reads the variables; an alias of a backed token reads the same variable.
+  for (const path of backed.keys()) {
+    const loc = locations.get(path)!;
+    tree[loc.subsystem][loc.key] = varOf(path);
+  }
+  for (const alias of aliases) {
+    if (!backed.has(alias.target)) continue;
+    tree[alias.subsystem][alias.key] = varOf(alias.target);
+    for (const mode of modeNames) {
+      if (modes[mode]?.[alias.subsystem]) delete modes[mode][alias.subsystem][alias.key];
+      modeOverridePaths[mode]?.delete(alias.path);
+    }
+  }
+
+  // Drop what the move emptied: a subsystem map, then a whole mode the recipes no longer re-read.
+  for (const mode of [...modeNames]) {
+    for (const [subsystem, map] of Object.entries(modes[mode] ?? {})) if (!Object.keys(map).length) delete modes[mode][subsystem];
+    if (!Object.keys(modes[mode] ?? {}).length) {
+      delete modes[mode];
+      modeNames.splice(modeNames.indexOf(mode), 1);
+    }
+  }
+
+  const attr = (mode: string, value: string): string => `[${modeAttribute(mode, options.modes)}="${value}"]`;
+  const block = (selector: string, vars: Record<string, ThemeLiteral>): string =>
+    Object.keys(vars).length
+      ? `${selector} {\n${Object.entries(vars).map(([k, v]) => `  ${k}: ${v};`).join("\n")}\n}`
+      : "";
+  const out: string[] = [];
+  // Restores: the light island (attribute realization only) and each non-theme mode's `default` reset.
+  const lightRestore: Record<string, ThemeLiteral> = {};
+  for (const [mode, vars] of themeBlocks) {
+    if (mode === "light" || !schemeRealizations(mode, options.scheme).attribute) continue;
+    for (const varName of Object.keys(vars)) {
+      const path = [...backed.keys()].find(p => name(p) === varName)!;
+      lightRestore[varName] = backed.get(path)!;
+    }
+  }
+  out.push(block(`:root${attr(THEME_MODE, "light")}, ${attr(THEME_MODE, "light")}`, lightRestore));
+  const byMode = new Map<string, Record<string, ThemeLiteral>>();
+  for (const [i, entry] of toned.entries()) {
+    const target = targets[i];
+    (byMode.get(entry.mode) ?? byMode.set(entry.mode, {}).get(entry.mode)!)[name(entry.path)] = target ? varOf(target) : entry.value;
+  }
+  const resets = new Map<string, Record<string, ThemeLiteral>>();
+  for (const entry of toned) {
+    const mode = splitMode(entry.mode).mode;
+    (resets.get(mode) ?? resets.set(mode, {}).get(mode)!)[name(entry.path)] = backed.get(entry.path)!;
+  }
+  for (const [mode, vars] of resets) out.push(block(attr(mode, RESET_MODE_VALUE), vars));
+  for (const [mode, vars] of themeBlocks) {
+    const { media, attribute } = schemeRealizations(mode, options.scheme);
+    if (media) out.push(`${PREFERS[mode]} {\n${block(`:root:not(${attr(THEME_MODE, mode === "light" ? "dark" : "light")})`, vars).replace(/^/gm, "  ")}\n}`);
+    if (attribute) out.push(block(`:root${attr(THEME_MODE, mode)}, ${attr(THEME_MODE, mode)}`, vars));
+  }
+  for (const [mode, vars] of byMode) {
+    const { mode: m, value } = splitMode(mode);
+    out.push(block(attr(m, value), vars));
+  }
+  return out.filter(Boolean).join("\n\n");
 };
 
 /** A raw-theme alias Ref: a `ref` with no derivation chain and no external passthrough. */

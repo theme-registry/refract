@@ -13,6 +13,7 @@
  * no package specifier, so it must not be assumed).
  */
 import type { UsageDescriptor } from "../core/ThemeAdapter";
+import type { ModeUsage } from "./modeUsage";
 
 /** How many recipe rows to inline into `llms.txt` before deferring the rest to `manifest.json`. */
 const LLMS_RECIPE_CAP = 60;
@@ -26,6 +27,8 @@ export interface GuideOptions {
   readonly llmsFile?: string;
   /** Output name for the machine index (default `"manifest.json"`); `false` suppresses it. */
   readonly manifestFile?: string | false;
+  /** The modes the theme uses (`collectModeUsage`), for the guide's "Modes" section. */
+  readonly modes?: readonly ModeUsage[];
 }
 
 export interface GuideOutput {
@@ -34,6 +37,10 @@ export interface GuideOutput {
 }
 
 const escapeCell = (s: string): string => s.replace(/\|/g, "\\|");
+
+/** The modes with this format's attribute for each. */
+const guideModes = (descriptor: UsageDescriptor, options: GuideOptions) =>
+  (options.modes ?? []).map(m => ({ ...m, attribute: descriptor.modeAttributeOf?.(m.mode) }));
 
 /** Render the `llms.txt` narrative. */
 function renderLlms(descriptor: UsageDescriptor, options: GuideOptions, manifestName: string | false): string {
@@ -88,6 +95,25 @@ function renderLlms(descriptor: UsageDescriptor, options: GuideOptions, manifest
     lines.push("");
   }
 
+  const modes = guideModes(descriptor, options);
+  if (modes.length) {
+    lines.push("## Modes");
+    lines.push("");
+    lines.push(
+      "Each mode is switched by an attribute on any element; the nearest one wins, and the value `default`",
+      "returns the area to the base values. Recipes react on their own element; tokens on the whole subtree.",
+    );
+    lines.push("");
+    lines.push("| Mode | Attribute | Values | Tokens | Recipes |");
+    lines.push("| --- | --- | --- | --- | --- |");
+    for (const m of modes) {
+      const values = [...m.values, ...(m.mode === "theme" ? [] : ["default"])].map(v => `\`${v}\``).join(", ");
+      const recipes = m.recipes.length ? m.recipes.map(r => `\`${escapeCell(r)}\``).join(", ") : "—";
+      lines.push(`| \`${m.mode}\` | ${m.attribute ? `\`${m.attribute}\`` : "—"} | ${values} | ${m.tokens} | ${recipes} |`);
+    }
+    lines.push("");
+  }
+
   if (manifestName) {
     lines.push("## Machine-readable index");
     lines.push("");
@@ -121,6 +147,7 @@ export function buildGuide(
       files: options.files,
       packageName: options.packageName,
       recipes: descriptor.recipes,
+      ...(options.modes?.length ? { modes: guideModes(descriptor, options) } : {}),
       tokens,
     };
     files[manifestName] = `${JSON.stringify(manifest, null, 2)}\n`;

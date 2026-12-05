@@ -620,6 +620,7 @@
           <a href="#c-responsive">Responsive</a>
           <a href="#c-container">Container queries</a>
           <a href="#c-states">States</a>
+          <a href="#c-modes">Modes</a>
           <a href="#c-variants">Variants &amp; targets</a>
           <a href="#c-recipe-variants">Recipe variants</a>
           <a href="#c-units">Length units</a>
@@ -3840,6 +3841,66 @@ spacing.responsive: [{ breakpoint: <span class="s">"sm"</span>, target: <span cl
           <div class="concept-demo" data-concept="variants"></div>
         </section>
 
+        <section class="doc-section" id="c-modes">
+          <div class="eyebrow">Core concepts <b>/ Modes</b></div>
+          <h2>Modes</h2>
+          <p class="lead">A <b>mode</b> is a named switch set by an attribute in the markup — <code>data-tone="danger"</code>, <code>data-size="sm"</code>. Tokens and recipes react to it. Light/dark is the built-in mode <code>theme</code>; every other mode works the same way under its own name, written <code>"&lt;mode&gt;.&lt;value&gt;"</code>.</p>
+          <div class="codeblock">
+            <div class="cb-head"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-file">theme.ts</span><button class="cb-copy" data-copy>Copy</button></div>
+            <pre>colors: {
+  danger: { base: <span class="s">"#c92a2a"</span>, modes: [{ mode: <span class="s">"dark"</span>, base: <span class="s">"#ffa8a8"</span> }] },
+  fill:   { base: <span class="s">"#4c6ef5"</span>, modes: [{ mode: <span class="s">"tone.danger"</span>, ref: <span class="s">"colors.danger"</span> }] },
+},
+components: { recipes: { step: { root: {
+  css: { padding: <span class="s">"8px"</span> },
+  states: [
+    { mode: <span class="s">"size.sm"</span>, css: { padding: <span class="s">"4px"</span> } },
+    { mode: <span class="s">"size.sm"</span>, state: <span class="s">"hover"</span>, css: { padding: <span class="s">"3px"</span> } },
+    { mode: [<span class="s">"size.sm"</span>, <span class="s">"density.compact"</span>], css: { padding: <span class="s">"2px"</span> } },
+  ],
+} } } }</pre>
+          </div>
+          <h3>Worked example</h3>
+          <div class="codeblock">
+            <div class="cb-head"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-file">emitted</span><button class="cb-copy" data-copy>Copy</button></div>
+            <pre><span class="se">[data-tone="default"]</span> { --dt-colors-fill: rgb(76, 110, 245); }
+<span class="se">[data-tone="danger"]</span> { --dt-colors-fill: <span class="k">var</span>(--dt-colors-danger); }
+<span class="se">.dt-components-step-root</span> { padding: 8px; }
+<span class="se">.dt-components-step-root[data-size="sm"]</span> { padding: 4px; }
+<span class="se">.dt-components-step-root[data-density="compact"][data-size="sm"]</span> { padding: 2px; }
+<span class="se">.dt-components-step-root[data-size="sm"]:hover</span> { padding: 3px; }</pre>
+          </div>
+
+          <h3>Rules &amp; edge cases</h3>
+          <ul>
+            <li><b>A token reacts to one mode</b> — <code>theme</code> or one other. When a toned value must also follow dark, point it at a token that has the dark value (<code>fill → colors.danger</code> above); the <code>ref</code> follows it into dark mode.</li>
+            <li><b>Tokens cascade; the nearest attribute wins.</b> <code>data-tone="default"</code> returns an area to the base values (<code>default</code> is reserved, and so is the mode name <code>theme</code>).</li>
+            <li><b>A recipe mode rule applies on its own element</b> (<code>&lt;div class="…" data-size="sm"&gt;</code>). A list is a combination: all of its values apply. The theme mode isn't a recipe condition — dark lives in the tokens.</li>
+            <li><b>Steps don't follow a mode's base.</b> Synthesized steps are derived from the base once; give a step its own entry (<code>target</code>) if it must change.</li>
+            <li><b>An ARIA state is a <code>state</code>, not a mode</b> (<code>selected</code>, <code>expanded</code>, …). Problems that aren't errors land in <code>theme.warnings</code>: an ARIA-named mode, two modes setting one property, near-duplicate names.</li>
+            <li><b>Declaring modes is optional.</b> <code>modes: ["dark", "light", "hc"]</code> lists theme values; a map (<code>{ theme: [...], tone: ["danger"] }</code>) declares every mode and catches typos.</li>
+            <li><b><code>modePrefix</code></b> on every adapter (<code>"df"</code>) gives <code>data-df-tone</code> and <code>data-df-theme</code>, against clashes with other <code>data-</code> attributes.</li>
+          </ul>
+
+          <h3>Which rule wins</h3>
+          <p>Rules on one class are written in a fixed order; at equal specificity the later one wins. You can't reorder them — write a more specific entry (a combination) instead.</p>
+          <div class="tbl-wrap">
+            <table class="doc-table">
+              <thead><tr><th>Order</th><th>Rules</th><th>Example</th></tr></thead>
+              <tbody>
+                <tr><td class="prop">1</td><td>base declarations</td><td><code>.step</code></td></tr>
+                <tr><td class="prop">2</td><td>breakpoint and container rules</td><td><code>@media (min-width: 768px) { .step }</code></td></tr>
+                <tr><td class="prop">3</td><td>mode rules (one mode before a combination)</td><td><code>.step[data-size="sm"]</code></td></tr>
+                <tr><td class="prop">4</td><td>state rules, in the canonical state order</td><td><code>.step:hover</code></td></tr>
+                <tr><td class="prop">5</td><td>mode + state rules</td><td><code>.step[data-size="sm"]:hover</code></td></tr>
+                <tr><td class="prop">6</td><td>pseudo-element rules, with 1–5 inside</td><td><code>.step::before</code></td></tr>
+                <tr><td class="prop">7</td><td><code>within</code> rules</td><td><code>.root:hover .step</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="note">So <b>hover wins over a mode</b>: a small step still shows its hover. Per adapter: CSS writes both token and recipe modes; SCSS recipe modes only (its <code>$variables</code> hold base values); styled-components nests recipe blocks and backs toned tokens with variables set by <code>&lt;GlobalStyle /&gt;</code>; JSON carries a <code>modes</code> section and a <code>mode</code> on each override; the DTCG profile writes one resolver modifier per mode.</div>
+        </section>
+
         <section class="doc-section" id="c-recipe-variants">
           <div class="eyebrow">Core concepts <b>/ Recipe variants</b></div>
           <h2>Recipe variants</h2>
@@ -4699,14 +4760,28 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
             </table>
           </div>
 
+          <h3>Modes</h3>
+          <div class="tbl-wrap">
+            <table class="doc-table">
+              <thead><tr><th>Message</th><th>Cause → fix</th></tr></thead>
+              <tbody>
+                <tr><td><code>… a token reacts to one mode, not theme and … (ADR 0003)</code></td><td>One token has entries for the theme mode and another mode (or two other modes). <b>Fix:</b> point the toned value at a token that carries the dark value: <code>{ mode: "tone.danger", ref: "colors.danger" }</code>. See <a href="#c-modes">Modes</a>.</td></tr>
+                <tr><td><code>… recipe modes take '&lt;mode&gt;.&lt;value&gt;' …</code></td><td>A recipe <code>states</code> entry uses the theme mode (<code>"dark"</code>). <b>Fix:</b> dark lives in the tokens the recipe reads; recipe modes are other modes (<code>"size.sm"</code>).</td></tr>
+                <tr><td><code>… 'default' is reserved …</code></td><td>A mode value named <code>default</code>, which resets an area to the base values. <b>Fix:</b> rename the value.</td></tr>
+                <tr><td><code>… unknown value for mode '…': '…' — declare it in the top-level 'modes' registry …</code></td><td>A <code>modes</code> map is declared and the value isn't in it — usually a typo. <b>Fix:</b> correct the value or add it to the map.</td></tr>
+                <tr><td><code>`modes` registry: … (REFRACT_E_MODE)</code></td><td>A malformed registry: not a list or map, a value that isn't a list, a bad name. <b>Fix:</b> <code>modes: ["dark", "light"]</code> or <code>{ theme: [...], tone: ["danger"] }</code>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
           <h3>Recipes &amp; composition</h3>
           <div class="tbl-wrap">
             <table class="doc-table">
               <thead><tr><th>Message</th><th>Cause → fix</th></tr></thead>
               <tbody>
                 <tr><td><code>Recipe variant "…" is not defined in "&lt;group&gt;".</code></td><td>A composition references a recipe variant that doesn't exist. <b>Fix:</b> check the <code>subsystem:group.variant</code> reference against what the subsystem actually declares.</td></tr>
-                <tr><td><code>Unknown recipe property "…" in … — expected a CSS property or a reserved key (variant, target, state, breakpoint, query, orientation, container, size).</code></td><td>A recipe declaration key that's neither a real CSS property nor a reserved recipe key — usually a typo (<code>ref:</code> where you meant a <code>variant:</code> swap, <code>colr:</code> for <code>color:</code>). Caught so it can't ship as a stray literal. <b>Fix:</b> use the CSS property, or the reserved key you meant.</td></tr>
-                <tr><td><code>Unknown typography recipe property "…" in … — expected one of … or a reserved key (variant, target, state, breakpoint, query, orientation, container, size).</code></td><td>A typography recipe key that isn't a typography property (<code>fontFamily</code>, <code>fontSize</code>, <code>fontWeight</code>, <code>lineHeight</code>, <code>letterSpacing</code>, <code>fontStyle</code>, <code>textTransform</code>, <code>textDecoration</code>, <code>textAlign</code>) — including a <code>css</code> block, which typography recipes don't take. <b>Fix:</b> use a typography property; put literal CSS in a <code>components</code> recipe.</td></tr>
+                <tr><td><code>Unknown recipe property "…" in … — expected a CSS property or a reserved key (variant, target, state, mode, breakpoint, query, orientation, container, size).</code></td><td>A recipe declaration key that's neither a real CSS property nor a reserved recipe key — usually a typo (<code>ref:</code> where you meant a <code>variant:</code> swap, <code>colr:</code> for <code>color:</code>). Caught so it can't ship as a stray literal. <b>Fix:</b> use the CSS property, or the reserved key you meant.</td></tr>
+                <tr><td><code>Unknown typography recipe property "…" in … — expected one of … or a reserved key (variant, target, state, mode, breakpoint, query, orientation, container, size).</code></td><td>A typography recipe key that isn't a typography property (<code>fontFamily</code>, <code>fontSize</code>, <code>fontWeight</code>, <code>lineHeight</code>, <code>letterSpacing</code>, <code>fontStyle</code>, <code>textTransform</code>, <code>textDecoration</code>, <code>textAlign</code>) — including a <code>css</code> block, which typography recipes don't take. <b>Fix:</b> use a typography property; put literal CSS in a <code>components</code> recipe.</td></tr>
                 <tr><td><code>Typography recipe … names "…", which is not a variant of typography.… (known: …).</code></td><td>A typography recipe value must name a variant of that property (or <code>"base"</code>) — a literal like <code>fontFamily: "Inter"</code> used to emit an invalid <code>var()</code>. <b>Fix:</b> add the value as a variant of the property and name it. (Same code when the property itself isn't defined.)</td></tr>
                 <tr><td><code>Cyclic recipe reference in "&lt;group&gt;": …</code></td><td>Recipes reference each other in a loop. <b>Fix:</b> break the cycle.</td></tr>
                 <tr><td><code>components.&lt;g&gt;.&lt;v&gt;: css '&lt;prop&gt;' references unknown token '…' — check the token path, or use a bare string / number for a raw CSS value</code></td><td>A <code>ref("…")</code> in a component's <code>css</code> delta points at a token that doesn't exist. <b>Fix:</b> correct the path — or, if it's a raw CSS value, drop the <code>ref()</code> (a bare string in a <code>css</code> block is already a literal).</td></tr>
@@ -4972,14 +5047,14 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
           <div class="note"><b>What the lineage proves — and doesn't.</b> The <b>design</b> (author → override → runtime-or-prebuilt, foundations included) is battle-tested across real multi-brand estates: a flagship + ~130 regional sites on one shared infrastructure; a multi-brand media group with per-brand child overrides side by side; a pan-European NGO federation, override-per-member at federation scale; and a multi-identity civic institution, distinct identities on one platform without forking. <b>The idea has the better part of a decade of production behind it; the published package is new</b> — a clean, standardized rewrite that earns its own miles. Client names are withheld — the credibility is in the shapes, not the logos.</div>
 
           <h3>Tested &amp; gated</h3>
-          <p>Beta doesn't mean untested. refract ships with a real safety net: <b data-q="testcases">1024</b> tests across <b data-q="testfiles">92</b> files (unit · golden-output · integration), and <b>every push to <code>main</code> runs five gates in CI</b> — a green run is a precondition for merge and for the docs deploy. The counts and budgets on this page are <b>drift-gated against a live compile</b>, so they can't quietly go stale.</p>
+          <p>Beta doesn't mean untested. refract ships with a real safety net: <b data-q="testcases">1105</b> tests across <b data-q="testfiles">102</b> files (unit · golden-output · integration), and <b>every push to <code>main</code> runs five gates in CI</b> — a green run is a precondition for merge and for the docs deploy. The counts and budgets on this page are <b>drift-gated against a live compile</b>, so they can't quietly go stale.</p>
           <div class="tbl-wrap">
             <table class="doc-table">
               <thead><tr><th>CI gate</th><th>What every push must pass</th></tr></thead>
               <tbody>
                 <tr><td class="prop">Build</td><td><code>pnpm -r build</code> — every package compiles</td></tr>
                 <tr><td class="prop">Typecheck</td><td><code>pnpm -r typecheck</code> — no <code>tsc</code> errors across the monorepo</td></tr>
-                <tr><td class="prop">Test</td><td><code>pnpm -r test</code> — the full <b data-q="testcases">1024</b>-case suite</td></tr>
+                <tr><td class="prop">Test</td><td><code>pnpm -r test</code> — the full <b data-q="testcases">1105</b>-case suite</td></tr>
                 <tr><td class="prop">Docs drift</td><td><code>docs:validate</code> — every documented error message, emitted name, perf figure, and the counts above are checked against the live library</td></tr>
                 <tr><td class="prop">Size budget</td><td><code>pnpm run size</code> — the gzip footprint stays under a committed ceiling (below)</td></tr>
               </tbody>
@@ -4992,9 +5067,9 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
             <table class="doc-table">
               <thead><tr><th>Package</th><th>Budget (gzip)</th></tr></thead>
               <tbody>
-                <tr data-pkg="@theme-registry/refract"><td class="prop">@theme-registry/refract <span class="st-sub">runtime core</span></td><td><b>≤&nbsp;35&nbsp;KB</b></td></tr>
-                <tr data-pkg="@theme-registry/refract-css"><td class="prop">@theme-registry/refract-css</td><td><b>≤&nbsp;10&nbsp;KB</b></td></tr>
-                <tr data-pkg="@theme-registry/refract-styled-components"><td class="prop">@theme-registry/refract-styled-components</td><td><b>≤&nbsp;6.5&nbsp;KB</b></td></tr>
+                <tr data-pkg="@theme-registry/refract"><td class="prop">@theme-registry/refract <span class="st-sub">runtime core</span></td><td><b>≤&nbsp;37&nbsp;KB</b></td></tr>
+                <tr data-pkg="@theme-registry/refract-css"><td class="prop">@theme-registry/refract-css</td><td><b>≤&nbsp;10.5&nbsp;KB</b></td></tr>
+                <tr data-pkg="@theme-registry/refract-styled-components"><td class="prop">@theme-registry/refract-styled-components</td><td><b>≤&nbsp;8&nbsp;KB</b></td></tr>
                 <tr data-pkg="@theme-registry/refract/dtcg"><td class="prop">@theme-registry/refract/dtcg <span class="st-sub">interop subpath</span></td><td><b>≤&nbsp;20&nbsp;KB</b></td></tr>
                 <tr data-pkg="@theme-registry/refract-scss"><td class="prop">@theme-registry/refract-scss</td><td><b>≤&nbsp;4&nbsp;KB</b></td></tr>
                 <tr data-pkg="@theme-registry/refract-json"><td class="prop">@theme-registry/refract-json</td><td><b>≤&nbsp;3&nbsp;KB</b></td></tr>

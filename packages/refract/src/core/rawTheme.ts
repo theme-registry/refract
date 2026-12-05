@@ -16,6 +16,7 @@
  * single boundary cast; the subsystem hooks still consume each `rawTheme[key]` slice as
  * `Record<string, unknown>`.
  */
+import type { ModeRegistryInput } from "./modes";
 import type { Breakpoints, Containers } from "./normalize";
 import type {
   ColorsRaw,
@@ -40,12 +41,13 @@ export interface RawTheme {
   /** Named query containers (§10.5) — `name → { type?, sizes }`; referenced by recipe container overrides. */
   containers?: Containers;
   /**
-   * Appearance-mode registry — the declared set of mode names. Every property-level `modes` key is
-   * validated against this (typo-detection, like breakpoints/containers). Omit for the default
-   * `["dark", "light"]`. `dark`/`light` auto-bind to `@media (prefers-color-scheme)`; any other name
-   * is a `[data-theme="…"]` manual toggle only.
+   * Mode registry — optional, typo checking only (modes and values are otherwise declared by use).
+   * A **list** declares the theme mode's values (default `["dark", "light"]`); `dark` / `light` bind to
+   * `@media (prefers-color-scheme)`, any other is a `[data-theme="…"]` toggle only. A **map** declares
+   * every mode it lists — `{ theme: ["dark", "light"], size: ["sm", "lg"] }` — and a mode it doesn't
+   * list is an error. Values can't contain a dot or be `default` (reserved for the reset).
    */
-  modes?: string[];
+  modes?: ModeRegistryInput;
   colors?: ColorsRaw;
   typography?: TypographyRaw;
   effects?: EffectsRaw;

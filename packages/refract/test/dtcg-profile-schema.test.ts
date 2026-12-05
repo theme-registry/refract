@@ -80,5 +80,7 @@ describe("dtcg-profile v1 schema", () => {
   it("rejects a modifier extension without as", () => {
     expect(validateModifier({})).toBe(false);
     expect(validateModifier({ as: "layers" })).toBe(false);
+    expect(validateModifier({ as: "modes", mode: "tone" })).toBe(true);
+    expect(validateModifier({ as: "modes", mode: "Tone" })).toBe(false);
   });
 });

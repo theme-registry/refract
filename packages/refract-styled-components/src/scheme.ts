@@ -19,6 +19,17 @@ export const PREFERS: Record<string, string> = {
   light: "@media (prefers-color-scheme: light)",
 };
 
+/** How theme modes are realized (§8): OS media, a `[data-theme]` toggle, or both. */
+export type SchemeOption = "media" | "attribute" | "both";
+
+/** Which realizations (media / attribute) a theme value uses under the `scheme` option. Only `dark` /
+ *  `light` can ride `prefers-color-scheme`; any other value falls back to the attribute. */
+export const schemeRealizations = (mode: string, scheme: SchemeOption): { media: boolean; attribute: boolean } => {
+  const mediaEligible = mode in PREFERS;
+  const media = mediaEligible && (scheme === "media" || scheme === "both");
+  return { media, attribute: scheme === "attribute" || scheme === "both" || (scheme === "media" && !mediaEligible) };
+};
+
 /** Which authored modes ride `prefers-color-scheme` (the ones this helper realizes). */
 export const mediaEligibleModes = (modeNames: readonly string[]): string[] =>
   modeNames.filter(mode => mode in PREFERS);

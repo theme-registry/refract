@@ -14,6 +14,7 @@
  * `variants` is returned by reference, byte-identical.
  */
 
+import { canonicalModeCondition } from "../modes";
 import type {
   RecipeGroupDefinition,
   NormalizedRecipeGroup,
@@ -86,7 +87,7 @@ const PSEUDO_KEY = "pseudo";
  * to that array — an array passes through; a legacy `{ state: {…delta} }` map is expanded to entries
  * (defensive: keeps untyped `.mjs` authoring working). Anything else → empty.
  */
-type StateEntry = { state?: string; target?: string; has?: unknown; within?: string } & Record<string, unknown>;
+type StateEntry = { state?: string; target?: string; has?: unknown; within?: string; mode?: unknown } & Record<string, unknown>;
 const toStateArray = (states: unknown): StateEntry[] => {
   if (Array.isArray(states)) return states as StateEntry[];
   if (states && typeof states === "object") {
@@ -97,10 +98,23 @@ const toStateArray = (states: unknown): StateEntry[] => {
   return [];
 };
 
-/** The identity of a state override — its `state`, `target`, `has` and `within` (entries that differ
- *  in any of them are distinct; identical ones merge, delta winning). */
-const stateEntryKey = (e: StateEntry): string =>
-  [e.state ?? "", e.target ?? "", hasName(e.has) ?? "", e.within ?? ""].join("\u0000");
+/**
+ * ADR 0004 — the identity of a conditional entry (`states` / `responsive`, in a recipe item or a
+ * `pseudo` block): its full condition. `state`, `has` (by state name), `within`, `mode` (a set),
+ * `breakpoint` + `query` + `orientation` or `container` + `size`, and `target`; the pseudo-element is
+ * the block the entry sits in. Defaults count as written: a breakpoint's missing `query` is `"exact"`,
+ * a container's `"min"`, and a mode is canonical (`"theme.dark"` ≡ `"dark"`, a list sorted). Entries
+ * with the same identity merge; any other entry is a different one. A new condition kind joins here.
+ */
+const entryIdentity = (e: StateEntry): string => {
+  const mode = canonicalModeCondition(e.mode);
+  const query =
+    e.query ?? (e.container !== undefined ? DEFAULT_CONTAINER_QUERY : e.breakpoint !== undefined ? DEFAULT_QUERY : "");
+  return [
+    e.state, hasName(e.has) ?? e.has, e.within, Array.isArray(mode) ? mode.join(" ") : mode,
+    e.breakpoint, query, e.orientation, e.container, e.size, e.target,
+  ].map(v => (v === undefined ? "" : String(v))).join("\u0000");
+};
 
 /** The state name a `has` condition names (`"checked"` / `{ state: "checked" }`), if any. */
 const hasName = (has: unknown): string | undefined =>
@@ -111,12 +125,12 @@ const hasName = (has: unknown): string | undefined =>
       : undefined;
 
 /**
- * Merge one variant's `states` list onto the recipe's (§7A). Entries with the same `(state, target,
- * has, within)` merge, keeping the base entry's position: their `css` merges per property like the
- * root `css` (so a variant changing one declaration of a state keeps the rest), any other field is
- * replaced by the delta's. A new identity appends.
+ * Merge one variant's `states` or `responsive` list onto the recipe's (§7A, ADR 0004). Entries with
+ * the same {@link entryIdentity} merge, keeping the base entry's position: their `css` merges per
+ * property like the root `css` (so a variant changing one declaration keeps the rest), any other field
+ * is replaced by the delta's. A new identity appends.
  */
-const mergeStateEntry = (base: StateEntry, delta: StateEntry): StateEntry => {
+const mergeEntry = (base: StateEntry, delta: StateEntry): StateEntry => {
   const merged: StateEntry = { ...base, ...delta };
   const baseCss = base[CSS_KEY];
   const deltaCss = delta[CSS_KEY];
@@ -127,13 +141,13 @@ const mergeStateEntry = (base: StateEntry, delta: StateEntry): StateEntry => {
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 
-const mergeRecipeStates = (base: unknown, delta: unknown): StateEntry[] => {
-  const out = toStateArray(base).map(e => ({ ...e }));
-  const index = new Map(out.map((e, i) => [stateEntryKey(e), i]));
-  for (const d of toStateArray(delta)) {
-    const key = stateEntryKey(d);
+const mergeEntries = (base: StateEntry[], delta: StateEntry[]): StateEntry[] => {
+  const out = base.map(e => ({ ...e }));
+  const index = new Map(out.map((e, i) => [entryIdentity(e), i]));
+  for (const d of delta) {
+    const key = entryIdentity(d);
     const at = index.get(key);
-    if (at !== undefined) out[at] = mergeStateEntry(out[at]!, d);
+    if (at !== undefined) out[at] = mergeEntry(out[at]!, d);
     else {
       index.set(key, out.length);
       out.push({ ...d });
@@ -146,8 +160,8 @@ const mergeRecipeStates = (base: unknown, delta: unknown): StateEntry[] => {
  * §7A `mergeRecipe(base, delta)` — layer a variant delta onto the recipe's own props:
  * - a ref / scalar prop → **delta replaces** (a ref is one atomic pointer);
  * - `css` → **shallow merge by property** (`{ ...base.css, ...delta.css }`);
- * - `states` → **merge by state name** (union; a shared state's `css` merges per property, delta wins);
- * - `responsive[]` → **concatenate** (`base ++ delta`, delta last = higher source order);
+ * - `states` / `responsive[]` → **merge by condition** (ADR 0004: an entry with the same full condition
+ *   merges, its `css` per property, delta wins; any other entry appends);
  * - a prop set to `null` → **removal sentinel**, drops the inherited key (`"none"` stays a value).
  */
 const mergeRecipe = (
@@ -163,15 +177,12 @@ const mergeRecipe = (
     }
 
     if (key === RESPONSIVE_KEY) {
-      merged[RESPONSIVE_KEY] = [
-        ...((base[RESPONSIVE_KEY] as unknown[] | undefined) ?? []),
-        ...(value as unknown[]),
-      ];
-    } else if (key === STATES_KEY) {
-      merged[STATES_KEY] = mergeRecipeStates(
-        base[STATES_KEY] as Record<string, Record<string, unknown>> | undefined,
-        value as Record<string, Record<string, unknown>>,
+      merged[RESPONSIVE_KEY] = mergeEntries(
+        (base[RESPONSIVE_KEY] as StateEntry[] | undefined) ?? [],
+        value as StateEntry[],
       );
+    } else if (key === STATES_KEY) {
+      merged[STATES_KEY] = mergeEntries(toStateArray(base[STATES_KEY]), toStateArray(value));
     } else if (key === PSEUDO_KEY) {
       merged[PSEUDO_KEY] = mergePseudoBlocks(base[PSEUDO_KEY], value);
     } else if (key === CSS_KEY) {
@@ -189,7 +200,7 @@ const mergeRecipe = (
 
 /**
  * Merge a variant's `pseudo` blocks onto the recipe's: per pseudo-element name, the same rules as a
- * recipe (`css` shallow, `states` by name, `responsive` concatenated); `null` drops an inherited block.
+ * recipe (`css` shallow, `states` / `responsive` by condition); `null` drops an inherited block.
  */
 const mergePseudoBlocks = (base: unknown, delta: unknown): Record<string, unknown> => {
   const merged: Record<string, unknown> = { ...((base as Record<string, unknown> | undefined) ?? {}) };
@@ -481,7 +492,7 @@ const normalizeRecipeStates = <
   context: RecipeResponsiveContext<TBreakpoint>,
 ): RecipeResponsiveOverride<TProps, TBreakpoint>[] => {
   return toStateArray(states).flatMap(entry => {
-    const { state: stateName, has, within, ...rest } = entry;
+    const { state: stateName, has, within, mode, ...rest } = entry;
     const label = formatContextLabel(path);
     const checkState = (name: unknown, key: string) => {
       if (typeof name !== "string" || (context.allowedStates && !isAllowedValue(name, context.allowedStates))) {
@@ -489,11 +500,12 @@ const normalizeRecipeStates = <
       }
     };
     // A `within` entry may carry no condition of its own: the part then follows its root's variant
-    // (`{ within: "root.sm" }` → `.root-sm .part`).
-    if (stateName === undefined && has === undefined && within === undefined) {
+    // (`{ within: "root.sm" }` → `.root-sm .part`). A `mode` entry is a condition on its own
+    // (`{ mode: "size.sm" }` → `.x[data-size="sm"]`); the mode check runs post-build, collect-all.
+    if (stateName === undefined && has === undefined && within === undefined && mode === undefined) {
       throw new RefractError(
         "REFRACT_E_STATE",
-        `Recipe state entry${label} needs a \`state\`, a \`has\` or a \`within\`.`,
+        `Recipe state entry${label} needs a \`state\`, a \`has\`, a \`within\` or a \`mode\`.`,
       );
     }
     if (stateName !== undefined) checkState(stateName, "state");
@@ -525,6 +537,7 @@ const normalizeRecipeStates = <
       ...(rest as Partial<TProps>),
       ...(stateName !== undefined ? { state: stateName } : {}),
       ...(hasState !== undefined ? { has: hasState } : {}),
+      ...(mode !== undefined ? { mode: canonicalModeCondition(mode) } : {}),
     } as RecipeResponsiveOverride<TProps, TBreakpoint>;
     if (within === undefined) return [out];
 
@@ -561,6 +574,7 @@ const normalizeRecipeResponsive = <
   return overrides.map(authored => {
     // `variant` / `target` name a sibling recipe of the group; `primary.sm` reaches its variant.
     const entry = { ...authored };
+    if (entry.mode !== undefined) entry.mode = canonicalModeCondition(entry.mode) as typeof entry.mode;
     if (entry.variant) entry.variant = recipeSiblingName(entry.variant);
     if (entry.target) entry.target = recipeSiblingName(entry.target);
     // `variant` (adopt a sibling's base) and `target` (scope this override onto a variant's token) are

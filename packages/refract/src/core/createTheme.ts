@@ -23,6 +23,7 @@
  * re-derives its steps for free; the merge code itself carries no subsystem-specific logic.
  */
 
+import { collectModeIssues, normalizeModeRegistry, type ModeRegistry, type RefractWarning } from "./modes";
 import type { ThemeAdapter, RenderContext } from "./ThemeAdapter";
 import { RefractError } from "./errors";
 import type { Subsystem, RecipeInterpretContext, NormalizedProperties } from "./subsystem";
@@ -422,6 +423,8 @@ interface ThemeEngine {
   readonly mediaConfig?: MediaConfig;
   /** Length-unit resolution config (§21) — `units` role map + `baseFontSize`. Stable across children. */
   readonly unitConfig?: UnitResolutionConfig;
+  /** The root theme's mode registry; child themes are checked against it too. */
+  readonly modeRegistry: ModeRegistry;
 }
 
 export interface CreateThemeOptions<TAdapter extends ThemeAdapter = ThemeAdapter> {
@@ -490,6 +493,11 @@ export interface Theme {
    * subsystem slice is a valid `RawTheme`.
    */
   readonly override: (partial: RawTheme) => Theme;
+  /**
+   * What built but probably isn't what was meant: near-duplicate mode names, a mode named like an ARIA
+   * state, two recipe modes setting one property without a combination entry. Empty when there's none.
+   */
+  readonly warnings: readonly RefractWarning[];
 }
 
 export function createTheme(
@@ -509,9 +517,9 @@ export function createTheme(
   const allowedStates = adapter.allowedStates;
   // Pseudo-element names (`placeholder`, `before`, …) — the adapter owns them too; absent ⇒ any name.
   const allowedPseudos = adapter.allowedPseudos;
-  // dec.1 — the appearance-mode registry. Property `modes` keys are validated against it (typo-detection).
-  // Default `["dark", "light"]`; declaring `modes` is how a custom mode (e.g. `hc`) becomes valid.
-  const allowedModes = new Set((raw.modes as string[] | undefined) ?? ["dark", "light"]);
+  // The optional mode registry (typo checking only): a list = theme values (default `["dark", "light"]`),
+  // a map = every mode it lists. Checked post-build by `collectModeIssues`; a malformed registry fails here.
+  const modeRegistry = normalizeModeRegistry(raw.modes);
   const mediaConfig = options.media;
   const media = buildMedia(breakpoints, mediaConfig);
 
@@ -572,13 +580,14 @@ export function createTheme(
   // token path. Every marked `{ ref }` must resolve to a real token BEFORE any adapter runs, so a
   // mistyped path fails loud here instead of lowering to a dangling `var(--…)`. Both passes ACCUMULATE
   // their failures so an invalid theme reports every bad ref at once, as one `REFRACT_E_VALIDATION`.
+  const modeIssues = collectModeIssues(model, modeRegistry);
   const validationErrors = [
     ...collectComponentReferenceErrors(model),
     ...collectComponentCssRefErrors(model),
     ...collectGlobalsRefErrors(model),
     ...collectLayoutRefErrors(model),
     ...collectGradientColorErrors(model),
-    ...collectModeErrors(model, allowedModes),
+    ...modeIssues.errors,
     ...aliasErrors,
   ];
   if (validationErrors.length > 0) {
@@ -590,38 +599,11 @@ export function createTheme(
     );
   }
 
-  return assembleTheme(model, { adapter, derivationRegistry, allowedStates, allowedPseudos, mediaConfig, unitConfig });
-}
-
-/**
- * dec.1 — validate every property `modes` key against the declared `modes` registry (default
- * `["dark", "light"]`). A mode name not in the registry is a typo or an undeclared custom mode; throw
- * so it fails loud (like an unknown breakpoint) instead of silently emitting a dead `[data-theme]` block.
- * Walks the built Model's per-subsystem property `modes` — the same post-build shape the other
- * collectors use. Initial-build only (mirrors the existing collect-* passes).
- */
-function collectModeErrors(model: ThemeModel, allowedModes: ReadonlySet<string>): string[] {
-  const errors: string[] = [];
-  const report = (subKey: string, propName: string, mode: string, where: string): void => {
-    if (!allowedModes.has(mode)) {
-      errors.push(
-        `${subKey}.${propName}${where}: unknown appearance mode '${mode}' — declare it in the top-level ` +
-          `'modes' registry (known: ${[...allowedModes].join(", ")})`,
-      );
-    }
-  };
-  for (const [subKey, sub] of Object.entries(model.subsystems)) {
-    for (const [propName, pm] of Object.entries(sub.properties ?? {})) {
-      for (const entry of pm.modes ?? []) {
-        if (entry.mode) report(subKey, propName, entry.mode, "");
-      }
-      // dec.9 — a responsive entry's `mode` condition is validated against the same registry.
-      for (const entry of pm.responsive ?? []) {
-        if (entry.mode) report(subKey, propName, entry.mode, " (responsive)");
-      }
-    }
-  }
-  return errors;
+  return assembleTheme(
+    model,
+    { adapter, derivationRegistry, allowedStates, allowedPseudos, mediaConfig, unitConfig, modeRegistry },
+    modeIssues.warnings,
+  );
 }
 
 /**
@@ -838,7 +820,7 @@ function collectLayoutRefErrors(model: ThemeModel): string[] {
  * over the merged Model), so parent and child never share mutable derived state — only the
  * immutable Model branches the merge left untouched.
  */
-function assembleTheme(model: ThemeModel, engine: ThemeEngine): Theme {
+function assembleTheme(model: ThemeModel, engine: ThemeEngine, warnings: readonly RefractWarning[]): Theme {
   const media = buildMedia(model.breakpoints, engine.mediaConfig);
   // Per-named-container `@container` descriptors (§10.5), sharing the media unit config.
   const containers = buildContainerDescriptors(model.containers, engine.mediaConfig);
@@ -872,6 +854,7 @@ function assembleTheme(model: ThemeModel, engine: ThemeEngine): Theme {
     },
     resolveToken: resolve,
     override: partial => overrideTheme(model, partial as Record<string, unknown>, engine),
+    warnings,
   };
 
   const extensions = bound.extend?.(theme as unknown as Record<string, unknown>);
@@ -945,7 +928,9 @@ function overrideTheme(
   // pass is immutable, so the parent's shared Refs are never mutated.
   const baked = bakeCrossPropertyDerivations(resolved, engine.derivationRegistry);
   // Re-fill aliases against the merged map, so an alias follows a target the child overrode.
-  const { model: aliased, errors } = resolveAliases(baked, engine.derivationRegistry);
+  const { model: aliased, errors: aliasErrors } = resolveAliases(baked, engine.derivationRegistry);
+  const modeIssues = collectModeIssues(aliased, engine.modeRegistry);
+  const errors = [...modeIssues.errors, ...aliasErrors];
   if (errors.length) {
     throw new RefractError(
       "REFRACT_E_VALIDATION",
@@ -953,5 +938,5 @@ function overrideTheme(
       errors,
     );
   }
-  return assembleTheme(aliased, engine);
+  return assembleTheme(aliased, engine, modeIssues.warnings);
 }

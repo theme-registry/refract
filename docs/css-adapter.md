@@ -25,7 +25,7 @@ one for classes — plus value/delivery knobs.
 | `layer` | `string \| boolean` | `—` | Wrap all output in a cascade `@layer` (`true` → `refract`, or a name) for deterministic precedence below unlayered app CSS. Single-file emit only; off = byte-identical. |
 | `reducedMotion` | `boolean` | `false` | Append a `@media (prefers-reduced-motion: reduce)` block that neutralizes animation/transitions. Single-file emit only. |
 | `naming` | `NamingOverrides` | `—` | Swap how variable/class names are generated (`{ variableName?, className? }`). Collision-checked — two addresses mapping to one name throw. |
-| `naming` | `NamingOverrides` | — | Swap how class/variable names are generated (see [docs/extending.md](extending.md)). |
+| `modePrefix` | `string` | — | A prefix for every mode attribute: `"df"` → `[data-df-tone="danger"]`, `[data-df-theme="dark"]`. Give every adapter of a theme the same one. See [Modes](authoring.md#modes). |
 
 Subsystems (colors/typography/layout/…) are **not** configured with separate options —
 they are namespaced by the token path, so a variable name is always

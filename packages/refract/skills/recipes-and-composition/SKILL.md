@@ -49,7 +49,10 @@ State names: a CSS state (`hover`, `focus-visible`, `checked`, `read-only`, `dis
 (`aria-current=page` → `[aria-current="page"]`, `aria-sort=ascending`, `aria-checked=mixed`,
 `aria-expanded=false`). Component recipes also take:
 - `has: "<state>"` — what the element **contains**: `{ has: "checked" }` → `.x:has(:checked)`. Refract
-  state names only, never CSS selectors. An entry needs a `state`, a `has` or a `within`.
+  state names only, never CSS selectors. An entry needs a `state`, a `has`, a `within` or a `mode`.
+- `mode: "size.sm"` (or a list, all applying) — a mode attribute on the element itself:
+  `.x[data-size="sm"]`; combine with `state` for `.x[data-size="sm"]:hover`. Not the theme mode (dark
+  lives in tokens). See **theme-foundations** → Other modes.
 - `within: "<recipe>"` — the condition belongs to a sibling recipe of the same component (usually
   `root`, and each of its variants): `{ has: "checked", within: "root" }` on `tick` →
   `.root:has(:checked) .tick`. `within: "root.sm"` names one variant; with no `state` / `has`, the

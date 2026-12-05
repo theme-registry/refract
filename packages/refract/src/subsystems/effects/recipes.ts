@@ -24,6 +24,7 @@ const RESERVED_KEYS: ReadonlySet<string> = new Set([
   "variant",
   "target",
   "orientation",
+  "mode",
 ]);
 
 /** Recipe prop key â CSS declaration property name. `blur` â `filter` (rendered via a wrap). */
@@ -59,7 +60,7 @@ export const interpretEffectsRecipeVariant = (
   const base = interpretProps(variant.base);
 
   const responsive: InterpretedRecipeOverride<string>[] = variant.responsive.map(entry => {
-    const { breakpoint, query, state, variant: swap, target, orientation, container, size, ...rawDecls } =
+    const { breakpoint, query, state, variant: swap, target, orientation, container, size, mode, ...rawDecls } =
       entry as EffectsRecipeProps & {
         breakpoint?: string;
         query?: "min" | "max" | "exact";
@@ -69,6 +70,7 @@ export const interpretEffectsRecipeVariant = (
         orientation?: "landscape" | "portrait";
         container?: string;
         size?: string;
+        mode?: string | readonly string[];
       };
 
     const inherited = swap ? { ...ctx.resolveRecipeVariant(swap).base } : {};
@@ -87,6 +89,7 @@ export const interpretEffectsRecipeVariant = (
       override.query = query ?? "min";
     }
     if (state) override.state = state;
+    if (mode !== undefined) override.mode = mode; // a mode condition on the element (`[data-size="sm"]`)
     if (target) override.target = target; // dec.8 — scope onto the `<item>-<target>` sibling
     if (orientation) override.orientation = orientation;
     return override;

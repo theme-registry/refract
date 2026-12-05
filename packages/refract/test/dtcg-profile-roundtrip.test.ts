@@ -137,3 +137,24 @@ describe("profile round trip: raw → DTCG → raw", () => {
     expect((files["dark.tokens.json"] as any).colors.link.$root.$value).toBe("{colors.accent.light}");
   });
 });
+
+describe("profile round trip — named modes", () => {
+  const raw = {
+    colors: {
+      danger: { base: "#e03131", modes: [{ mode: "dark", base: "#ff6b6b" }] },
+      fill: { base: "#4c6ef5", modes: [{ mode: "tone.danger", ref: "colors.danger" }, { mode: "tone.success", base: "#2f9e44" }] },
+      size: { base: "#000000", modes: [{ mode: "density.compact", base: "#111111" }] },
+    },
+  };
+
+  it("writes one modifier and one file per mode value, then reads the same theme", () => {
+    const { resolver, files } = writeDTCGProfile(raw as never);
+    expect(Object.keys(resolver.modifiers ?? {})).toEqual(["mode", "tone", "density"]);
+    expect((resolver.modifiers as any).tone).toMatchObject({ default: "default", $extensions: { "com.theme-registry.refract.profile": { as: "modes", mode: "tone" } } });
+    expect(Object.keys(files).sort()).toEqual(["base.tokens.json", "dark.tokens.json", "density.compact.tokens.json", "tone.danger.tokens.json", "tone.success.tokens.json"]);
+    const back = roundTrip(raw) as any;
+    expect(back.colors.fill.modes).toEqual([{ mode: "tone.danger", ref: "colors.danger" }, { mode: "tone.success", base: expect.anything() }]);
+    expect(back.modes).toEqual({ theme: ["dark", "light"], tone: ["danger", "success"], density: ["compact"] });
+    expect(() => createTheme(back, { adapter: createNoopAdapter() })).not.toThrow();
+  });
+});

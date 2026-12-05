@@ -15,6 +15,7 @@
  *  - `helpers` opt-in — *shared static* helpers (color-math) materialized here from their single
  *    source via `VENDOR_HELPERS`. Explicit opt-in — a target names which it wants; never auto-emitted.
  */
+import type { RefractWarning } from "../core/modes";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { ThemeAdapter, Emit } from "../core/ThemeAdapter";
@@ -26,6 +27,7 @@ import { buildMediaDescriptor, buildContainerDescriptors, mediaQueryString, reso
 import { VENDOR_HELPERS, findVendorHelper } from "./vendor";
 import { readVendorSource, transpileToEsm } from "./paths";
 import { resolveEmitPlan } from "./emit";
+import { collectModeUsage } from "./modeUsage";
 import { buildGuide } from "./guide";
 import { buildPreview, type PreviewConfig } from "./preview";
 import { toDTCG } from "../dtcg";
@@ -67,6 +69,8 @@ export interface EmitThemeResult {
   readonly outDir: string;
   /** Absolute paths of every file written, in write order. */
   readonly files: string[];
+  /** The built theme's {@link Theme.warnings} (what built but probably isn't what was meant). */
+  readonly warnings: readonly RefractWarning[];
 }
 
 export async function emitTheme(options: EmitThemeOptions): Promise<EmitThemeResult> {
@@ -126,6 +130,7 @@ export async function emitTheme(options: EmitThemeOptions): Promise<EmitThemeRes
       packageName: cfg.packageName,
       llmsFile: cfg.llmsFile,
       manifestFile: cfg.manifestFile,
+      modes: collectModeUsage(theme.model),
     });
     for (const [name, contents] of Object.entries(built.files)) write(name, contents);
   }
@@ -149,5 +154,5 @@ export async function emitTheme(options: EmitThemeOptions): Promise<EmitThemeRes
     for (const [name, contents] of Object.entries(built.files)) write(name, contents);
   }
 
-  return { outDir, files: written };
+  return { outDir, files: written, warnings: theme.warnings };
 }

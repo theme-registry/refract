@@ -81,7 +81,8 @@ normalization base (`"preflight" | "normalize" | "reset" | false`) plus a defaul
 scale map; `elements` are themed rules — each selector is a recipe-item (flat literal-first leaves,
 `ref()` for tokens, plus `states` / `responsive` / `variants`), no cross-subsystem composition refs. A variant
 is a delta-only modifier the adapters scope higher (CSS `a.subtle`, SC/SCSS nested `&.subtle`).
-There is no `modes` axis — light/dark rides the referenced token's own modes. Unknown refs fail
+There is no `modes` axis — light/dark rides the referenced token's own modes (a `states` entry may
+carry a non-theme `mode`, see **theme-foundations** → Other modes). Unknown refs fail
 loud; preset default headings drop opportunistically.
 
 ```ts

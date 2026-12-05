@@ -13,6 +13,7 @@ import { mergeComponentRuleSet } from "@theme-registry/refract";
 import { toHexColor, toOklchColor } from "@theme-registry/refract/color-math";
 import type { AdapterSpec, PreviewDescriptor, RenderContext, ThemeAdapter, UsageRecipe } from "@theme-registry/refract";
 import { defineAdapter } from "@theme-registry/refract";
+import { modeAttribute, THEME_MODE } from "@theme-registry/refract/adapter-kit";
 import type { CssDeclaration, CssNode, CssRuleNode, CssVariablesNode } from "./nodes";
 import {
   deriveColorsVariableNodes,
@@ -104,6 +105,13 @@ export type CssAdapterOptions = {
    * `!important` behaves predictably. Applies to single-file emit and the runtime `theme.css` surface.
    */
   reducedMotion?: boolean;
+  /**
+   * General modes — an optional prefix for the mode attributes, against clashes with other `data-`
+   * attributes: `"df"` → `[data-df-size="sm"]`, and `[data-df-theme="dark"]` for the theme mode. Off by
+   * default (`data-theme`, `data-size`). Give every adapter of a theme the same prefix; the guide prints
+   * the attribute names.
+   */
+  modePrefix?: string;
 };
 
 /**
@@ -147,6 +155,9 @@ const parseComponentReference = (
 };
 
 export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<string> => {
+  if (options.modePrefix !== undefined && !/^[a-z][a-z0-9-]*$/.test(options.modePrefix)) {
+    throw new Error(`css adapter: modePrefix "${options.modePrefix}" must be lowercase letters, digits and hyphens (it becomes data-${options.modePrefix}-<mode>).`);
+  }
   const spec: AdapterSpec<string> = {
     name: "css",
     version: 1,
@@ -156,6 +167,8 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
     bind(model: ThemeModel, ctx: RenderContext) {
       const media = ctx.media;
       const inline = options.inline ?? false;
+      // General modes: the attribute prefix every mode selector (tokens, recipes, globals) is built with.
+      const modes = options.modePrefix ? { modePrefix: options.modePrefix } : undefined;
       // §21: length units are resolved format-neutrally in core (`createTheme({ units })`) and baked
       // onto the Model's length leaves — the adapter only stringifies `value + unit`. No `length` here.
       // §17: the single adapter-wide naming pair. `varToken` leads every variable, `naming` drives
@@ -202,6 +215,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
             selectorBuilder: variant => `.${namer.className("recipe", subsystem, group, variant)}`,
             pathToVar,
             containers: ctx.containers,
+            modes,
           });
           recipeNodes.push(...nodes);
           selectors[group] = variants;
@@ -214,7 +228,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
         const props = propsOf(colors);
         const pathToVar = buildColorsPathToVar(props, varName);
         Object.assign(globalPathToVar, pathToVar);
-        const variableNodes = deriveColorsVariableNodes(props, { varName, media, formatColor });
+        const variableNodes = deriveColorsVariableNodes(props, { varName, media, formatColor, modes });
         const { recipeNodes, selectors } = lowerRecipes("colors", colors.ruleSets ?? {}, pathToVar);
         lowered.colors = { variableNodes, recipeNodes, selectors };
       }
@@ -224,7 +238,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
         const props = propsOf(typography);
         const pathToVar = buildTypographyPathToVar(props, varName);
         Object.assign(globalPathToVar, pathToVar);
-        const variableNodes = deriveTypographyVariableNodes(props, { varName, media });
+        const variableNodes = deriveTypographyVariableNodes(props, { varName, media, modes });
         const { recipeNodes, selectors } = lowerRecipes("typography", typography.ruleSets ?? {}, pathToVar);
         lowered.typography = { variableNodes, recipeNodes, selectors };
       }
@@ -236,7 +250,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
         Object.assign(globalPathToVar, pathToVar);
         // §15: shadow/transition tokens compose from structure; a layer's `colors.*` color ref
         // resolves via the global map (colors processed first — the §14.4 cross-subsystem rule).
-        const variableNodes = deriveEffectsVariableNodes(props, { varName, media, pathToVar: globalPathToVar });
+        const variableNodes = deriveEffectsVariableNodes(props, { varName, media, pathToVar: globalPathToVar, modes });
         const { recipeNodes, selectors } = lowerRecipes("effects", effects.ruleSets ?? {}, pathToVar);
         lowered.effects = { variableNodes, recipeNodes, selectors };
       }
@@ -251,7 +265,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
         const props = propsOf(borders);
         const pathToVar = buildBordersPathToVar(props, varName);
         Object.assign(globalPathToVar, pathToVar);
-        const variableNodes = deriveBordersVariableNodes(props, { varName, media });
+        const variableNodes = deriveBordersVariableNodes(props, { varName, media, modes });
         const { recipeNodes, selectors } = lowerRecipes("borders", borders.ruleSets ?? {}, globalPathToVar);
         lowered.borders = { variableNodes, recipeNodes, selectors };
       }
@@ -266,7 +280,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
         const { regular, config } = splitLayoutProperties(props);
 
         const variableNodes = [
-          ...deriveLayoutVariableNodes(regular, { varName, media }),
+          ...deriveLayoutVariableNodes(regular, { varName, media, modes }),
           ...deriveLayoutConfigVariableNodes(config, { varName, pathToVar }),
         ];
 
@@ -278,7 +292,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
           const selectorBuilder = (variant: string) =>
             `.${namer.className("recipe", "layout", group, variant)}`;
           const lower = group === "container" ? lowerContainerGroup : lowerRecipeGroup;
-          const { nodes, variants } = lower(ruleSetGroup, { media, selectorBuilder, pathToVar, containers: ctx.containers });
+          const { nodes, variants } = lower(ruleSetGroup, { media, selectorBuilder, pathToVar, containers: ctx.containers, modes });
           recipeNodes.push(...nodes);
           selectors[group] = variants;
         }
@@ -295,7 +309,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
         const props = propsOf(animation);
         const pathToVar = buildAnimationPathToVar(props, varName);
         Object.assign(globalPathToVar, pathToVar);
-        const variableNodes = deriveAnimationVariableNodes(props, { varName, media });
+        const variableNodes = deriveAnimationVariableNodes(props, { varName, media, modes });
 
         const keyframes = animation.keyframes ?? {};
         // Theme-prefixed (`dt-spin`) so two themes' keyframes on one page don't collide.
@@ -313,6 +327,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
             pathToVar: globalPathToVar,
             keyframeNames,
             containers: ctx.containers,
+            modes,
           });
           recipeNodes.push(...nodes);
           selectors[group] = variants;
@@ -343,6 +358,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
             selectorBuilder: variant => `.${namer.className("recipe", "components", group, variant)}`,
             pathToVar: globalPathToVar,
             containers: ctx.containers,
+            modes,
           });
           recipeNodes.push(...nodes);
           selectors[group] = variants;
@@ -370,7 +386,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
         const globalsGroups = Object.fromEntries(
           Object.entries(globals.ruleSets ?? {}).map(([key, group]) => [key, inlineKeyframeRefs(group, keyframeNames)]),
         );
-        const recipeNodes = lowerGlobalsGroups(globalsGroups, globalPathToVar, media, ctx.containers);
+        const recipeNodes = lowerGlobalsGroups(globalsGroups, globalPathToVar, media, ctx.containers, modes);
         lowered.globals = { variableNodes: [], recipeNodes, selectors: {} };
       }
 
@@ -537,6 +553,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
               "Values are CSS custom properties (`var(--…)`), so runtime theming = override the variables under a selector or `[data-theme]`.",
             ],
             recipes,
+            modeAttributeOf: mode => modeAttribute(mode, modes),
           };
         },
 
@@ -639,7 +656,8 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
 
           const base = {
             markup,
-            modeAttribute: "data-theme",
+            modeAttribute: modeAttribute(THEME_MODE, modes),
+            modeAttributeOf: (mode: string) => modeAttribute(mode, modes),
             // The emitted custom-property name for a token path — the thing a reader actually types.
             tokenName: (path: string): string | undefined => globalPathToVar[path],
             states,
@@ -826,7 +844,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
                   const selector = lowered.components?.selectors[group]?.[variant];
                   if (!selector) continue;
 
-                  const ruleNodes = lowerMergedRuleSet(merged, { selector, media, pathToVar: globalPathToVar, containers: ctx.containers });
+                  const ruleNodes = lowerMergedRuleSet(merged, { selector, media, pathToVar: globalPathToVar, containers: ctx.containers, modes });
                   const filename = plan.filename({ group, variant });
                   (filesByName[filename] ??= []).push(renderToCssString(ruleNodes));
 
@@ -886,7 +904,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
                 const selector = lowered.components?.selectors[group]?.[variant];
                 if (!selector) continue;
 
-                const ruleNodes = lowerMergedRuleSet(merged, { selector, media, pathToVar: globalPathToVar, containers: ctx.containers });
+                const ruleNodes = lowerMergedRuleSet(merged, { selector, media, pathToVar: globalPathToVar, containers: ctx.containers, modes });
                 // Populate `resolved` on each declaration from the variable map, then bake it.
                 enrichDeclarationsWithRefs([...variableNodes, ...ruleNodes]);
                 const inlined: CssNode[] = ruleNodes.map(rule => ({
