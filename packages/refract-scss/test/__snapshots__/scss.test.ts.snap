@@ -61,7 +61,7 @@ $dt-borders-radius-lg: 12px;
   &:hover {
     background: $dt-colors-primary-dark;
   }
-  &[disabled] {
+  &:is(:disabled, [disabled]) {
     background: $dt-colors-primary-light;
     color: $dt-colors-primary;
   }

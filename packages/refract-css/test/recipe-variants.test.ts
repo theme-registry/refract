@@ -71,6 +71,29 @@ describe("recipe variants — mergeRecipe field rules", () => {
     ]);
   });
 
+  it("`states` → a shared state's `css` merges per property, like the root `css`", () => {
+    const css = String(
+      createTheme(
+        {
+          components: {
+            recipes: {
+              swatch: {
+                root: {
+                  css: { padding: "8px" },
+                  states: [{ state: "hover", css: { boxShadow: "0 0 0 2px black", outline: "none" } }],
+                  variants: { sm: { css: { padding: "4px" }, states: [{ state: "hover", css: { outline: "1px solid" } }] } },
+                },
+              },
+            },
+          },
+        } as never,
+        { adapter: createCssAdapter({ prefix: "t" }) },
+      ).css,
+    );
+    // The variant changes one declaration of its hover; the base ring stays.
+    expect(css).toContain(".t-components-swatch-root-sm:hover {\n  box-shadow: 0 0 0 2px black;\n  outline: 1px solid;\n}");
+  });
+
   it("`responsive[]` → concatenate (base first, delta last = higher source order)", () => {
     const group = normalizeRecipeGroup(
       {

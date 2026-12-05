@@ -408,7 +408,7 @@ describe("emitTheme — CSS adapter `components` mode, inline (9d)", () => {
     // Base + :hover (referenced colors hover baked + own box-shadow delta) + [disabled] + @media:hover.
     expect(css).toContain(".dt-components-buttons-primary {");
     expect(css).toContain(".dt-components-buttons-primary:hover {");
-    expect(css).toContain(".dt-components-buttons-primary[disabled] {");
+    expect(css).toContain(".dt-components-buttons-primary:is(:disabled, [disabled]) {");
     expect(css).toMatch(/@media[^{]+\{\s*\n\s*\.dt-components-buttons-primary:hover \{/);
     // Referenced hover background baked (colors.primary.dark = #1c7ed6), no var(.
     expect(css).toContain("background: rgb(28, 126, 214);");

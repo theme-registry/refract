@@ -104,18 +104,29 @@ const hasName = (has: unknown): string | undefined =>
       : undefined;
 
 /**
- * Merge one variant's `states` list onto the recipe's (§7A). Entries with the same `(state, target)`
- * shallow-merge (delta wins per property, preserving the base entry's position); a new `(state,
- * target)` appends. Reproduces the old map-merge for the common (un-targeted) case while supporting
- * multiple same-state entries scoped to different targets.
+ * Merge one variant's `states` list onto the recipe's (§7A). Entries with the same `(state, target,
+ * has, within)` merge, keeping the base entry's position: their `css` merges per property like the
+ * root `css` (so a variant changing one declaration of a state keeps the rest), any other field is
+ * replaced by the delta's. A new identity appends.
  */
+const mergeStateEntry = (base: StateEntry, delta: StateEntry): StateEntry => {
+  const merged: StateEntry = { ...base, ...delta };
+  const baseCss = base[CSS_KEY];
+  const deltaCss = delta[CSS_KEY];
+  if (isPlainObject(baseCss) && isPlainObject(deltaCss)) merged[CSS_KEY] = { ...baseCss, ...deltaCss };
+  return merged;
+};
+
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+
 const mergeRecipeStates = (base: unknown, delta: unknown): StateEntry[] => {
   const out = toStateArray(base).map(e => ({ ...e }));
   const index = new Map(out.map((e, i) => [stateEntryKey(e), i]));
   for (const d of toStateArray(delta)) {
     const key = stateEntryKey(d);
     const at = index.get(key);
-    if (at !== undefined) out[at] = { ...out[at], ...d };
+    if (at !== undefined) out[at] = mergeStateEntry(out[at]!, d);
     else {
       index.set(key, out.length);
       out.push({ ...d });
@@ -128,7 +139,7 @@ const mergeRecipeStates = (base: unknown, delta: unknown): StateEntry[] => {
  * §7A `mergeRecipe(base, delta)` — layer a variant delta onto the recipe's own props:
  * - a ref / scalar prop → **delta replaces** (a ref is one atomic pointer);
  * - `css` → **shallow merge by property** (`{ ...base.css, ...delta.css }`);
- * - `states` → **merge by state name** (union; shared state shallow-merges, delta wins);
+ * - `states` → **merge by state name** (union; a shared state's `css` merges per property, delta wins);
  * - `responsive[]` → **concatenate** (`base ++ delta`, delta last = higher source order);
  * - a prop set to `null` → **removal sentinel**, drops the inherited key (`"none"` stays a value).
  */
@@ -382,7 +393,7 @@ const PSEUDO_BLOCK_INVALID_KEYS = [VARIANTS_KEY, PSEUDO_KEY] as const;
  * Flatten a recipe item's `pseudo` blocks (`{ placeholder: { css, states?, responsive? } }`) into
  * overrides carrying `pseudo`: the block's own style (no condition), then its states and responsive
  * entries, validated exactly like the item's. The conditions keep describing the element; the
- * adapter writes the pseudo-element last (`.x[disabled]::placeholder`).
+ * adapter writes the pseudo-element last (`.x:is(:disabled, [disabled])::placeholder`).
  */
 const normalizePseudoBlocks = <
   TProps extends Record<string, unknown>,

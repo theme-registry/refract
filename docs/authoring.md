@@ -263,7 +263,7 @@ colors: {
 ```
 
 States and responsive entries flatten into one ordered `overrides` list internally; the
-adapter renders each as the right selector (`:hover`, `[disabled]`, …) optionally wrapped
+adapter renders each as the right selector (`:hover`, `:disabled`, …) optionally wrapped
 in `@media`. Unknown state names throw at build time.
 
 A state entry in the list form can carry four keys, each answering one question:
@@ -283,7 +283,8 @@ accept three forms, and an unknown name fails the build (so a typo never becomes
 
 - a CSS state from this list, emitted in this order (later wins at equal specificity):
   `link`, `visited`, `hover`, `focus`, `focus-visible`, `focus-within`, `active`, `checked`,
-  `indeterminate`, `placeholder-shown`, `read-only`, `disabled` (→ `[disabled]`); each renders as its
+  `indeterminate`, `placeholder-shown`, `read-only`, `disabled` (→ `:is(:disabled, [disabled])`, so a control inside a
+  `<fieldset disabled>` matches too); each renders as its
   pseudo-class;
 - `aria-<name>` for a WAI-ARIA state: `aria-selected`, `aria-expanded`, `aria-invalid`,
   `aria-checked`, `aria-current`, `aria-busy`, `aria-hidden`, `aria-readonly`, `aria-required`,
@@ -386,7 +387,7 @@ globals: { elements: {
   input: { pseudo: { placeholder: { color: ref("colors.text.placeholder") } } }, // flat, like the element
 } },
 // .t-components-field-input::placeholder { color: var(--t-colors-text-placeholder); }
-// .t-components-field-input[disabled]::placeholder { opacity: 0.5; }
+// .t-components-field-input:is(:disabled, [disabled])::placeholder { opacity: 0.5; }
 // .t-components-checkbox-box::before { content: ""; position: absolute; inset: 3px; opacity: 0; }
 // .t-components-checkbox-root:has(:checked) .t-components-checkbox-box::before { opacity: 1; }
 // input::placeholder { color: var(--t-colors-text-placeholder); }
@@ -457,7 +458,7 @@ buttons: {
 
 A variant delta merges onto the recipe's base field-by-field: a **ref/scalar** prop replaces
 (delta wins); **`css`** shallow-merges by property; **`states`** merge by state name (a shared
-state's declarations shallow-merge); **`responsive[]`** concatenates (delta appended). A prop
+state's `css` merges per property too, so a variant can change one declaration of `hover` and keep the rest); **`responsive[]`** concatenates (delta appended). A prop
 set to **`null`** is the removal sentinel — it drops an inherited ref (`borders: null`).
 `null`, *not* `"none"`: `"none"` stays a real value (`border: none`, effects `"none"`, the
 `radius.none` variant). A desugared `<recipe>-<variant>` that collides with an existing

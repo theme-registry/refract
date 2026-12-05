@@ -8,7 +8,7 @@
  * the clean-room surface (`theme.classes.components.…` / `theme.renderRecipe(subsystem, …)`).
  *
  * Verifies end-to-end:
- *   1. a grouped `states: { hover, disabled }` map → `:hover` / `[disabled]` rules on the class;
+ *   1. a grouped `states: { hover, disabled }` map → `:hover` / `:is(:disabled, [disabled])` rules on the class;
  *   2. a state × breakpoint cross-product (`responsive: [{ breakpoint, state }]`) → `@media { :hover }`;
  *   3. composition — a component reuses the referenced recipe's class (its `:hover` rides along)
  *      and emits its OWN `:hover` delta on its own class;
@@ -56,9 +56,9 @@ describe("states — CSS output", () => {
     );
   });
 
-  it("maps `disabled` to an attribute selector `[disabled]`", () => {
+  it("maps `disabled` to `:is(:disabled, [disabled])`, so a control in a disabled fieldset matches too", () => {
     expect(theme().recipesCss).toContain(
-      ".dt-colors-solid-primary[disabled] {\n  background: var(--dt-colors-primary-light);\n  color: var(--dt-colors-primary);\n}",
+      ".dt-colors-solid-primary:is(:disabled, [disabled]) {\n  background: var(--dt-colors-primary-light);\n  color: var(--dt-colors-primary);\n}",
     );
   });
 
@@ -120,10 +120,10 @@ describe("states — composition", () => {
 describe("states — renderRecipe (per-recipe delivery)", () => {
   // Guards that per-recipe delivery (lazy / per-component mount) includes the recipe's state
   // rules, not just its base declarations.
-  it("colors renderRecipe includes the recipe's :hover and [disabled] rules", () => {
+  it("colors renderRecipe includes the recipe's :hover and :disabled rules", () => {
     const css = theme().renderRecipe("colors", "solid", "primary") as string;
     expect(css).toContain(".dt-colors-solid-primary:hover");
-    expect(css).toContain(".dt-colors-solid-primary[disabled]");
+    expect(css).toContain(".dt-colors-solid-primary:is(:disabled, [disabled])");
   });
 
   it("colors renderRecipe includes the state × breakpoint @media rule", () => {

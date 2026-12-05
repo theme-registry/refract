@@ -16,6 +16,10 @@ const box = (states: unknown[]) => build({ field: { box: { css: { borderWidth: "
 const BOX = ".t-components-field-box";
 
 describe("state names", () => {
+  it("writes `disabled` as `:is(:disabled, [disabled])`, so controls in a `<fieldset disabled>` match", () => {
+    expect(box([{ state: "disabled", css: { opacity: "0.5" } }])).toContain(`${BOX}:is(:disabled, [disabled]) {\n  opacity: 0.5;`);
+  });
+
   it.each([
     ["focus-visible", ":focus-visible"],
     ["focus-within", ":focus-within"],
@@ -52,7 +56,7 @@ describe("has", () => {
     ]);
     expect(css).toContain(`${BOX}:has(:checked) {\n  border-color: blue;`);
     expect(css).toContain(`${BOX}:has([aria-invalid="true"]) {\n  border-color: red;`);
-    expect(css).toContain(`${BOX}:has([disabled]) {\n  opacity: 0.5;`);
+    expect(css).toContain(`${BOX}:has(:is(:disabled, [disabled])) {\n  opacity: 0.5;`);
   });
 
   it("combines with a state", () => {
@@ -70,7 +74,7 @@ describe("has", () => {
       { state: "hover", css: { borderColor: "gray" } },
     ]);
     const at = (s: string) => css.indexOf(`${BOX}${s} {`);
-    const order = [":hover", ":checked", ":has(:checked)", '[aria-invalid="true"]', ":has([disabled])"].map(at);
+    const order = [":hover", ":checked", ":has(:checked)", '[aria-invalid="true"]', ":has(:is(:disabled, [disabled]))"].map(at);
     expect(order.every(i => i > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
