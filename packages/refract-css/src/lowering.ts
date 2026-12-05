@@ -1202,8 +1202,8 @@ export const lowerRecipeGroup = <TBreakpoint extends string = string>(
           `css adapter: recipe "${name}": a state is within "${override.within}", which is not a recipe of the same group.`,
         );
       // The state / `has` belongs to the sibling; a pseudo-element belongs to the part, written last.
-      const condition = elementConditionSuffix(override);
-      if (!condition) continue;
+      // No state / `has`: the part follows the sibling itself (`.root-sm .part`).
+      const condition = elementConditionSuffix(override) ?? "";
       const declarations = declarationsFromRefs(override.declarations ?? {}, pathToVar);
       if (!declarations.length) continue;
       const part = override.target ? `${name}-${override.target}` : name;

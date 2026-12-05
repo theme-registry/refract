@@ -340,10 +340,28 @@ components: { recipes: { checkbox: {
 // .t-components-checkbox-root-compact:hover .t-components-checkbox-tick { color: var(--t-colors-primary); }
 ```
 
-- `within` must name a recipe of the same component, or the build fails. Another component's part
-  (`within: "button.root"`) is not supported yet.
-- A variant is a full sibling class, so the rule is written for the named recipe and for each of its
-  variants (`root`, `root-compact`). The part's own variants inherit the entry; with `target`, it
+- `within` must name a recipe of the same component, or the build fails. Another component's part is
+  not supported yet; it will take the full form (`within: "components:button.root"`).
+- **Following the root's variant.** `within: "<recipe>.<variant>"` names one variant of the root. An
+  entry with `within` needs no `state` or `has` of its own: the part then follows that variant
+  whenever it's set.
+
+  ```ts
+  badge: {
+    root: { variants: { sm: { css: { padding: "2px" } }, lg: { css: { padding: "8px" } } } },
+    icon: {
+      css: { width: "16px" },
+      states: [
+        { within: "root.sm", css: { width: "12px" } },
+        { within: "root.lg", css: { width: "20px" } },
+      ],
+    },
+  }
+  // .t-components-badge-root-sm .t-components-badge-icon { width: 12px; }
+  // .t-components-badge-root-lg .t-components-badge-icon { width: 20px; }
+  ```
+- A variant is a full sibling class, so `within: "root"` writes the rule for the root and for each of
+  its variants (`root`, `root-compact`); `within: "root.compact"` writes it for that variant only. The part's own variants inherit the entry; with `target`, it
   applies to that one variant only (`.root:hover .tick-big`).
 - The rules come after the parts' own states, in the state order above.
 - The SCSS and styled-components adapters fail on `within` for now (their recipe blocks don't know a
@@ -466,9 +484,21 @@ sibling recipe throws at build time.
 
 The axis is flat (variants don't nest), matching token variants. A responsive `variant:` /
 `target:` on a recipe references a **sibling recipe** in the group — and because variants
-desugar *into* group members, `target: "primary-sm"` resolves against the same pool. This is
+desugar *into* group members, `target: "primary.sm"` resolves against the same pool. This is
 the same pattern properties already use, where a `variants` map and a `responsive.variant` /
 `target` coexist cleanly — one scope up.
+
+**Naming a variant in a reference.** Every reference to a recipe uses a dot between levels, the
+same as a token path (`colors.brand.dark`), and is read relative to where it's written:
+
+| Reference | Recipe | Its variant |
+| --- | --- | --- |
+| A composition field | `colors: "solid.primary"` | `colors: "solid.primary.sm"` |
+| A responsive `variant:` / `target:` | `variant: "primary"` | `variant: "primary.sm"` |
+| A state's `within` | `within: "root"` | `within: "root.sm"` |
+
+The emitted class keeps the dash (`.t-colors-solid-primary-sm`), and the dash form
+(`"solid.primary-sm"`) is still accepted in a reference.
 
 **Layout structural generators.** Beyond `spacing`/`gutters`, layout has four generators
 that also produce rule-sets:

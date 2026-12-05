@@ -78,6 +78,9 @@ suffix per selector** — a vendor family (`range-thumb` → `::-webkit-slider-t
 `::-moz-range-thumb`) must be written as separate rules, since a browser drops a whole rule if any
 selector in its group is unknown to it. For a `within` rule the condition belongs to the sibling and
 the pseudo-element to the part: `elementConditionSuffix(override)` + `pseudoSuffixes(override.pseudo)`.
+A `within` entry may carry no condition of its own (the part follows the sibling, often a root variant
+like `root-sm`): `elementConditionSuffix` then returns `undefined`, so write the sibling's bare class.
+`isStateCondition` is true for any `within` entry, so it never reaches the plain responsive path.
 
 ### The four required primitives
 

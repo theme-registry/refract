@@ -79,11 +79,11 @@ describe("has", () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 
-  it("rejects an unknown state, a recipe, and an entry with neither state nor has", () => {
+  it("rejects an unknown state, a recipe, and an entry with no state, has or within", () => {
     expect(() => box([{ has: "chekced", css: {} }])).toThrow(/unknown has state "chekced"/);
     expect(() => box([{ has: ":checked", css: {} }])).toThrow(/unknown has state/);
     expect(() => box([{ has: { recipe: "button.label" }, css: {} }])).toThrow(/`has` takes a state name/);
-    expect(() => box([{ css: { color: "red" } }])).toThrow(/needs a `state`, a `has` or both/);
+    expect(() => box([{ css: { color: "red" } }])).toThrow(/needs a `state`, a `has` or a `within`/);
   });
 });
 
@@ -152,6 +152,45 @@ describe("within", () => {
       build({ checkbox: { root: { css: {} }, tick: { css: {}, states: [{ state: "hover", within, css: { color: "gold" } }] } } });
     expect(tick("box")).toThrow(/`within: "box"` is not a recipe of the same component/);
     expect(tick("button.root")).toThrow(/`within: "button.root"` is not a recipe of the same component/);
+  });
+
+  it("follows the root's variant with no state of its own, named as `<recipe>.<variant>`", () => {
+    const css = build({
+      badge: {
+        root: { css: { padding: "4px" }, variants: { sm: { css: { padding: "2px" } }, lg: { css: { padding: "8px" } } } },
+        icon: {
+          css: { width: "16px" },
+          states: [
+            { within: "root.sm", css: { width: "12px" } },
+            { within: "root.lg", css: { width: "20px" } },
+            { state: "hover", within: "root.sm", css: { opacity: "0.8" } },
+          ],
+        },
+      },
+    });
+    expect(css).toContain(".t-components-badge-root-sm .t-components-badge-icon {\n  width: 12px;");
+    expect(css).toContain(".t-components-badge-root-lg .t-components-badge-icon {\n  width: 20px;");
+    expect(css).toContain(".t-components-badge-root-sm:hover .t-components-badge-icon {\n  opacity: 0.8;");
+    // A variant is one class: no rule for the bare root.
+    expect(css).not.toContain(".t-components-badge-root .t-components-badge-icon");
+    // The variant's own rule comes before its state rule.
+    expect(css.indexOf("-root-sm .t-components-badge-icon {")).toBeLessThan(css.indexOf("-root-sm:hover .t-components-badge-icon {"));
+  });
+
+  it("still accepts the dash form `<recipe>-<variant>`", () => {
+    const css = build({
+      badge: {
+        root: { variants: { sm: { css: { padding: "2px" } } } },
+        icon: { states: [{ within: "root-sm", css: { width: "12px" } }] },
+      },
+    });
+    expect(css).toContain(".t-components-badge-root-sm .t-components-badge-icon {\n  width: 12px;");
+  });
+
+  it("fails loud on a variant the root doesn't have", () => {
+    expect(() =>
+      build({ badge: { root: { variants: { sm: { css: {} } } }, icon: { states: [{ within: "root.xl", css: { width: "1px" } }] } } }),
+    ).toThrow(/`within: "root.xl"` is not a recipe of the same component/);
   });
 
   it("is only for component recipes", () => {

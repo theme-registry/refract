@@ -387,7 +387,7 @@
           }
         },
         "states": {
-          "description": "States as a list ([{ state: \"hover\", … }]) or by name ({ hover: {…} }), as in a raw theme. A list entry has `state` (a CSS state or aria-<name>), `has` (what the element contains: a state name), or both; components also take `within` (the sibling recipe whose condition it is) and `target`.",
+          "description": "States as a list ([{ state: \"hover\", … }]) or by name ({ hover: {…} }), as in a raw theme. A list entry has `state` (a CSS state or aria-<name>), `has` (what the element contains: a state name), or both; components also take `within` (the sibling recipe or <recipe>.<variant> whose condition it is — enough on its own) and `target`.",
           "oneOf": [
             {
               "type": "object",
@@ -425,7 +425,7 @@
                   },
                   "within": {
                     "type": "string",
-                    "description": "Components: the recipe of the same component whose condition this is (usually root)."
+                    "description": "Components: the recipe of the same component whose condition this is (usually root), or one of its variants as <recipe>.<variant>. With no state / has, the part follows that recipe or variant."
                   },
                   "target": {
                     "type": "string",
@@ -441,6 +441,11 @@
                   {
                     "required": [
                       "has"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "within"
                     ]
                   }
                 ]

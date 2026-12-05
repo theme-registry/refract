@@ -262,7 +262,8 @@ export type RecipeStateOverride<
    * Components only: whose element it is — the override applies to this part while the named sibling
    * recipe of the same component (usually `root`, and each of its variants) meets the condition:
    * `.<group>-<within>:<state> .<group>-<part>`. Lets an inner part (a checkbox tick, a button label)
-   * follow its component's hover / checked state without JavaScript.
+   * follow its component's hover / checked state without JavaScript. `"root.sm"` names one variant;
+   * with no `state` / `has`, the part follows it (`.<group>-root-sm .<group>-<part>`).
    */
   within?: string;
 } & Partial<TProps>;
