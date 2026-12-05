@@ -3,7 +3,7 @@
  *
  * A state name is one of two forms, and nothing else (an unknown name fails the build, so a typo
  * never becomes a silent selector):
- *  - a CSS state from this list → its pseudo-class (`hover` → `:hover`; `disabled` → `[disabled]`);
+ *  - a CSS state from this list → its pseudo-class (`hover` → `:hover`; `disabled` → `:is(:disabled, [disabled])`);
  *  - `aria-<name>` from {@link ARIA_STATES} → `[aria-<name>="true"]`;
  *  - `aria-<name>=<value>` from {@link ARIA_VALUES} → `[aria-<name>="<value>"]` — the ARIA token values
  *    (`aria-current=page`, `aria-sort=ascending`, `aria-checked=mixed`, `aria-expanded=false`).
@@ -91,7 +91,9 @@ export const STATE_SELECTORS: Readonly<Record<string, string>> = {
   ...Object.fromEntries(ariaEntries("aria-readonly")),
   ...Object.fromEntries(ariaEntries("aria-required")),
   ...Object.fromEntries(ariaEntries("aria-disabled")),
-  disabled: "[disabled]",
+  // `:disabled` also matches a control disabled by a `<fieldset disabled>` ancestor; `[disabled]` keeps
+  // a non-form element carrying the attribute.
+  disabled: ":is(:disabled, [disabled])",
   pressed: aria("aria-pressed"),
   ...Object.fromEntries(ariaEntries("aria-pressed")),
 };
@@ -127,7 +129,7 @@ const elementSuffix = (condition: StateCondition): string | undefined => {
  * The selector suffixes for an override: its own state, then its `has` condition, then its
  * pseudo-element — **one suffix per pseudo-element selector**, so a vendor family (`range-thumb`)
  * yields two, each written as its own rule. Without `pseudo`, a single suffix.
- * `{ state: "disabled", pseudo: "placeholder" }` → `["[disabled]::placeholder"]`.
+ * `{ state: "disabled", pseudo: "placeholder" }` → `[":is(:disabled, [disabled])::placeholder"]`.
  * `undefined` when a name is unknown or the override has no condition at all.
  */
 export const conditionSuffixes = (condition: StateCondition): string[] | undefined => {

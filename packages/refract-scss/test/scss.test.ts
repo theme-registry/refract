@@ -117,7 +117,7 @@ describe("scss adapter — Sass output", () => {
     const { scss, classes } = buildScss(statesTheme.rawTheme);
     // colors solid.primary carries hover + disabled + a md-hover.
     expect(scss).toContain(".dt-colors-solid-primary {");
-    expect(scss).toMatch(/&\[disabled\] \{/);
+    expect(scss).toContain("&:is(:disabled, [disabled]) {");
     // Composition: the button's class list includes the referenced colors recipe (whose :hover rides along).
     const button = classes.components.buttons.primary as { classList: string[] };
     expect(button.classList).toContain("dt-colors-solid-primary");

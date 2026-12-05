@@ -13,7 +13,7 @@ exports[`emitTheme — CSS adapter \`components\` mode, inline (9d) > renders st
   box-shadow: 0 6px 16px rgba(0,0,0,0.2);
 }
 
-.dt-components-buttons-primary[disabled] {
+.dt-components-buttons-primary:is(:disabled, [disabled]) {
   background: rgb(165, 216, 255);
   color: rgb(77, 171, 247);
 }

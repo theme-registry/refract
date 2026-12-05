@@ -1513,7 +1513,7 @@ export type LowerMergedRuleSetOptions<TBreakpoint extends string = string> = {
  * Lower one flattened {@link MergedRuleSet} to `CssRuleNode[]` — the format-neutral twin of
  * {@link lowerRecipeGroup} for the `components` emit mode. Reuses the same declaration lowering,
  * state→selector table, and media resolution: `base` → the base rule at `selector`; each `state`
- * → a `${selector}:hover`/`[disabled]`/… rule (canonical order); each responsive entry → an
+ * → a `${selector}:hover`/`:disabled`/… rule (canonical order); each responsive entry → an
  * `@media` block (with an optional state selector). Declarations stay as `var(--…)` refs — inline
  * baking is a render-time choice the adapter makes downstream (via `enrichDeclarationsWithRefs`).
  */

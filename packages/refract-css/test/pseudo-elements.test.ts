@@ -49,7 +49,7 @@ describe("component pseudo blocks", () => {
         ],
       },
     });
-    expect(css).toContain(`${INPUT}[disabled]::placeholder {\n  opacity: 0.5;`);
+    expect(css).toContain(`${INPUT}:is(:disabled, [disabled])::placeholder {\n  opacity: 0.5;`);
     expect(css).toContain(`${INPUT}:hover:has([aria-invalid="true"])::placeholder {`);
   });
 
@@ -66,7 +66,7 @@ describe("component pseudo blocks", () => {
       `${INPUT}::after`,
       `${INPUT}:hover::after`,
       `${INPUT}::placeholder`,
-      `${INPUT}[disabled]::placeholder`,
+      `${INPUT}:is(:disabled, [disabled])::placeholder`,
     ]);
     expect(at.every(i => i >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
@@ -166,7 +166,7 @@ describe("globals pseudo blocks", () => {
       },
     });
     expect(css).toContain("input::placeholder {\n  color: var(--t-colors-placeholder);");
-    expect(css).toContain("input[disabled]::placeholder {\n  opacity: 0.5;");
+    expect(css).toContain("input:is(:disabled, [disabled])::placeholder {\n  opacity: 0.5;");
     expect(css).toContain("input.quiet::placeholder {\n  opacity: 0.6;");
     expect(css).toContain('h1::after,h2::after {\n  content: "#";');
   });

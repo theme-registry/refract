@@ -65,7 +65,7 @@ input: {
   pseudo: {
     placeholder: {
       css: { color: ref("colors.text.placeholder") },
-      states: [{ state: "disabled", css: { opacity: "0.5" } }], // → .x[disabled]::placeholder
+      states: [{ state: "disabled", css: { opacity: "0.5" } }], // → .x:is(:disabled, [disabled])::placeholder
     },
     after: { css: { content: '"*"' } },                         // before/after MUST set content
   },
@@ -100,7 +100,8 @@ Merge rules, per field:
 
 - a **ref** replaces the base ref;
 - **`css`** shallow-merges by property;
-- **`states`** merge by state name;
+- **`states`** merge by state name — a shared state's `css` merges per property, so a variant can
+  change one declaration of `hover` and keep the rest;
 - **`responsive[]`** concatenates;
 - a prop set to **`null`** drops an inherited ref (`borders: null`) — `null`, not `"none"`
   (which stays a real value like `border: none`).
