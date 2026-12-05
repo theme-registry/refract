@@ -1414,7 +1414,7 @@ theme.css;  <span class="c">// unchanged</span></pre>
             <pre><span class="k">const</span> raw: <span class="ty">RawTheme</span> = {
   colors:     { <span class="c">/* palettes → synthesized tonal steps */</span> },
   typography: { <span class="c">/* type scale, families, weights, headings */</span> },
-  effects:    { <span class="c">/* shadow, transitions, opacity, blur, z-index */</span> },
+  effects:    { <span class="c">/* shadow, gradient, transitions, opacity, blur, z-index */</span> },
   borders:    { <span class="c">/* width, style, radius, offset + edge recipes */</span> },
   animation:  { <span class="c">/* durations, easings, keyframes, motion recipes */</span> },
   layout:     { <span class="c">/* spacing, sizes, columns, grids, stacks, containers */</span> },
@@ -1721,6 +1721,7 @@ document.head.<span class="n">append</span>(Object.<span class="n">assign</span>
                 <tr><td class="prop">color</td><td>A <code>colors</code> property named after the token's group (minus a leading <code>color</code> group); the token name is the variant, <code>$root</code> the base. Imported colours set <code>tones: false</code>, so no tones are invented.</td><td><code>panel.alert.danger.hover</code> → <code>colors.panel-alert-danger.hover</code></td></tr>
                 <tr><td class="prop">dimension</td><td>By path keyword: radius → <code>borders.radius</code>, border-width → <code>borders.width</code>, font size / line height / letter spacing → <code>typography</code>, blur → <code>effects.blur</code>, gutter → <code>layout.gutters</code>, padding / gap / spacing → <code>layout.spacing</code>, size / width / height → <code>layout.sizes</code>.</td><td><code>padding.field.compact</code> → <code>layout.spacing.padding-field-compact</code></td></tr>
                 <tr><td class="prop">shadow</td><td><code>effects.shadow</code> as structured layers; each layer's colour is the imported colour it aliases, or a new colour property for a literal.</td><td><code>shadow.elevation.low</code> → <code>effects.shadow.elevation-low</code></td></tr>
+                <tr><td class="prop">gradient</td><td><code>effects.gradient</code>, a top-to-bottom linear gradient (DTCG has no type or angle) whose stops name the imported colours they alias. A literal stop colour is reported in <code>unmapped</code>.</td><td><code>gradient.sunset</code> → <code>effects.gradient.sunset</code></td></tr>
                 <tr><td class="prop">typography</td><td>A <b>typography recipe</b> per text style — one class each — whose fields name typography variants.</td><td><code>text.heading.h1</code> → <code>.…-typography-text-heading-h1</code></td></tr>
                 <tr><td class="prop">fontFamily · fontWeight · duration · cubicBezier · strokeStyle · transition · border</td><td>The matching <code>typography</code>, <code>animation</code>, <code>borders</code> or <code>effects</code> property.</td><td><code>font.weight.bold</code> → <code>typography.fontWeight.bold</code></td></tr>
               </tbody>
@@ -2678,7 +2679,7 @@ $ refract audit
         <section class="panel" id="p-effects">
           <div class="eyebrow">Subsystems <b>/ Effects</b></div>
           <div class="head"><h2>Effects</h2></div>
-          <p class="lead">Shadow, blur, opacity, transitions and z-index as format-neutral tokens — multi-layer values with colours referenced by path, live on hover.</p>
+          <p class="lead">Shadow, gradient, blur, opacity, transitions and z-index as format-neutral tokens — multi-layer values with colours referenced by path, live on hover.</p>
           <div class="card2"><div class="twopane">
             <div class="pane input"><div class="plabel">raw slice <span class="tag">the input</span></div><pre class="raw" data-raw="effects"></pre></div>
             <div class="refract-gap"><span class="beam"></span><span class="tri">▸</span></div>
@@ -2688,17 +2689,18 @@ $ refract audit
 
           <div class="subsystem-docs">
             <h3>Overview</h3>
-            <p>The <b>effects</b> subsystem owns the visual-treatment tokens — <b>shadow</b>, <b>blur</b>, <b>opacity</b>, <b>z-index</b> and <b>transitions</b>. Each is a plain property (a <code>base</code> value plus named <code>variants</code>) emitted as a <code>:root</code> custom property, and each can be referenced by a <code>surface</code> recipe that composes several into one class. It's a “regular” subsystem — values pass straight through (no palette-style synthesis like colors).</p>
+            <p>The <b>effects</b> subsystem owns the visual-treatment tokens — <b>shadow</b>, <b>gradient</b>, <b>blur</b>, <b>opacity</b>, <b>z-index</b> and <b>transitions</b>. Each is a plain property (a <code>base</code> value plus named <code>variants</code>) emitted as a <code>:root</code> custom property, and each can be referenced by a <code>surface</code> recipe that composes several into one class. It's a “regular” subsystem — values pass straight through (no palette-style synthesis like colors).</p>
             <div class="note"><b>note:</b> border &amp; outline geometry — <code>radius</code>, <code>borderWidth</code>, <code>outline</code> — lives in the dedicated <b>borders</b> subsystem, not effects.</div>
 
             <h3>Properties</h3>
-            <p>Five token families. <code>shadow</code> / <code>transitions</code> are <b>structured object-leaf</b> properties — authored as objects/arrays of leaves (the only accepted string is the <code>"none"</code> keyword); <code>opacity</code> / <code>zIndex</code> are unitless numbers; <code>blur</code> is a number → px (or a string).</p>
+            <p>Six token families. <code>shadow</code> / <code>gradient</code> / <code>transitions</code> are <b>structured object-leaf</b> properties — authored as objects/arrays of leaves (the only accepted string is the <code>"none"</code> keyword); <code>opacity</code> / <code>zIndex</code> are unitless numbers; <code>blur</code> is a number → px (or a string).</p>
             <div class="tbl-wrap">
               <table class="doc-table">
                 <thead><tr><th>Property</th><th>Value type</th><th>Emitted variable</th><th>Description</th></tr></thead>
                 <tbody>
                   <tr><td class="prop">shadow</td><td class="ty">ShadowValue</td><td class="def">--dt-effects-shadow-&lt;v&gt;</td><td>Structured <code>box-shadow</code> layers (or <code>"none"</code>) — see below.</td></tr>
                   <tr><td class="prop">transitions</td><td class="ty">TransitionValue</td><td class="def">--dt-effects-transitions-&lt;v&gt;</td><td>Structured <code>transition</code> parts (or <code>"none"</code>) — see below.</td></tr>
+                  <tr><td class="prop">gradient</td><td class="ty">GradientValue</td><td class="def">--dt-effects-gradient-&lt;v&gt;</td><td>Linear, radial or conic gradients whose stops name colour tokens (or <code>"none"</code>) — see below.</td></tr>
                   <tr><td class="prop">opacity</td><td class="ty">number</td><td class="def">--dt-effects-opacity-&lt;v&gt;</td><td>Unitless <code>0</code>–<code>1</code>.</td></tr>
                   <tr><td class="prop">zIndex</td><td class="ty">number</td><td class="def">--dt-effects-zindex-&lt;v&gt;</td><td>Unitless stacking index.</td></tr>
                   <tr><td class="prop">blur</td><td class="ty">number | string</td><td class="def">--dt-effects-blur-&lt;v&gt;</td><td>Blur radius; numbers → px. Consumed by the recipe <code>blur</code> prop (→ <code>filter</code>).</td></tr>
@@ -2768,6 +2770,29 @@ effects: {
 }</pre>
             </div>
 
+            <h3>Gradients</h3>
+            <p><code>gradient</code> is structured the same way, and each stop names a <b>colour token</b> (or <code>"transparent"</code>), so a gradient follows the palette, <code>override()</code> and dark mode with no work of its own. <code>type</code> is <code>linear</code> (default; <code>angle</code>, default 180), <code>radial</code> (<code>shape</code>, <code>position</code>) or <code>conic</code> (<code>angle</code>, <code>position</code>); a field the type doesn't take fails the build. <code>stops</code> are two or more <code>{ color, at? }</code>: a literal colour fails (make it a colour token), translucency comes from an <code>alpha</code> colour variant, <code>at</code> is a percentage that can't go down. Unlike shadows, a <b>variant, responsive entry or mode is a delta</b> on its source: fields merge one by one, <code>stops</code> replaces the whole list, switching <code>type</code> keeps only the stops. An array is a layered value, first on top.</p>
+            <div class="codeblock">
+              <div class="cb-head"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-file">theme.raw.ts  ·  effects.gradient</span><button class="cb-copy" data-copy>Copy</button></div>
+              <pre>gradient: {
+  angle: <span class="n">90</span>,
+  stops: [{ color: <span class="s">"colors.amber.100"</span>, at: <span class="n">0</span> }, { color: <span class="s">"colors.blue.700"</span>, at: <span class="n">100</span> }],
+  variants: {
+    vertical: { angle: <span class="n">180</span> },   <span class="c">// a delta: keeps the stops</span>
+    glow: { type: <span class="s">"radial"</span>, shape: <span class="s">"circle"</span>, position: [<span class="n">30</span>, <span class="n">20</span>] },
+    fade: { stops: [{ color: <span class="s">"colors.surface"</span> }, { color: <span class="s">"transparent"</span> }] },
+  },
+}</pre>
+            </div>
+            <div class="codeblock">
+              <div class="cb-head"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-file">dist/theme.css  ·  emitted :root</span><button class="cb-copy" data-copy>Copy</button></div>
+              <pre><span class="p">:root</span> {
+  <span class="n">--dt-effects-gradient</span>: <span class="s">linear-gradient(90deg, var(--dt-colors-amber-100) 0%, var(--dt-colors-blue-700) 100%)</span>;
+  <span class="n">--dt-effects-gradient-glow</span>: <span class="s">radial-gradient(circle at 30% 20%, var(--dt-colors-amber-100) 0%, var(--dt-colors-blue-700) 100%)</span>;
+  <span class="n">--dt-effects-gradient-fade</span>: <span class="s">linear-gradient(90deg, var(--dt-colors-surface), transparent)</span>;
+}</pre>
+            </div>
+
             <h3>Recipes — <code>surface</code></h3>
             <p>A <code>surface</code> recipe composes effect variants into one class. Each recipe prop <b>names a variant</b> of the matching property — but the recipe key differs from the token key, so the interpreter maps it:</p>
             <div class="tbl-wrap">
@@ -2775,6 +2800,7 @@ effects: {
                 <thead><tr><th>Recipe prop</th><th>References property</th><th>CSS declaration</th><th>Notes</th></tr></thead>
                 <tbody>
                   <tr><td class="prop">boxShadow</td><td class="ty">shadow</td><td class="def">box-shadow</td><td>—</td></tr>
+                  <tr><td class="prop">backgroundImage</td><td class="ty">gradient</td><td class="def">background-image</td><td>—</td></tr>
                   <tr><td class="prop">transition</td><td class="ty">transitions</td><td class="def">transition</td><td>Recipe key is singular.</td></tr>
                   <tr><td class="prop">opacity</td><td class="ty">opacity</td><td class="def">opacity</td><td>—</td></tr>
                   <tr><td class="prop">zIndex</td><td class="ty">zIndex</td><td class="def">z-index</td><td>—</td></tr>
@@ -3977,7 +4003,7 @@ spacing.responsive: [{ breakpoint: <span class="s">"sm"</span>, target: <span cl
           </div>
           <ul>
             <li><b>One uniform field map.</b> Every field is the same kind (a name → a var); <code>base</code> is just the reserved primary. Adapters emit one variable per field.</li>
-            <li><b>Object-leaf props omit <code>base</code>.</b> <code>shadow</code> / <code>transitions</code> compose the primary value from flat leaves (<a href="#p-effects">Effects</a>), so the bare form isn't available for them.</li>
+            <li><b>Object-leaf props omit <code>base</code>.</b> <code>shadow</code> / <code>gradient</code> / <code>transitions</code> compose the primary value from flat leaves (<a href="#p-effects">Effects</a>), so the bare form isn't available for them.</li>
             <li><b>The axes carry override sets.</b> <code>variants</code>, <code>modes</code>, and <code>responsive</code> each hold an <a href="#r-overrides">override set</a> — see <a href="#r-axes">Override axes</a> for what each does.</li>
           </ul>
           <div class="note">Subsystem-specific keys ride on top of this shape — colours' <code>steps</code> / <code>harmony</code>, layout's <code>ratio</code> / <code>steps</code>, animation's <code>keyframes</code>. See each <a href="#p-colors">subsystem page</a>.</div>
@@ -4946,14 +4972,14 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
           <div class="note"><b>What the lineage proves — and doesn't.</b> The <b>design</b> (author → override → runtime-or-prebuilt, foundations included) is battle-tested across real multi-brand estates: a flagship + ~130 regional sites on one shared infrastructure; a multi-brand media group with per-brand child overrides side by side; a pan-European NGO federation, override-per-member at federation scale; and a multi-identity civic institution, distinct identities on one platform without forking. <b>The idea has the better part of a decade of production behind it; the published package is new</b> — a clean, standardized rewrite that earns its own miles. Client names are withheld — the credibility is in the shapes, not the logos.</div>
 
           <h3>Tested &amp; gated</h3>
-          <p>Beta doesn't mean untested. refract ships with a real safety net: <b data-q="testcases">995</b> tests across <b data-q="testfiles">87</b> files (unit · golden-output · integration), and <b>every push to <code>main</code> runs five gates in CI</b> — a green run is a precondition for merge and for the docs deploy. The counts and budgets on this page are <b>drift-gated against a live compile</b>, so they can't quietly go stale.</p>
+          <p>Beta doesn't mean untested. refract ships with a real safety net: <b data-q="testcases">1024</b> tests across <b data-q="testfiles">92</b> files (unit · golden-output · integration), and <b>every push to <code>main</code> runs five gates in CI</b> — a green run is a precondition for merge and for the docs deploy. The counts and budgets on this page are <b>drift-gated against a live compile</b>, so they can't quietly go stale.</p>
           <div class="tbl-wrap">
             <table class="doc-table">
               <thead><tr><th>CI gate</th><th>What every push must pass</th></tr></thead>
               <tbody>
                 <tr><td class="prop">Build</td><td><code>pnpm -r build</code> — every package compiles</td></tr>
                 <tr><td class="prop">Typecheck</td><td><code>pnpm -r typecheck</code> — no <code>tsc</code> errors across the monorepo</td></tr>
-                <tr><td class="prop">Test</td><td><code>pnpm -r test</code> — the full <b data-q="testcases">995</b>-case suite</td></tr>
+                <tr><td class="prop">Test</td><td><code>pnpm -r test</code> — the full <b data-q="testcases">1024</b>-case suite</td></tr>
                 <tr><td class="prop">Docs drift</td><td><code>docs:validate</code> — every documented error message, emitted name, perf figure, and the counts above are checked against the live library</td></tr>
                 <tr><td class="prop">Size budget</td><td><code>pnpm run size</code> — the gzip footprint stays under a committed ceiling (below)</td></tr>
               </tbody>
@@ -4966,10 +4992,10 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
             <table class="doc-table">
               <thead><tr><th>Package</th><th>Budget (gzip)</th></tr></thead>
               <tbody>
-                <tr data-pkg="@theme-registry/refract"><td class="prop">@theme-registry/refract <span class="st-sub">runtime core</span></td><td><b>≤&nbsp;34&nbsp;KB</b></td></tr>
+                <tr data-pkg="@theme-registry/refract"><td class="prop">@theme-registry/refract <span class="st-sub">runtime core</span></td><td><b>≤&nbsp;35&nbsp;KB</b></td></tr>
                 <tr data-pkg="@theme-registry/refract-css"><td class="prop">@theme-registry/refract-css</td><td><b>≤&nbsp;10&nbsp;KB</b></td></tr>
                 <tr data-pkg="@theme-registry/refract-styled-components"><td class="prop">@theme-registry/refract-styled-components</td><td><b>≤&nbsp;6.5&nbsp;KB</b></td></tr>
-                <tr data-pkg="@theme-registry/refract/dtcg"><td class="prop">@theme-registry/refract/dtcg <span class="st-sub">interop subpath</span></td><td><b>≤&nbsp;19&nbsp;KB</b></td></tr>
+                <tr data-pkg="@theme-registry/refract/dtcg"><td class="prop">@theme-registry/refract/dtcg <span class="st-sub">interop subpath</span></td><td><b>≤&nbsp;20&nbsp;KB</b></td></tr>
                 <tr data-pkg="@theme-registry/refract-scss"><td class="prop">@theme-registry/refract-scss</td><td><b>≤&nbsp;4&nbsp;KB</b></td></tr>
                 <tr data-pkg="@theme-registry/refract-json"><td class="prop">@theme-registry/refract-json</td><td><b>≤&nbsp;3&nbsp;KB</b></td></tr>
               </tbody>

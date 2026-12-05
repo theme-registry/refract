@@ -62,6 +62,7 @@ const TYPE_PLACEMENTS: Partial<Record<DTCGTokenType, Placement>> = {
   strokeStyle: place("borders", "style", ["border-style"], ["stroke-style"], ["style"]),
   shadow: place("effects", "shadow", ["shadow"], ["shadows"], ["box-shadow"]),
   transition: place("effects", "transitions", ["transition"], ["transitions"]),
+  gradient: place("effects", "gradient", ["gradient"], ["gradients"]),
   border: place("borders", "width", ["border"], ["borders"]),
 };
 
@@ -104,7 +105,6 @@ const placementOf = (t: DTCGGraphToken, groupMapping: NonNullable<FromDTCGOption
   if (t.type === "dimension" || t.type === "number") {
     return `no placement for a ${t.type} at this path (radius, padding, gap, size, font size, blur… place one)`;
   }
-  if (t.type === "gradient") return "gradients have no refract equivalent";
   return `no refract property for a ${t.type} token`;
 };
 
@@ -148,6 +148,34 @@ const shadowValue = (t: DTCGGraphToken, where: ImportPlacement & { kind: "token"
   }
   ctx.baseFallback(where.subsystem, where.property, "none");
   return out;
+};
+
+/**
+ * A DTCG gradient (§27) → a linear gradient whose stops name the imported colours they alias. DTCG
+ * has no type or angle, so it reads as top-to-bottom linear. A stop with a literal colour (not an
+ * alias of an imported colour) has no token to point at: the gradient is reported, not guessed.
+ */
+const gradientValue = (t: DTCGGraphToken, where: ImportPlacement & { kind: "token" }, ctx: ImportContext): unknown => {
+  const raw = Array.isArray(t.raw) ? t.raw : [];
+  const stops: Record<string, unknown>[] = [];
+  for (const [i, stop] of raw.entries()) {
+    const s = stop as Record<string, unknown> | undefined;
+    const target = refTarget(s?.color);
+    const color = target ? ctx.placed(target) : undefined;
+    const literal = s?.color as Record<string, unknown> | undefined;
+    const position = typeof s?.position === "number" ? { at: Math.round(s.position * 10000) / 100 } : {};
+    if (!color && literal && typeof literal === "object" && literal.alpha === 0) {
+      stops.push({ color: "transparent", ...position });
+      continue;
+    }
+    if (!color || !color.startsWith("colors.")) {
+      return { skip: `gradient stop ${i + 1} has a literal colour; alias an imported colour token so the gradient can follow it` };
+    }
+    stops.push({ color, ...position });
+  }
+  if (stops.length < 2) return unreadable("gradient");
+  ctx.baseFallback(where.subsystem, where.property, "none");
+  return { stops };
 };
 
 const STYLE_FIELDS: Record<string, (v: unknown) => unknown> = {
@@ -258,6 +286,7 @@ export const dtcgImporter: Importer = {
         return typeof v === "string" ? v : unreadable("colour");
       }
       case "shadow": return shadowValue(t, where, ctx);
+      case "gradient": return gradientValue(t, where, ctx);
       case "dimension": return toLength(t.value);
       case "duration": return toMs(t.value);
       case "cubicBezier": return toBezier(t.value);
