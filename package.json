@@ -33,7 +33,6 @@
     "changeset": "changeset",
     "version-packages": "node scripts/guard-changesets.mjs && changeset version",
     "release": "pnpm -r build && changeset publish",
-    "release:experimental": "pnpm -r build && changeset publish --tag experimental",
     "guard-changesets": "node scripts/guard-changesets.mjs"
   },
   "devDependencies": {

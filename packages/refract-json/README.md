@@ -1,7 +1,5 @@
 # @theme-registry/refract-json
 
-> **Experimental.** Reachable via the npm `experimental` dist-tag; the output shape may still change.
-
 The **JSON adapter** for [refract](https://www.npmjs.com/package/@theme-registry/refract) — emits
 refract's own richer document (tokens plus rule-sets, keyframes, and composition) as address-keyed JSON.
 Proves the adapter contract is format-generic (`TUnit = object`).
