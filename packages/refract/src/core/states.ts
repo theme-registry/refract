@@ -9,12 +9,19 @@
  *    (`aria-current=page`, `aria-sort=ascending`, `aria-checked=mixed`, `aria-expanded=false`).
  * `pressed` (0.1.x) is an alias of `aria-pressed`.
  *
+ * A `pseudo` block on a recipe item / globals element styles one of its pseudo-elements
+ * ({@link PSEUDO_SELECTORS}); its overrides carry `pseudo`, appended last in the selector.
+ *
  * A recipe state entry can also carry `has: "<state>"` — a condition on what the element CONTAINS,
  * not a state of its own: `:has(<that state's selector>)`. {@link conditionSuffix} composes both.
  *
  * Key order is the canonical cascade order (later wins by source order): link → visited → hover →
  * focus … → disabled. Adapters sort overrides with {@link orderStateOverrides}.
  */
+
+import { PSEUDO_SELECTORS } from "./pseudo";
+
+export { PSEUDO_SELECTORS, KNOWN_PSEUDOS, PSEUDOS_WITH_CONTENT } from "./pseudo";
 
 /** The WAI-ARIA states (plus the boolean `aria-readonly` / `aria-required`) usable as a recipe state. */
 export const ARIA_STATES = [
@@ -92,19 +99,16 @@ export const STATE_SELECTORS: Readonly<Record<string, string>> = {
 /** Every valid state name — the adapters' `allowedStates`, which core validates `state` / `has` against. */
 export const KNOWN_STATES: ReadonlyArray<string> = Object.keys(STATE_SELECTORS);
 
+
 const ORDER: Record<string, number> = Object.fromEntries(KNOWN_STATES.map((name, i) => [name, i]));
 const LAST = Number.MAX_SAFE_INTEGER;
 
-/** The condition part of a state override — what {@link conditionSuffix} reads. */
-export type StateCondition = { state?: string; has?: string };
+/** The condition part of a state override — what {@link conditionSuffix} reads. `pseudo` names the
+ *  pseudo-element the rule styles (from a `pseudo` block); the state / `has` still describe the element. */
+export type StateCondition = { state?: string; has?: string; pseudo?: string };
 
-/**
- * The selector suffix for a state override: its own state, then its `has` condition.
- * `{ state: "hover" }` → `:hover`; `{ has: "checked" }` → `:has(:checked)`;
- * `{ state: "hover", has: "aria-invalid" }` → `:hover:has([aria-invalid="true"])`.
- * `undefined` when a name is unknown (core has already rejected it for the CSS-family adapters).
- */
-export const conditionSuffix = (condition: StateCondition): string | undefined => {
+/** The element-condition part of a suffix: its own state, then its `has`. `""` when neither; `undefined` on an unknown name. */
+const elementSuffix = (condition: StateCondition): string | undefined => {
   let suffix = "";
   if (condition.state !== undefined) {
     const own = STATE_SELECTORS[condition.state];
@@ -116,24 +120,63 @@ export const conditionSuffix = (condition: StateCondition): string | undefined =
     if (!inner) return undefined;
     suffix += `:has(${inner})`;
   }
-  return suffix || undefined;
+  return suffix;
 };
 
-/** True for an override conditioned on a state or a `has` (the state rules, not base / responsive). */
+/**
+ * The selector suffixes for an override: its own state, then its `has` condition, then its
+ * pseudo-element — **one suffix per pseudo-element selector**, so a vendor family (`range-thumb`)
+ * yields two, each written as its own rule. Without `pseudo`, a single suffix.
+ * `{ state: "disabled", pseudo: "placeholder" }` → `["[disabled]::placeholder"]`.
+ * `undefined` when a name is unknown or the override has no condition at all.
+ */
+export const conditionSuffixes = (condition: StateCondition): string[] | undefined => {
+  const element = elementSuffix(condition);
+  if (element === undefined) return undefined;
+  if (condition.pseudo === undefined) return element ? [element] : undefined;
+  const pseudo = PSEUDO_SELECTORS[condition.pseudo];
+  if (!pseudo) return undefined;
+  return pseudo.map(p => `${element}${p}`);
+};
+
+/** The pseudo-element selectors to append after the element's own selector (`[""]` without `pseudo`).
+ *  For a `within` rule, whose condition belongs to a sibling: `.root:hover .x::before`. */
+export const pseudoSuffixes = (pseudo: string | undefined): string[] | undefined =>
+  pseudo === undefined ? [""] : (PSEUDO_SELECTORS[pseudo] as string[] | undefined);
+
+/**
+ * The selector suffix for a state override: its own state, then its `has` condition, then its
+ * pseudo-element. `{ state: "hover" }` → `:hover`; `{ has: "checked" }` → `:has(:checked)`;
+ * `{ state: "hover", has: "aria-invalid" }` → `:hover:has([aria-invalid="true"])`.
+ * `undefined` when a name is unknown (core has already rejected it for the CSS-family adapters).
+ * For a vendor pseudo-element family this is only the first selector — use {@link conditionSuffixes}.
+ */
+export const conditionSuffix = (condition: StateCondition): string | undefined => conditionSuffixes(condition)?.[0];
+
+/** The state / `has` part of a suffix alone (no pseudo-element) — the condition a `within` puts on its sibling. */
+export const elementConditionSuffix = (condition: StateCondition): string | undefined =>
+  elementSuffix(condition) || undefined;
+
+/** True for an override conditioned on a state, a `has` or a pseudo-element (the selector-suffixed
+ *  rules, not base / plain responsive). A pseudo entry with a breakpoint is one of these, wrapped in `@media`. */
 export const isStateCondition = (condition: StateCondition): boolean =>
-  condition.state !== undefined || condition.has !== undefined;
+  condition.state !== undefined || condition.has !== undefined || condition.pseudo !== undefined;
 
 /**
  * Sort state overrides into canonical cascade order. A `has` entry sorts right after its state's own
  * entry (`checked`, then `has: "checked"`), and a `state` + `has` entry right after that state; at
  * equal condition, breakpoint-less before breakpointed, then authored order.
  */
-export const orderStateOverrides = <T extends StateCondition & { breakpoint?: unknown }>(overrides: T[]): T[] =>
-  overrides
+export const orderStateOverrides = <T extends StateCondition & { breakpoint?: unknown }>(overrides: T[]): T[] => {
+  // Pseudo-element rules come after the element's own state rules, one pseudo-element at a time in
+  // first-appearance order (rank 0 = the element itself, unchanged order for themes without `pseudo`).
+  const rank = new Map<string, number>();
+  for (const o of overrides) if (o.pseudo !== undefined && !rank.has(o.pseudo)) rank.set(o.pseudo, rank.size + 1);
+  return overrides
     .map((override, index) => ({ override, index }))
     .sort((a, b) => {
-      const ka = sortKey(a.override);
-      const kb = sortKey(b.override);
+      const ka = sortKey(a.override, rank);
+      const kb = sortKey(b.override, rank);
       for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i] - kb[i];
       const bpA = a.override.breakpoint ? 1 : 0;
       const bpB = b.override.breakpoint ? 1 : 0;
@@ -141,9 +184,12 @@ export const orderStateOverrides = <T extends StateCondition & { breakpoint?: un
       return a.index - b.index;
     })
     .map(({ override }) => override);
+};
 
-const sortKey = (o: StateCondition): number[] => [
-  ORDER[(o.state ?? o.has) as string] ?? LAST,
+const sortKey = (o: StateCondition, rank: ReadonlyMap<string, number>): number[] => [
+  o.pseudo === undefined ? 0 : (rank.get(o.pseudo) as number),
+  // A pseudo-element's base style (no state / `has`) leads its group.
+  o.pseudo !== undefined && o.state === undefined && o.has === undefined ? -1 : (ORDER[(o.state ?? o.has) as string] ?? LAST),
   o.state === undefined ? 1 : 0,
   o.has === undefined ? -1 : (ORDER[o.has] ?? LAST),
 ];

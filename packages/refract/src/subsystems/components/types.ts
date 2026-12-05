@@ -34,7 +34,7 @@ export type ComponentsRecipeProps = {
  * recipes referencing other subsystems' recipes plus an own `css` delta. Authoring type only.
  */
 export interface ComponentsRaw {
-  recipes?: RecipeBlock<ComponentsRecipeProps>;
+  recipes?: RecipeBlock<ComponentsRecipeProps, string, true>;
 }
 
 /**

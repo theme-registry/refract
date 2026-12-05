@@ -27,6 +27,10 @@ onto the theme. You author an `AdapterSpec<TUnit>` and wrap it with `defineAdapt
   - `join(parts: TUnit[]): TUnit` — combine units.
 - **`allowedStates?`** — the states your format can render (`["hover","focus",…]`); omit to accept
   any. Core validates recipe `state:` refs against it before `bind`.
+- **`allowedPseudos?`** — the pseudo-element names your format can render (`["placeholder","before",…]`,
+  `KNOWN_PSEUDOS` from `adapter-kit` for a CSS-family format); omit to accept any. Core validates the
+  keys of `pseudo` blocks against it. Overrides from a block carry `pseudo`: build selectors with
+  `conditionSuffixes(override)` (one suffix per vendor selector — write each as its own rule).
 - **Optional:** `renderToken`, aggregator overrides (`renderAllRecipes`/`…Variables`/`renderAll`),
   `extend(theme)` (attach runtime glue), `emit(plan?)` (build-time files — switch on `plan.type`
   and throw a clear error for modes you don't support).

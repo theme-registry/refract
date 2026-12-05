@@ -350,6 +350,89 @@ components: { recipes: { checkbox: {
 
 The JSON adapter keeps any state name as a data key.
 
+### Pseudo-elements — styling a part of the element
+
+A component recipe item and a globals element can carry a **`pseudo`** block next to `states`: one
+entry per pseudo-element, each holding that pseudo-element's style plus its own `states` and
+`responsive`. Everything about one pseudo-element sits in one place, and `states` keeps meaning states.
+
+```ts
+components: { recipes: {
+  field: {
+    input: {
+      css: { color: ref("colors.text") },
+      states: [{ state: "focus-visible", css: { outline: "2px solid" } }],
+      pseudo: {
+        placeholder: {
+          css: { color: ref("colors.text.placeholder") },
+          states: [{ state: "disabled", css: { opacity: "0.5" } }],
+        },
+      },
+    },
+  },
+  checkbox: {
+    root: { css: { display: "inline-flex" } },
+    box: {
+      pseudo: {
+        before: {
+          css: { content: '""', position: "absolute", inset: "3px", opacity: "0" },
+          states: [{ has: "checked", within: "root", css: { opacity: "1" } }],
+        },
+      },
+    },
+  },
+} },
+globals: { elements: {
+  input: { pseudo: { placeholder: { color: ref("colors.text.placeholder") } } }, // flat, like the element
+} },
+// .t-components-field-input::placeholder { color: var(--t-colors-text-placeholder); }
+// .t-components-field-input[disabled]::placeholder { opacity: 0.5; }
+// .t-components-checkbox-box::before { content: ""; position: absolute; inset: 3px; opacity: 0; }
+// .t-components-checkbox-root:has(:checked) .t-components-checkbox-box::before { opacity: 1; }
+// input::placeholder { color: var(--t-colors-text-placeholder); }
+```
+
+- **A block has the shape of the item it sits on**: a component's `css` delta, or a globals element's
+  flat declarations, plus `states` / `responsive`.
+- **Conditions describe the element, not the pseudo-element.** Inside a block, `state`, `has`,
+  `within` and `target` mean what they mean on the item; the pseudo-element is written last
+  (`.x-big:hover::before`, `.root:hover .x::after`).
+- **One level deep.** No `variants` and no `pseudo` inside a block. A recipe variant carries its own
+  `pseudo` delta instead, merged by pseudo-element name (the usual rules inside: `css` shallow,
+  `states` by name, `responsive` concatenated); `pseudo: { after: null }` drops an inherited block.
+  A globals element variant's block is a delta on `a.subtle::after`.
+- **`before` / `after` need `content`** in the block's own style — the browser draws nothing without
+  it. Use `content: '""'` for a decorative box. (A globals variant's block is exempt: the element's
+  own block carries it.)
+- **Order:** a recipe's pseudo rules come after its own state rules, one pseudo-element at a time in
+  the order written: its style, then its states in the state order above.
+- Container-query entries aren't supported inside a block yet.
+- Only component recipes and globals elements take `pseudo`; on other subsystems' recipes it's an
+  unknown property (`REFRACT_E_RECIPE_PROPERTY`).
+
+**Names.** `pseudo` takes Refract names, never CSS selectors, and an unknown name fails the build
+(`REFRACT_E_PSEUDO`, as do a missing `content` and `variants` / `pseudo` inside a block):
+
+| Name | CSS |
+| --- | --- |
+| `before`, `after` | `::before`, `::after` |
+| `placeholder` | `::placeholder` |
+| `selection` | `::selection` |
+| `marker` | `::marker` |
+| `first-line`, `first-letter` | `::first-line`, `::first-letter` |
+| `backdrop` | `::backdrop` |
+| `file-selector-button` | `::file-selector-button` |
+| `range-thumb` | `::-webkit-slider-thumb` and `::-moz-range-thumb` |
+| `range-track` | `::-webkit-slider-runnable-track` and `::-moz-range-track` |
+
+A vendor family is written as **separate rules** with the same declarations: a browser drops a whole
+rule if any selector in its group is unknown to it, so a comma-grouped rule would work nowhere.
+
+The CSS, SCSS and styled-components adapters render every name (SCSS / styled-components nest
+`&::placeholder`; their `within` limit above still applies inside a block). The JSON adapter keeps
+any name as data (`{ pseudo: "placeholder", … }` on the override). The DTCG profile carries `pseudo`
+blocks on recipes and globals elements.
+
 ### Variants — modifiers on a recipe
 
 A recipe may carry an optional **`variants`** map of modifier deltas — DRY siblings that

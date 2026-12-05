@@ -206,7 +206,13 @@ export {
   ARIA_STATES,
   STATE_SELECTORS,
   KNOWN_STATES,
+  PSEUDO_SELECTORS,
+  KNOWN_PSEUDOS,
+  PSEUDOS_WITH_CONTENT,
   conditionSuffix,
+  conditionSuffixes,
+  elementConditionSuffix,
+  pseudoSuffixes,
   isStateCondition,
   orderStateOverrides,
 } from "./core/states";

@@ -334,6 +334,7 @@ export const buildRuleSetFromInterpreted = (
     if (entry.target !== undefined) override.target = entry.target;
     if (entry.has !== undefined) override.has = entry.has;
     if (entry.within !== undefined) override.within = entry.within;
+    if (entry.pseudo !== undefined) override.pseudo = entry.pseudo;
     if (Object.keys(entry.declarations).length) override.declarations = { ...entry.declarations };
     return override;
   });

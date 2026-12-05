@@ -23,7 +23,7 @@ import { defineAdapter } from "@theme-registry/refract";
 import { css, createGlobalStyle } from "styled-components";
 import type { RuleSet } from "styled-components";
 import type { NamingOverrides } from "@theme-registry/refract/adapter-kit";
-import { SC_KNOWN_STATES } from "./lowering";
+import { SC_KNOWN_STATES, SC_KNOWN_PSEUDOS } from "./lowering";
 import { createIdentifiers } from "./identifiers";
 import { buildThemeData, buildRuntimeThemeObject, serializeThemeObject } from "./theme-object";
 import {
@@ -99,6 +99,7 @@ export const createStyledComponentsAdapter = (
     name: "styled-components",
     version: 1,
     allowedStates: SC_KNOWN_STATES,
+    allowedPseudos: SC_KNOWN_PSEUDOS,
     bind(model: ThemeModel, ctx: RenderContext) {
       const media = ctx.media as MediaDescriptor<string>;
       const ids = createIdentifiers(options.naming);

@@ -332,6 +332,12 @@ export interface AdapterSpec<TUnit = string> {
    * with no CSS import. Absent ⇒ no state validation (any state name accepted).
    */
   readonly allowedStates?: ReadonlyArray<string>;
+  /**
+   * The pseudo-elements this adapter can render (`["placeholder", "before", …]`) — the validation set
+   * for the names in a recipe / globals element's `pseudo` block. Same reasoning as `allowedStates`:
+   * the adapter owns the selector knowledge. Absent ⇒ any name accepted (JSON keeps it as data).
+   */
+  readonly allowedPseudos?: ReadonlyArray<string>;
   /** Bind the Model + context once; return the render primitives. */
   bind(model: ThemeModel, ctx: RenderContext): BoundSpec<TUnit>;
 }
@@ -342,5 +348,7 @@ export interface ThemeAdapter<TUnit = string> {
   readonly version: number;
   /** The adapter's known-state set (see {@link AdapterSpec.allowedStates}); core validates against it. */
   readonly allowedStates?: ReadonlyArray<string>;
+  /** The adapter's known pseudo-element names (see {@link AdapterSpec.allowedPseudos}). */
+  readonly allowedPseudos?: ReadonlyArray<string>;
   bind(model: ThemeModel, ctx: RenderContext): BoundAdapter<TUnit>;
 }

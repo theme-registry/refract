@@ -40,6 +40,9 @@ export interface StructuralContext {
    * emit no conditions, e.g. layout).
    */
   readonly allowedStates?: ReadonlyArray<string>;
+  /** The adapter's known pseudo-element names (`placeholder`, `before`, …), validated on a globals
+   *  element's `pseudo` blocks. Absent ⇒ any name accepted. */
+  readonly allowedPseudos?: ReadonlyArray<string>;
   /** Container queries (§10.5) — `name → allowed size-names`, validated on a structural rule-set's
    *  container overrides (globals element `responsive` container entries). */
   readonly allowedContainers?: ReadonlyMap<string, ReadonlySet<string>>;
@@ -90,6 +93,13 @@ export interface RecipeInterpretContext {
 export interface Subsystem {
   /** The `rawTheme[key]` slice this subsystem owns (also its Model namespace). */
   readonly key: string;
+  /**
+   * Opt in to `pseudo` blocks on this subsystem's recipe items (`pseudo: { placeholder: {…} }`). The
+   * generic recipe path then flattens each block into overrides carrying `pseudo`, which the
+   * interpreter must copy onto its {@link InterpretedRecipeOverride}. Absent ⇒ `pseudo` is not peeled
+   * and reaches `interpretRecipe` like any other key (so an unsupported use fails as an unknown prop).
+   */
+  readonly pseudo?: boolean;
   /**
    * Normalize the subsystem's raw property slice into the canonical shape the Model
    * builder consumes. Reserved sub-keys (e.g. `recipes`) are the subsystem's to skip.

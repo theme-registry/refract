@@ -471,6 +471,35 @@
             "type": "object"
           }
         },
+        "pseudo": {
+          "description": "Pseudo-element blocks, keyed by name: each in the item's own shape (a component's css, a globals element's declarations) plus its own states and responsive, whose conditions describe the element ({ state: \"disabled\" } → .x[disabled]::placeholder). No variants or nested pseudo inside a block; before / after must set content. In a variant delta, null drops an inherited block. Components and globals elements only.",
+          "type": "object",
+          "propertyNames": {
+            "enum": [
+              "before",
+              "after",
+              "placeholder",
+              "selection",
+              "marker",
+              "first-line",
+              "first-letter",
+              "backdrop",
+              "file-selector-button",
+              "range-thumb",
+              "range-track"
+            ]
+          },
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/$defs/recipe"
+              }
+            ]
+          }
+        },
         "ref": false
       },
       "description": "A recipe in the raw theme's shape. Token references are {…} alias strings; raw-theme { ref } objects are not allowed."

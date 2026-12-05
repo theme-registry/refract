@@ -299,6 +299,8 @@ const writeRecipe = (recipe: unknown, field: (key: string, value: unknown) => un
         : isObject(value) ? Object.fromEntries(Object.entries(value).map(([s, v]) => [s, writeRecipe(v, field)])) : value;
     } else if (key === "responsive") out.responsive = Array.isArray(value) ? value.map(v => writeRecipe(v, field)) : value;
     else if (key === "variants") out.variants = isObject(value) ? Object.fromEntries(Object.entries(value).map(([n, v]) => [n, writeRecipe(v, field)])) : value;
+    // `pseudo` blocks are recipe-shaped (fields + states + responsive); `null` drops one in a variant.
+    else if (key === "pseudo") out.pseudo = isObject(value) ? Object.fromEntries(Object.entries(value).map(([n, v]) => [n, v === null ? null : writeRecipe(v, field)])) : value;
     else out[key] = field(key, value);
   }
   return out;

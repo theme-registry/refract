@@ -54,6 +54,27 @@ const cases: Record<string, unknown> = {
       },
     },
   },
+  "pseudo blocks": {
+    colors: { text: "#222222", placeholder: "#888888" },
+    components: {
+      recipes: {
+        field: {
+          input: {
+            css: { color: { ref: "colors.text" } },
+            pseudo: {
+              placeholder: {
+                css: { color: { ref: "colors.placeholder" } },
+                states: [{ state: "disabled", css: { opacity: "0.5" } }],
+              },
+              after: { css: { content: '"*"' } },
+            },
+            variants: { bare: { pseudo: { after: null } } },
+          },
+        },
+      },
+    },
+    globals: { elements: { input: { pseudo: { placeholder: { color: { ref: "colors.placeholder" } } } } } },
+  },
 };
 
 describe("profile round trip: raw → DTCG → raw", () => {
