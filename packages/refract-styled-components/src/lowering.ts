@@ -10,7 +10,7 @@
  * (`${({ theme }) => theme.…}`) and the theme object *is* the indirection.
  */
 import type { MediaDescriptor, MediaVariant } from "@theme-registry/refract";
-import { KNOWN_STATES, STATE_SELECTORS, orderStateOverrides as orderShared } from "@theme-registry/refract/adapter-kit";
+import { KNOWN_STATES, KNOWN_PSEUDOS, STATE_SELECTORS, orderStateOverrides as orderShared } from "@theme-registry/refract/adapter-kit";
 import type { Orientation, RuleSetOverride } from "@theme-registry/refract";
 
 // ---------------------------------------------------------------------------
@@ -22,6 +22,9 @@ export const SC_STATE_SELECTORS: Readonly<Record<string, string>> = STATE_SELECT
 
 /** The states the SC adapter can render (the validation set core threads into normalization). */
 export const SC_KNOWN_STATES: ReadonlyArray<string> = KNOWN_STATES;
+
+/** The pseudo-element names this adapter renders (nested as `&::placeholder`); core validates against it. */
+export const SC_KNOWN_PSEUDOS: ReadonlyArray<string> = KNOWN_PSEUDOS;
 
 /** Order state overrides in canonical order (breakpoint-scoped ones after the base state). */
 export const orderStateOverrides = (overrides: RuleSetOverride[]): RuleSetOverride[] => orderShared(overrides);

@@ -61,6 +61,9 @@ describe("dtcg-profile v1 schema", () => {
       d.$extensions["com.theme-registry.refract.profile"].recipes.components.buttons.primary.css.color = { ref: "colors.brand" };
     }],
     ["recipes for an unknown subsystem", d => (d.$extensions["com.theme-registry.refract.profile"].recipes.buttons = {})],
+    ["an unknown pseudo-element name", d => {
+      d.$extensions["com.theme-registry.refract.profile"].recipes.components.buttons.primary.pseudo = { placehoder: { css: { color: "gray" } } };
+    }],
     ["an external that isn't a CSS variable", d => {
       d.colors.surface.$root.$extensions = { "com.theme-registry.refract.profile": { external: "colors.brand" } };
     }],

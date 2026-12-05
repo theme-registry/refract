@@ -49,6 +49,7 @@ export function defineAdapter<TUnit>(spec: AdapterSpec<TUnit>): ThemeAdapter<TUn
     name: spec.name,
     version: spec.version,
     allowedStates: spec.allowedStates,
+    allowedPseudos: spec.allowedPseudos,
     bind(model: ThemeModel, ctx: RenderContext): BoundAdapter<TUnit> {
       const b = spec.bind(model, ctx);
 

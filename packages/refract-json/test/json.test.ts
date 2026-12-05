@@ -214,3 +214,27 @@ describe("JSON — unified grammar (§12 Phase 4): carries the new model as data
     expect(overrides[1]).toMatchObject({ state: "hover", target: "lg" });
   });
 });
+
+describe("json adapter — pseudo blocks", () => {
+  it("keeps the pseudo-element on each override, any name accepted", () => {
+    const { json } = buildJson({
+      components: {
+        recipes: {
+          field: {
+            input: {
+              css: { color: "black" },
+              pseudo: {
+                placeholder: { css: { color: "gray" }, states: [{ state: "disabled", css: { opacity: "0.5" } }] },
+                "custom-part": { css: { color: "red" } },
+              },
+            },
+          },
+        },
+      },
+    });
+    const overrides = json.ruleSets?.["components.field.input"]?.overrides;
+    expect(overrides).toContainEqual({ pseudo: "placeholder", declarations: { color: { value: "gray" } } });
+    expect(overrides).toContainEqual({ state: "disabled", pseudo: "placeholder", declarations: { opacity: { value: "0.5" } } });
+    expect(overrides).toContainEqual(expect.objectContaining({ pseudo: "custom-part" }));
+  });
+});

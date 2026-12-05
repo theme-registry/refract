@@ -228,6 +228,8 @@ export type RecipeResponsiveOverride<
   has?: string;
   /** components: the sibling recipe whose condition this is (expanded over its variants). */
   within?: string;
+  /** components / globals: the pseudo-element this override styles (from a `pseudo` block). */
+  pseudo?: string;
   variant?: string;
   target?: string;
   orientation?: ResponsiveOrientation;
@@ -293,14 +295,56 @@ type RemoveIndexSignature<T> = {
  * (delta wins) or `null` to drop an inherited ref; `states` merge by state name and `responsive[]`
  * concatenates (see `mergeRecipe`). Variants don't nest — no `variants` inside a variant.
  */
+/** The pseudo-elements a `pseudo` block can style (CSS-family adapters; JSON keeps any name as data). */
+export type PseudoName =
+  | "before"
+  | "after"
+  | "placeholder"
+  | "selection"
+  | "marker"
+  | "first-line"
+  | "first-letter"
+  | "backdrop"
+  | "file-selector-button"
+  | "range-thumb"
+  | "range-track";
+
+/**
+ * One pseudo-element's block: the same shape as the item it sits on (a component's `css`, a globals
+ * element's flat declarations) plus its own `states` / `responsive`. Those conditions describe the
+ * element — `{ state: "disabled" }` → `.x[disabled]::placeholder`. No `variants`, no nested `pseudo`.
+ * `before` / `after` must set `content`.
+ */
+export type RecipePseudoBlock<
+  TProps extends Record<string, unknown>,
+  TBreakpoint extends string = string,
+> = RemoveIndexSignature<TProps> & {
+  states?: RecipeStates<TProps>;
+  responsive?: RecipeResponsiveOverride<TProps, TBreakpoint>[];
+  [property: string]: unknown;
+};
+
+/** A recipe item's `pseudo` blocks, keyed by pseudo-element. In a variant delta, `null` drops an inherited block. */
+export type RecipePseudoBlocks<
+  TProps extends Record<string, unknown>,
+  TBreakpoint extends string = string,
+> = { [K in PseudoName]?: RecipePseudoBlock<TProps, TBreakpoint> | null };
+
+/** `pseudo` is typed only where it renders (components, globals); elsewhere the key is `never`. */
+type PseudoKey<TProps extends Record<string, unknown>, TBreakpoint extends string, TPseudo extends boolean> =
+  TPseudo extends true ? RecipePseudoBlocks<TProps, TBreakpoint> : never;
+
 export type RecipeVariantModifier<
   TProps extends Record<string, unknown>,
   TBreakpoint extends string = string,
+  TPseudo extends boolean = false,
 > = RemoveIndexSignature<{ [K in keyof TProps]?: TProps[K] | null }> & {
   /** Merged into the recipe's states by state name (a shared state shallow-merges, delta wins). */
   states?: RecipeStates<TProps>;
   /** Appended after the recipe's own responsive entries. */
   responsive?: RecipeResponsiveOverride<TProps, TBreakpoint>[];
+  /** Merged into the recipe's `pseudo` blocks by pseudo-element name (components only). */
+  pseudo?: PseudoKey<TProps, TBreakpoint, TPseudo>;
   /** A prop delta (delta wins) or `null` to drop an inherited ref. */
   [property: string]: unknown;
 };
@@ -317,6 +361,8 @@ export type GlobalsElementVariantModifier<
 > = {
   responsive?: RecipeResponsiveOverride<TProps, TBreakpoint>[];
   states?: RecipeStates<TProps>;
+  /** Pseudo-element blocks on the variant's selector (`a.subtle::after`); add to the element's own. */
+  pseudo?: RecipePseudoBlocks<TProps, TBreakpoint>;
   /** A prop delta (delta wins) or `null` to drop an inherited ref. */
   [property: string]: unknown;
 };
@@ -326,10 +372,14 @@ export type RecipeVariantDefinition<
   TBreakpoint extends string = string,
   /** dec.7 — the variant-modifier shape. Recipes default to the FLAT modifier; globals pass the rich one. */
   TVariantMod = RecipeVariantModifier<TProps, TBreakpoint>,
+  /** Whether the item takes `pseudo` blocks (components, globals). */
+  TPseudo extends boolean = false,
 > = RemoveIndexSignature<TProps> & {
   responsive?: RecipeResponsiveOverride<TProps, TBreakpoint>[];
   /** Grouped state condition map — `{ hover: {…decls}, disabled: {…decls} }`; flattened into overrides. */
   states?: RecipeStates<TProps>;
+  /** Pseudo-element blocks (`{ placeholder: { css, states? } }`) — components and globals only. */
+  pseudo?: PseudoKey<TProps, TBreakpoint, TPseudo>;
   /**
    * §7A — modifier deltas layered on this recipe/element. A pre-pass in `normalizeRecipeGroup` expands
    * each into a flat sibling named `<recipe>-<variant>` (via `mergeRecipe`), then the ordinary
@@ -343,7 +393,11 @@ export type RecipeVariantDefinition<
 export type RecipeGroupDefinition<
   TProps extends Record<string, unknown>,
   TBreakpoint extends string = string,
-> = Record<string, RecipeVariantDefinition<TProps, TBreakpoint>>;
+  TPseudo extends boolean = false,
+> = Record<
+  string,
+  RecipeVariantDefinition<TProps, TBreakpoint, RecipeVariantModifier<TProps, TBreakpoint, TPseudo>, TPseudo>
+>;
 
 /**
  * The authored `recipes:` block — a map of group name → {@link RecipeGroupDefinition}
@@ -353,7 +407,8 @@ export type RecipeGroupDefinition<
 export type RecipeBlock<
   TProps extends Record<string, unknown>,
   TBreakpoint extends string = string,
-> = Record<string, RecipeGroupDefinition<TProps, TBreakpoint>>;
+  TPseudo extends boolean = false,
+> = Record<string, RecipeGroupDefinition<TProps, TBreakpoint, TPseudo>>;
 
 export type NormalizedRecipeVariant<
   TProps extends Record<string, unknown>,

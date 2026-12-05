@@ -17,6 +17,8 @@ import { interpretComponentsRecipeVariant } from "./recipes";
 
 export const componentsSubsystem: Subsystem = {
   key: "components",
+  // Component recipe items take `pseudo` blocks (`::placeholder`, `::before`, …).
+  pseudo: true,
   // No property pipeline — components own no primitive tokens.
   normalizeProperties(): NormalizedProperties {
     return {};
