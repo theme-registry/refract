@@ -56,6 +56,7 @@ Nothing is guessed: check `parseDTCGGraph(doc).diagnostics` before trusting an i
 | `color` | `colors["<group path>"]`, token name = variant, `$root` = base, minus a leading `color` group. `panel.alert.danger.hover` → `colors.panel-alert-danger.hover`. Always `tones: false`. |
 | `dimension` | By path keyword: radius → `borders.radius`; border-width → `borders.width`; font size / line height / letter spacing → `typography`; blur → `effects.blur`; gutter → `layout.gutters`; padding / gap / spacing → `layout.spacing`; size / width / height → `layout.sizes`. |
 | `shadow` | `effects.shadow.<name>` as structured layers; each layer's `color` is the `colors.*` path of the colour it aliases (a literal gets its own `colors.shadow-<name>`). |
+| `gradient` | `effects.gradient.<name>`, a top-to-bottom linear gradient (DTCG has no type or angle); each stop's `color` is the `colors.*` path of the colour it aliases. A literal stop colour → `report.unmapped`, not guessed. |
 | `typography` | A typography **recipe** per text style (`typography.recipes.text.heading-h1` → class `…-typography-text-heading-h1`), its fields naming per-style typography variants. |
 | `fontFamily` / `fontWeight` / `duration` / `cubicBezier` / `strokeStyle` / `transition` / `border` | The matching `typography`, `animation`, `borders` or `effects` property. |
 

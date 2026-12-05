@@ -25,7 +25,8 @@ job. The core shapes:
 | `SubsystemModel` | one subsystem's `{ properties, ruleSets }` |
 | `PropertyModel` | a token: base value + variants + responsive overrides, all as `Ref`s |
 | `RuleSet` / `RuleSetGroup` | a recipe/structural rule-set: `declarations` + `overrides` (states + responsive), tagged `kind: "recipe" \| "utility" \| "reset" \| "globals"`. `"reset"` targets a `:where(selector)` normalization layer; `"globals"` a bare-selector themed element carrying delta-only `variants` |
-| `Ref` | a value: `{ ref?, value?, fn?, arg?, wrap? }` — a token path, a literal, and/or a derivation |
+| `Ref` | a value: `{ ref?, value?, fn?, arg?, wrap?, struct? }` — a token path, a literal, and/or a derivation |
+| `StructuredValue` | `Ref.struct` on an effects token: `ShadowLayer[]`, `TransitionPart[]` or `GradientLayer[]` (`{ type, angle?, shape?, position?, stops: [{ color, at? }] }`, first layer on top). Colours inside are `colors.*` token paths the adapter resolves (`var()`, `$var`, a theme read); a gradient stop may also be `"transparent"` |
 
 A `Ref` is the crux of format-neutrality. `{ ref: "colors.brand", value: "#4c6ef5" }`
 lets the adapter choose: emit `var(--dt-color--brand)` (CSS), `$dt-colors-brand` (SCSS),

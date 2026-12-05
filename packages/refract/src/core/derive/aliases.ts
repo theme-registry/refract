@@ -41,6 +41,7 @@ const PROPERTY_KINDS: Record<string, string> = {
   "layout.sizes": "length",
   "effects.shadow": "shadow",
   "effects.transitions": "transition",
+  "effects.gradient": "gradient",
   "effects.opacity": "number",
   "effects.zIndex": "number",
   "effects.blur": "length",

@@ -112,6 +112,24 @@ const convert = (type: DTCGTokenType | "unknown", value: unknown, raw: unknown, 
         return { ...out, color, ...(l.inset === true ? { inset: true } : {}) };
       });
     }
+    case "gradient": {
+      // §27: the stops; the type and geometry come from the token's profile extension.
+      const stops = Array.isArray(raw) ? raw : [];
+      return {
+        stops: stops.map((stop, i) => {
+          const s = stop as Json;
+          const color = aliasPath(s.color);
+          const literal = isObject(s.color) ? (s.color as Json) : undefined;
+          if (!color && literal && literal.alpha === 0) {
+            return { color: "transparent", ...(typeof s.position === "number" ? { at: Math.round(s.position * 10000) / 100 } : {}) };
+          }
+          if (!color || !color.startsWith("colors.")) {
+            return fail(`${where}: gradient stop ${i}'s colour must be an alias into colors (e.g. "{colors.amber.100}") or transparent`);
+          }
+          return { color, ...(typeof s.position === "number" ? { at: Math.round(s.position * 10000) / 100 } : {}) };
+        }),
+      };
+    }
     case "transition": {
       const parts = Array.isArray(value) ? value : [value];
       return parts.map(part => {
@@ -127,6 +145,18 @@ const convert = (type: DTCGTokenType | "unknown", value: unknown, raw: unknown, 
     default:
       return fail(`${where}: ${type} tokens have no refract property`);
   }
+};
+
+/** A gradient's stops + its extension geometry (`type`, `angle`, …; `auto` = stops whose position CSS places). */
+const withGradientGeometry = (value: Json, geometry: unknown): Json => {
+  const { auto, ...rest } = isObject(geometry) ? geometry : { type: "linear", angle: 180 };
+  const unset = new Set(Array.isArray(auto) ? auto : []);
+  const stops = (value.stops as Json[]).map((stop, i) => {
+    if (!unset.has(i)) return stop;
+    const { at: _at, ...own } = stop;
+    return own;
+  });
+  return { ...rest, ...value, stops };
 };
 
 /**
@@ -184,6 +214,9 @@ const readResponsive = (
       out.ref = entry.variant;
     } else {
       out.base = extensionValue(type, entry.$value, `${where}.responsive[${i}]`);
+      if (type === "gradient" && isObject(out.base) && !("ref" in out.base)) {
+        out.base = withGradientGeometry(out.base as Json, entry.gradient);
+      }
     }
     return out;
   });
@@ -246,6 +279,9 @@ const readProperty = (sub: Subsystem, property: string, group: Json, graphOf: (i
       // A raw colour derivation names a same-property source by variant name, or omits ref for the base.
       const own = ref === where ? undefined : ref.startsWith(`${where}.`) ? ref.slice(where.length + 1) : ref;
       value = own === undefined ? { modifiers: tokenExt.derive.modifiers } : { ref: own, modifiers: tokenExt.derive.modifiers };
+    }
+    if (t!.type === "gradient" && isObject(value) && !("ref" in value)) {
+      value = withGradientGeometry(value, tokenExt.gradient);
     }
     if (tokenExt.keyword !== undefined) {
       // An easing keyword behind a bezier: the whole value for an easing, the timing function of a transition.

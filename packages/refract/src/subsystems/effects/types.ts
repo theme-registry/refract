@@ -1,5 +1,7 @@
 import type { PropertyValue, RecipeBlock } from "../../core/normalize";
 import type {
+  GradientInput,
+  GradientLayerInput,
   ShadowInput,
   ShadowLayerInput,
   TransitionInput,
@@ -46,6 +48,9 @@ export type StructuredProperty<TInput, TLeaf> =
 export type ShadowValue = StructuredProperty<ShadowInput, ShadowLayerInput>;
 /** Authored transition property (§15) — structured single-part base + structured variants/modes. */
 export type TransitionValue = StructuredProperty<TransitionInput, TransitionPartInput>;
+/** Authored gradient property (§27) — a gradient at the top level + named gradients as `variants`.
+ *  A variant / responsive entry / mode merges onto its source (`stops` replaces the list). */
+export type GradientValue = StructuredProperty<GradientInput, GradientLayerInput>;
 export type BlurValue = PropertyValue<number | string>;
 export type ZIndexValue = PropertyValue<number>;
 export type OpacityValue = PropertyValue<number>;
@@ -58,6 +63,7 @@ export type OpacityValue = PropertyValue<number>;
  */
 export type EffectsRecipeProps = {
   boxShadow?: string;
+  backgroundImage?: string;
   opacity?: string;
   blur?: string;
   transition?: string;
@@ -74,7 +80,8 @@ export type EffectsRecipeProps = {
 export type EffectsPropertyValue =
   | PropertyValue<string | number>
   | ShadowValue
-  | TransitionValue;
+  | TransitionValue
+  | GradientValue;
 
 /**
  * The authored `raw.effects` slice (§8a). An **open** map: keys are effects property names

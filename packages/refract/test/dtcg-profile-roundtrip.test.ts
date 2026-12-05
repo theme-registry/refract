@@ -54,6 +54,24 @@ const cases: Record<string, unknown> = {
       },
     },
   },
+  gradients: {
+    breakpoints: { md: 768 },
+    colors: { amber: { base: "#f59f00", steps: [100, 300] }, blue: { base: "#1c7ed6", steps: [700] }, surface: "#ffffff" },
+    effects: {
+      gradient: {
+        angle: 90,
+        stops: [{ color: "colors.amber.100", at: 0 }, { color: "colors.amber.300" }, { color: "colors.blue.700", at: 100 }],
+        variants: {
+          vertical: { angle: 180 },
+          glow: { type: "radial", shape: "circle", position: [30, 20] },
+          wheel: { type: "conic", angle: 45 },
+          fade: { stops: [{ color: "colors.surface" }, { color: "transparent" }] },
+        },
+        responsive: [{ breakpoint: "md", target: "vertical", angle: 135 }],
+      },
+      recipes: { bg: { hero: { backgroundImage: "glow" } } },
+    },
+  },
   "pseudo blocks": {
     colors: { text: "#222222", placeholder: "#888888" },
     components: {

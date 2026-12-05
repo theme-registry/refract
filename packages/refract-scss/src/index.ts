@@ -19,7 +19,7 @@
  *
  * Worked reference: `src/adapters/css/`. Core stays format-agnostic; all naming + state handling live here.
  */
-import type { Literal, Ref, RuleSet, RuleSetOverride, ThemeModel } from "@theme-registry/refract";
+import type { GradientLayer, Literal, Ref, RuleSet, RuleSetOverride, ThemeModel } from "@theme-registry/refract";
 import { buildTokenMap, mergeComponentRuleSet, parseRuleSetReference } from "@theme-registry/refract";
 import type { MergedRuleSet } from "@theme-registry/refract";
 import type { MediaDescriptor, MediaVariant } from "@theme-registry/refract";
@@ -123,12 +123,44 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
 
       const applyWrap = (value: string, wrap?: string): string => (wrap ? `${wrap}(${value})` : value);
 
+      /** A structured gradient token (§27) — its layers carry `stops`. */
+      const gradientOf = (ref: Ref | undefined): GradientLayer[] | undefined => {
+        const first = ref?.struct?.[0] as { stops?: unknown } | undefined;
+        return first && typeof first === "object" && Array.isArray(first.stops) ? (ref!.struct as GradientLayer[]) : undefined;
+      };
+
+      /** Compose a gradient to Sass text: stop colours as `$variables`, or their resolved values when inlined. */
+      const composeGradient = (layers: GradientLayer[], inline: boolean): string =>
+        layers
+          .map(layer => {
+            const at = layer.position ? `at ${layer.position[0]}% ${layer.position[1]}%` : undefined;
+            const lead =
+              layer.type === "linear"
+                ? `${layer.angle ?? 180}deg`
+                : layer.type === "radial"
+                  ? [layer.shape, at].filter(Boolean).join(" ")
+                  : [layer.angle !== undefined ? `from ${layer.angle}deg` : undefined, at].filter(Boolean).join(" ");
+            const stops = layer.stops.map(stop => {
+              const color =
+                stop.color === "transparent"
+                  ? stop.color
+                  : inline
+                    ? String(safeResolve(stop.color) ?? stop.color)
+                    : scssVarName(stop.color, prefix);
+              return stop.at !== undefined ? `${color} ${stop.at}%` : color;
+            });
+            return `${layer.type}-gradient(${[lead, ...stops].filter(Boolean).join(", ")})`;
+          })
+          .join(", ");
+
       /** Render one declaration value: a `$var` ref (default), or a baked literal (inline). */
       const renderValue = (ref: Ref, inline: boolean): string => {
         if (ref.ref !== undefined) {
           // §W6b — an external token has no `$var`; reference the parent's CSS variable directly.
           const external = tokenMap[ref.ref]?.external;
           if (external !== undefined) return applyWrap(`var(${external})`, ref.wrap);
+          const gradient = inline ? gradientOf(tokenMap[ref.ref]) : undefined;
+          if (gradient) return composeGradient(gradient, true);
           if (inline) return applyWrap(formatTokenValue(ref.ref, safeResolve(ref.ref) ?? ref.value), ref.wrap);
           return applyWrap(scssVarName(ref.ref, prefix), ref.wrap);
         }
@@ -292,6 +324,11 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
         for (const [path, ref] of Object.entries(tokenMap)) {
           if (!path.startsWith(prefixDot)) continue;
           if (ref.external !== undefined) continue; // §W6b — parent owns the var; define no `$var`
+          const gradient = gradientOf(ref);
+          if (gradient) {
+            lines.push(`${scssVarName(path, prefix)}: ${composeGradient(gradient, false)};`);
+            continue;
+          }
           const value = safeResolve(path) ?? ref.value;
           if (value === undefined) continue;
           lines.push(`${scssVarName(path, prefix)}: ${formatTokenValue(path, value)};`);
