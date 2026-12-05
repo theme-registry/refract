@@ -2504,7 +2504,7 @@ primary: { base: <span class="s">"#4dabf7"</span>, harmony: { triadic: [<span cl
                 </tbody>
               </table>
             </div>
-            <p>Recipes also take <code>states</code> (<code>:hover</code>, <code>[disabled]</code>, …), a <code>responsive</code> list, and <code>variant:</code> / <code>target:</code> swaps — see the Concepts pages.</p>
+            <p>Recipes also take <code>states</code> (<code>:hover</code>, <code>:disabled</code>, …), a <code>responsive</code> list, and <code>variant:</code> / <code>target:</code> swaps — see the Concepts pages.</p>
             <div class="codeblock">
               <div class="cb-head"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-file">colors.recipes.ts</span><button class="cb-copy" data-copy>Copy</button></div>
               <pre>colors.recipes: {
@@ -2782,7 +2782,7 @@ effects: {
                 </tbody>
               </table>
             </div>
-            <p>Recipe declarations resolve to token-path refs — <code>boxShadow: "lg"</code> → <code>effects.shadow.lg</code> → <code>var(--dt-effects-shadow-lg)</code>. Recipes also take <code>states</code> (<code>:hover</code>, <code>[disabled]</code>, …) and a <code>responsive</code> list (<code>@media</code> overrides) — see the Concepts pages.</p>
+            <p>Recipe declarations resolve to token-path refs — <code>boxShadow: "lg"</code> → <code>effects.shadow.lg</code> → <code>var(--dt-effects-shadow-lg)</code>. Recipes also take <code>states</code> (<code>:hover</code>, <code>:disabled</code>, …) and a <code>responsive</code> list (<code>@media</code> overrides) — see the Concepts pages.</p>
             <div class="codeblock">
               <div class="cb-head"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-file">effects.recipes.ts</span><button class="cb-copy" data-copy>Copy</button></div>
               <pre>effects.recipes: {
@@ -3300,7 +3300,7 @@ sizes:       { base: <span class="s">"40rem"</span>, variants: { sm: <span class
                   <tr><td class="prop">css</td><td class="ty">Record&lt;string, CssDeltaValue&gt;</td><td>The own CSS delta rendered on the <code>dt-components-…</code> class. <b>Literal-first</b> (see the note above): a bare string / number is a raw literal, and <code>ref("…")</code> / <code>{ ref: "…" }</code> is a token reference → <code>var(--…)</code>.</td></tr>
                   <tr><td class="prop">states</td><td class="ty">StateEntry[]</td><td>Own-delta state overrides — a list of <code>{ state?, has?, within?, target?, … }</code>; each carries a <code>css</code> block (e.g. <code>{ state: "hover", css: {…} }</code>). <code>state</code> is a CSS state or <code>aria-&lt;name&gt;</code>; <code>has</code> is what the element contains; <code>within</code> names the sibling recipe whose condition it is; <code>target</code> scopes onto a variant sibling.</td></tr>
                   <tr><td class="prop">responsive</td><td class="ty">ResponsiveEntry[]</td><td>Own-delta <code>@media</code> overrides; each carries a <code>css</code> block.</td></tr>
-                  <tr><td class="prop">pseudo</td><td class="ty">PseudoBlocks</td><td>Pseudo-element blocks keyed by name (<code>placeholder</code>, <code>before</code>, <code>range-thumb</code>, …): each a <code>css</code> block plus its own <code>states</code> / <code>responsive</code>, whose conditions describe the element (<code>.x[disabled]::placeholder</code>). <code>before</code> / <code>after</code> must set <code>content</code>.</td></tr>
+                  <tr><td class="prop">pseudo</td><td class="ty">PseudoBlocks</td><td>Pseudo-element blocks keyed by name (<code>placeholder</code>, <code>before</code>, <code>range-thumb</code>, …): each a <code>css</code> block plus its own <code>states</code> / <code>responsive</code>, whose conditions describe the element (<code>.x:is(:disabled, [disabled])::placeholder</code>). <code>before</code> / <code>after</code> must set <code>content</code>.</td></tr>
                 </tbody>
               </table>
             </div>
@@ -3399,7 +3399,7 @@ checkbox: {
   } } },
 }
 <span class="c">// .dt-components-field-input::placeholder { color: var(--dt-colors-text-placeholder); }</span>
-<span class="c">// .dt-components-field-input[disabled]::placeholder { opacity: 0.5; }</span>
+<span class="c">// .dt-components-field-input:is(:disabled, [disabled])::placeholder { opacity: 0.5; }</span>
 <span class="c">// .dt-components-checkbox-root:has(:checked) .dt-components-checkbox-box::before { opacity: 1; }</span></pre>
             </div>
           </div>
@@ -3707,7 +3707,7 @@ solid.brand: {
         <section class="doc-section" id="c-states">
           <div class="eyebrow">Core concepts <b>/ States</b></div>
           <h2>States</h2>
-          <p class="lead">A recipe's <code>states</code> map compiles to selector rules — <code>:hover</code>, <code>[disabled]</code>, focus, and so on. The <b>adapter</b> owns the set of known states; core validates every <code>state:</code> ref against it (so a typo is a build error, not silent CSS).</p>
+          <p class="lead">A recipe's <code>states</code> map compiles to selector rules — <code>:hover</code>, <code>:disabled</code>, focus, and so on. The <b>adapter</b> owns the set of known states; core validates every <code>state:</code> ref against it (so a typo is a build error, not silent CSS).</p>
           <div class="codeblock">
             <div class="cb-head"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-file">colors.recipes.ts</span><button class="cb-copy" data-copy>Copy</button></div>
             <pre>solid.brand: {
@@ -3723,9 +3723,9 @@ solid.brand: {
             <div class="cb-head"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-file">emitted</span><button class="cb-copy" data-copy>Copy</button></div>
             <pre><span class="se">.dt-colors-solid-brand</span> { background: <span class="k">var</span>(--dt-colors-brand); color: <span class="k">var</span>(--dt-colors-brand-text); }
 <span class="se">.dt-colors-solid-brand:hover</span> { background: <span class="k">var</span>(--dt-colors-brand-dark); }
-<span class="se">.dt-colors-solid-brand[disabled]</span> { background: <span class="k">var</span>(--dt-colors-brand-lighter); color: <span class="k">var</span>(--dt-colors-brand-dark); }</pre>
+<span class="se">.dt-colors-solid-brand:is(:disabled, [disabled])</span> { background: <span class="k">var</span>(--dt-colors-brand-lighter); color: <span class="k">var</span>(--dt-colors-brand-dark); }</pre>
           </div>
-          <p>Each state key maps to a selector — <code>hover</code> → <code>:hover</code>, <code>disabled</code> → <code>[disabled]</code> — on the recipe's own class.</p>
+          <p>Each state key maps to a selector — <code>hover</code> → <code>:hover</code>, <code>disabled</code> → <code>:is(:disabled, [disabled])</code> (so a control inside a <code>&lt;fieldset disabled&gt;</code> matches too) — on the recipe's own class.</p>
 
           <h3>Rules &amp; edge cases</h3>
           <ul>
@@ -3841,7 +3841,7 @@ spacing.responsive: [{ breakpoint: <span class="s">"sm"</span>, target: <span cl
           <ul>
             <li><b>A ref / scalar prop replaces</b> — a ref is one atomic pointer; if the variant sets it, it wins, else it inherits.</li>
             <li><b><code>css</code> shallow-merges by property</b> — <code>{ …base.css, …delta.css }</code>, so <code>sm</code> nudges only <code>gap</code>.</li>
-            <li><b><code>states</code> merge by state name</b> — union of keys; a shared state's declarations shallow-merge (delta wins).</li>
+            <li><b><code>states</code> merge by state name</b> — union of keys; a shared state's <code>css</code> merges per property (delta wins), so a variant can change one declaration of <code>hover</code> and keep the rest.</li>
             <li><b><code>responsive[]</code> concatenates</b> — <code>base ++ delta</code>, delta appended (higher source order).</li>
           </ul>
 
@@ -4944,14 +4944,14 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
           <div class="note"><b>What the lineage proves — and doesn't.</b> The <b>design</b> (author → override → runtime-or-prebuilt, foundations included) is battle-tested across real multi-brand estates: a flagship + ~130 regional sites on one shared infrastructure; a multi-brand media group with per-brand child overrides side by side; a pan-European NGO federation, override-per-member at federation scale; and a multi-identity civic institution, distinct identities on one platform without forking. <b>The idea has the better part of a decade of production behind it; the published package is new</b> — a clean, standardized rewrite that earns its own miles. Client names are withheld — the credibility is in the shapes, not the logos.</div>
 
           <h3>Tested &amp; gated</h3>
-          <p>Beta doesn't mean untested. refract ships with a real safety net: <b data-q="testcases">986</b> tests across <b data-q="testfiles">87</b> files (unit · golden-output · integration), and <b>every push to <code>main</code> runs five gates in CI</b> — a green run is a precondition for merge and for the docs deploy. The counts and budgets on this page are <b>drift-gated against a live compile</b>, so they can't quietly go stale.</p>
+          <p>Beta doesn't mean untested. refract ships with a real safety net: <b data-q="testcases">988</b> tests across <b data-q="testfiles">87</b> files (unit · golden-output · integration), and <b>every push to <code>main</code> runs five gates in CI</b> — a green run is a precondition for merge and for the docs deploy. The counts and budgets on this page are <b>drift-gated against a live compile</b>, so they can't quietly go stale.</p>
           <div class="tbl-wrap">
             <table class="doc-table">
               <thead><tr><th>CI gate</th><th>What every push must pass</th></tr></thead>
               <tbody>
                 <tr><td class="prop">Build</td><td><code>pnpm -r build</code> — every package compiles</td></tr>
                 <tr><td class="prop">Typecheck</td><td><code>pnpm -r typecheck</code> — no <code>tsc</code> errors across the monorepo</td></tr>
-                <tr><td class="prop">Test</td><td><code>pnpm -r test</code> — the full <b data-q="testcases">986</b>-case suite</td></tr>
+                <tr><td class="prop">Test</td><td><code>pnpm -r test</code> — the full <b data-q="testcases">988</b>-case suite</td></tr>
                 <tr><td class="prop">Docs drift</td><td><code>docs:validate</code> — every documented error message, emitted name, perf figure, and the counts above are checked against the live library</td></tr>
                 <tr><td class="prop">Size budget</td><td><code>pnpm run size</code> — the gzip footprint stays under a committed ceiling (below)</td></tr>
               </tbody>
@@ -5281,7 +5281,7 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
         '<div class="dd-ramp" style="margin:6px 0 12px">' + brandRamp + '</div>' +
         '<div class="dd-note"><code>scale</code> — absolute-L ladder 100–900 (<code>L = (1000 − label)/10</code>)</div>' +
         '<div class="dd-ramp" style="margin-top:6px">' + numRamp + '</div>') +
-      grp("Recipes + states", "solid / outline · :hover / [disabled]", ["states"],
+      grp("Recipes + states", "solid / outline · :hover / :disabled", ["states"],
         '<div class="dd-surface dd-row">' +
           '<button class="dt-colors-solid-brand" style="' + btnStyle + '">solid.brand</button>' +
           '<button class="dt-colors-solid-brand" style="' + btnStyle + '" disabled>disabled</button>' +
@@ -5415,11 +5415,11 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
   }
   function cStates(t) {
     var b = t.classes.colors.solid.brand;
-    return grp("Hover & disabled", ":hover / [disabled] selector rules", ["states"],
+    return grp("Hover & disabled", ":hover / :disabled selector rules", ["states"],
       '<div class="dd-surface dd-row">' +
         '<button class="' + b + '" style="' + btnStyle + '">hover me</button>' +
         '<button class="' + b + '" style="' + btnStyle + '" disabled>disabled</button>' +
-      '</div><div class="dd-note">Hover swaps the background to <code>brand.dark</code>; the disabled attribute picks up the <code>[disabled]</code> rule — both authored in the recipe\'s <code>states</code> map.</div>');
+      '</div><div class="dd-note">Hover swaps the background to <code>brand.dark</code>; the disabled attribute picks up the <code>:disabled</code> rule — both authored in the recipe\'s <code>states</code> map.</div>');
   }
   function cVariants(t) {
     var ramp = ["", "light", "lighter", "dark", "darker"].map(function (s) {

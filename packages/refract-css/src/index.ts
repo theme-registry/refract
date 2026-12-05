@@ -489,7 +489,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
       };
 
       // Per-recipe delivery: the subsystem's own rules for one variant (base + its state/breakpoint
-      // rules — `selectorBelongsToRecipe` keeps `.cls`, `.cls:hover`, `.cls[disabled]`).
+      // rules — `selectorBelongsToRecipe` keeps `.cls`, `.cls:hover`, `.cls[aria-invalid="true"]`).
       const renderRecipe = (subsystem: string, group: string, variant: string): string => {
         const sub = lowered[subsystem];
         const base = selectorFor(subsystem, group, variant);

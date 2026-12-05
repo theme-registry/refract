@@ -312,7 +312,7 @@ export type PseudoName =
 /**
  * One pseudo-element's block: the same shape as the item it sits on (a component's `css`, a globals
  * element's flat declarations) plus its own `states` / `responsive`. Those conditions describe the
- * element — `{ state: "disabled" }` → `.x[disabled]::placeholder`. No `variants`, no nested `pseudo`.
+ * element — `{ state: "disabled" }` → `.x:is(:disabled, [disabled])::placeholder`. No `variants`, no nested `pseudo`.
  * `before` / `after` must set `content`.
  */
 export type RecipePseudoBlock<
