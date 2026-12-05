@@ -39,6 +39,7 @@ export const interpretComponentsRecipeVariant = (
       has?: string;
       within?: string;
       pseudo?: string;
+      mode?: string | readonly string[];
     };
     const override: InterpretedRecipeOverride<string> = {
       declarations: interpretCssDelta(e.css),
@@ -57,6 +58,7 @@ export const interpretComponentsRecipeVariant = (
     if (e.target) override.target = e.target; // dec.8 — scope onto the `<item>-<target>` sibling
     if (e.has) override.has = e.has; // what the element contains (`:has(<state>)`), validated in normalize
     if (e.within) override.within = e.within; // whose condition: a sibling recipe (its root), validated in normalize
+    if (e.mode !== undefined) override.mode = e.mode; // a mode condition on the element (`[data-size="sm"]`)
     if (e.pseudo) override.pseudo = e.pseudo; // the pseudo-element it styles (a `pseudo` block), validated in normalize
     return override;
   });

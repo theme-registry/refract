@@ -20,6 +20,7 @@
  */
 
 import { PSEUDO_SELECTORS } from "./pseudo";
+import { modeValues, splitMode, type ModeCondition } from "./modes";
 
 export { PSEUDO_SELECTORS, KNOWN_PSEUDOS, PSEUDOS_WITH_CONTENT } from "./pseudo";
 
@@ -106,12 +107,32 @@ const ORDER: Record<string, number> = Object.fromEntries(KNOWN_STATES.map((name,
 const LAST = Number.MAX_SAFE_INTEGER;
 
 /** The condition part of a state override — what {@link conditionSuffix} reads. `pseudo` names the
- *  pseudo-element the rule styles (from a `pseudo` block); the state / `has` still describe the element. */
-export type StateCondition = { state?: string; has?: string; pseudo?: string; within?: string };
+ *  pseudo-element the rule styles (from a `pseudo` block); the mode / state / `has` describe the element. */
+export type StateCondition = { state?: string; has?: string; pseudo?: string; within?: string; mode?: ModeCondition };
 
-/** The element-condition part of a suffix: its own state, then its `has`. `""` when neither; `undefined` on an unknown name. */
-const elementSuffix = (condition: StateCondition): string | undefined => {
-  let suffix = "";
+/**
+ * Adapter options for mode selectors. `modePrefix` is the optional attribute prefix (`"df"` →
+ * `data-df-size`, and `data-df-theme` for the theme mode), set per adapter — give every adapter the same one.
+ */
+export type ModeSelectorOptions = { modePrefix?: string };
+
+/** The attribute a mode is set with: `data-<mode>`, or `data-<prefix>-<mode>`. */
+export const modeAttribute = (mode: string, options?: ModeSelectorOptions): string =>
+  `data-${options?.modePrefix ? `${options.modePrefix}-` : ""}${mode}`;
+
+/** One mode value as an attribute selector: `"size.sm"` → `[data-size="sm"]`, `"dark"` → `[data-theme="dark"]`. */
+export const modeSelector = (written: string, options?: ModeSelectorOptions): string => {
+  const { mode, value } = splitMode(written);
+  return `[${modeAttribute(mode, options)}="${value}"]`;
+};
+
+/**
+ * The element-condition part of a suffix (ADR 0002: one piece per condition): its mode(s) — a
+ * combination in its sorted order — then its own state, then its `has`. `""` when none; `undefined` on
+ * an unknown name.
+ */
+const elementSuffix = (condition: StateCondition, options?: ModeSelectorOptions): string | undefined => {
+  let suffix = condition.mode === undefined ? "" : modeValues(condition.mode).map(m => modeSelector(m, options)).join("");
   if (condition.state !== undefined) {
     const own = STATE_SELECTORS[condition.state];
     if (!own) return undefined;
@@ -132,8 +153,8 @@ const elementSuffix = (condition: StateCondition): string | undefined => {
  * `{ state: "disabled", pseudo: "placeholder" }` → `[":is(:disabled, [disabled])::placeholder"]`.
  * `undefined` when a name is unknown or the override has no condition at all.
  */
-export const conditionSuffixes = (condition: StateCondition): string[] | undefined => {
-  const element = elementSuffix(condition);
+export const conditionSuffixes = (condition: StateCondition, options?: ModeSelectorOptions): string[] | undefined => {
+  const element = elementSuffix(condition, options);
   if (element === undefined) return undefined;
   if (condition.pseudo === undefined) return element ? [element] : undefined;
   const pseudo = PSEUDO_SELECTORS[condition.pseudo];
@@ -153,25 +174,30 @@ export const pseudoSuffixes = (pseudo: string | undefined): string[] | undefined
  * `undefined` when a name is unknown (core has already rejected it for the CSS-family adapters).
  * For a vendor pseudo-element family this is only the first selector — use {@link conditionSuffixes}.
  */
-export const conditionSuffix = (condition: StateCondition): string | undefined => conditionSuffixes(condition)?.[0];
+export const conditionSuffix = (condition: StateCondition, options?: ModeSelectorOptions): string | undefined =>
+  conditionSuffixes(condition, options)?.[0];
 
-/** The state / `has` part of a suffix alone (no pseudo-element) — the condition a `within` puts on its sibling. */
-export const elementConditionSuffix = (condition: StateCondition): string | undefined =>
-  elementSuffix(condition) || undefined;
+/** The mode / state / `has` part of a suffix alone (no pseudo-element) — the condition a `within` puts on
+ *  its sibling (`.root[data-size="sm"]:hover .part`). */
+export const elementConditionSuffix = (condition: StateCondition, options?: ModeSelectorOptions): string | undefined =>
+  elementSuffix(condition, options) || undefined;
 
-/** True for an override conditioned on a state, a `has`, a pseudo-element or a `within` sibling (the
- *  selector-built rules, not base / plain responsive). A pseudo entry with a breakpoint is one of these,
- *  wrapped in `@media`. */
+/** True for an override conditioned on a mode, a state, a `has`, a pseudo-element or a `within` sibling
+ *  (the selector-built rules, not base / plain responsive). A pseudo or mode entry with a breakpoint is
+ *  one of these, wrapped in `@media`. */
 export const isStateCondition = (condition: StateCondition): boolean =>
+  condition.mode !== undefined ||
   condition.state !== undefined ||
   condition.has !== undefined ||
   condition.pseudo !== undefined ||
   condition.within !== undefined;
 
 /**
- * Sort state overrides into canonical cascade order. A `has` entry sorts right after its state's own
- * entry (`checked`, then `has: "checked"`), and a `state` + `has` entry right after that state; at
- * equal condition, breakpoint-less before breakpointed, then authored order.
+ * Sort state overrides into canonical cascade order (ADR 0002). Per pseudo-element (the element itself
+ * first): entries with no condition of their own, then mode rules, then state rules, then mode + state
+ * rules. Within the state slots, a `has` entry sorts right after its state's own entry (`checked`, then
+ * `has: "checked"`), and a `state` + `has` entry right after that state; a single mode before a
+ * combination. At equal condition, breakpoint-less before breakpointed, then authored order.
  */
 export const orderStateOverrides = <T extends StateCondition & { breakpoint?: unknown }>(overrides: T[]): T[] => {
   // Pseudo-element rules come after the element's own state rules, one pseudo-element at a time in
@@ -192,11 +218,16 @@ export const orderStateOverrides = <T extends StateCondition & { breakpoint?: un
     .map(({ override }) => override);
 };
 
-const sortKey = (o: StateCondition, rank: ReadonlyMap<string, number>): number[] => [
-  o.pseudo === undefined ? 0 : (rank.get(o.pseudo) as number),
-  // An entry with no state / `has` of its own (a pseudo-element's base style, a part following its
-  // root's variant) leads its group.
-  o.state === undefined && o.has === undefined ? -1 : (ORDER[(o.state ?? o.has) as string] ?? LAST),
-  o.state === undefined ? 1 : 0,
-  o.has === undefined ? -1 : (ORDER[o.has] ?? LAST),
-];
+const sortKey = (o: StateCondition, rank: ReadonlyMap<string, number>): number[] => {
+  const stateless = o.state === undefined && o.has === undefined;
+  return [
+    o.pseudo === undefined ? 0 : (rank.get(o.pseudo) as number),
+    // ADR 0002 slots: no condition of its own (a pseudo-element's base style, a part following its
+    // root's variant) → mode → state → mode + state.
+    (o.mode === undefined ? 0 : 1) + (stateless ? 0 : 2),
+    stateless ? -1 : (ORDER[(o.state ?? o.has) as string] ?? LAST),
+    o.state === undefined ? 1 : 0,
+    o.has === undefined ? -1 : (ORDER[o.has] ?? LAST),
+    typeof o.mode === "object" ? 1 : 0,
+  ];
+};

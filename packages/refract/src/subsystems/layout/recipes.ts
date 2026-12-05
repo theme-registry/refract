@@ -21,6 +21,7 @@ const RESERVED_KEYS: ReadonlySet<string> = new Set([
   "variant",
   "target",
   "orientation",
+  "mode",
 ]);
 
 /** Recipe verb â the CSS declaration property names it expands to. Spacing verbs fan out (Y â top+bottom);
@@ -95,7 +96,7 @@ export const interpretLayoutRecipeVariant = (
   const base = interpretProps(variant.base, label);
 
   const responsive: InterpretedRecipeOverride<string>[] = variant.responsive.map(entry => {
-    const { breakpoint, query, state, variant: swap, target, orientation, container, size, ...rawDecls } =
+    const { breakpoint, query, state, variant: swap, target, orientation, container, size, mode, ...rawDecls } =
       entry as LayoutRecipeProps & {
         breakpoint?: string;
         query?: "min" | "max" | "exact";
@@ -105,6 +106,7 @@ export const interpretLayoutRecipeVariant = (
         orientation?: "landscape" | "portrait";
         container?: string;
         size?: string;
+        mode?: string | readonly string[];
       };
 
     const inherited = swap ? { ...ctx.resolveRecipeVariant(swap).base } : {};
@@ -123,6 +125,7 @@ export const interpretLayoutRecipeVariant = (
       override.query = query ?? "min";
     }
     if (state) override.state = state;
+    if (mode !== undefined) override.mode = mode; // a mode condition on the element (`[data-size="sm"]`)
     if (target) override.target = target; // dec.8 — scope onto the `<item>-<target>` sibling
     if (orientation) override.orientation = orientation;
     return override;

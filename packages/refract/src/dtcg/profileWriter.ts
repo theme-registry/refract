@@ -17,6 +17,7 @@ import { colorStringToObject } from "./color";
 import { gradientStopPositions } from "./values";
 import { createTheme, createNoopAdapter, RefractError } from "../core";
 import type { RawTheme, Ref, Theme } from "../core";
+import { splitMode, RESET_MODE_VALUE, THEME_MODE } from "../core/modes";
 
 type Json = Record<string, unknown>;
 const isObject = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -411,16 +412,24 @@ export const writeDTCGProfile = (rawTheme: RawTheme): ProfileFiles => {
     sets: { base: { sources: [{ $ref: "base.tokens.json" }] } },
     resolutionOrder: [{ $ref: "#/sets/base" }],
   };
-  if (modeDocs.size) {
-    const names = [...modeDocs.keys()];
-    const def = names.includes("light") ? "default" : "light";
+  // One modifier per mode: the theme mode as v1's `mode` modifier, each other mode named by its
+  // marker's `mode` with a `default` (base) context. One token file per mode value.
+  const byMode = new Map<string, string[]>();
+  for (const name of modeDocs.keys()) {
+    const { mode } = splitMode(name);
+    byMode.set(mode, [...(byMode.get(mode) ?? []), name]);
+  }
+  for (const [mode, names] of byMode) {
+    const theme = mode === THEME_MODE;
+    const def = !theme || names.includes("light") ? RESET_MODE_VALUE : "light";
     const contexts: Record<string, unknown[]> = { [def]: [] };
     for (const name of names) {
       files[`${name}.tokens.json`] = modeDocs.get(name) as unknown as DTCGDocument;
-      contexts[name] = [{ $ref: `${name}.tokens.json` }];
+      contexts[splitMode(name).value] = [{ $ref: `${name}.tokens.json` }];
     }
-    resolver.modifiers = { mode: { ...ext({ as: "modes" }), default: def, contexts } as never };
-    resolver.resolutionOrder.push({ $ref: "#/modifiers/mode" });
+    const key = theme ? "mode" : mode;
+    (resolver.modifiers ??= {})[key] = { ...ext(theme ? { as: "modes" } : { as: "modes", mode }), default: def, contexts } as never;
+    resolver.resolutionOrder.push({ $ref: `#/modifiers/${key}` });
   }
   return { resolver, files };
 };

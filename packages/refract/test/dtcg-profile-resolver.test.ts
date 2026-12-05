@@ -122,7 +122,7 @@ describe("profile resolver — single cases", () => {
     }))).toMatch(/adds colors\.brand\.pressed/);
   });
 
-  it("rejects two modes modifiers", () => {
+  it("rejects two theme-mode modifiers", () => {
     const input = small({
       modifiers: {
         scheme: { default: "light", contexts: { light: [], dark: [] } },
@@ -130,7 +130,32 @@ describe("profile resolver — single cases", () => {
       },
       resolutionOrder: [{ $ref: "#/sets/base" }, { $ref: "#/modifiers/scheme" }, { $ref: "#/modifiers/contrast" }],
     });
-    expect(failure(input)).toMatch(/only one modifier can be "as": "modes"/);
+    expect(failure(input)).toMatch(/only one modifier can be the theme mode/);
+  });
+
+  it("reads a modifier with a named mode as that mode, next to the theme mode", () => {
+    const brandTo = (hex: string) => ({ colors: { brand: { $root: { $value: srgb(hex) } } } });
+    const input = small(
+      {
+        modifiers: {
+          scheme: { default: "light", contexts: { light: [], dark: [{ $ref: "dark.json" }] } },
+          tone: { $extensions: { [KEY]: { as: "modes", mode: "tone" } }, default: "default", contexts: { default: [], danger: [{ $ref: "danger.json" }] } } as never,
+        },
+        resolutionOrder: [{ $ref: "#/sets/base" }, { $ref: "#/modifiers/scheme" }, { $ref: "#/modifiers/tone" }],
+      },
+      { "dark.json": { colors: { surface: { $root: { $value: srgb("#111111") } } } }, "danger.json": brandTo("#e03131") },
+    );
+    const { raw, report } = readDTCGProfileSet(input);
+    expect(report.modes).toEqual(["dark", "tone.danger"]);
+    expect((raw as any).modes).toEqual({ theme: ["dark", "light"], tone: ["danger"] });
+    expect((raw as any).colors.brand.modes).toEqual([{ mode: "tone.danger", base: expect.anything() }]);
+    expect(() => createTheme(raw, { adapter: createNoopAdapter() })).not.toThrow();
+  });
+
+  it("rejects two modifiers of one named mode, and a mode name on a themes modifier", () => {
+    const tone = (as: string) => ({ $extensions: { [KEY]: { as, mode: "tone" } }, default: "default", contexts: { default: [], danger: [] } }) as never;
+    expect(failure(small({ modifiers: { a: tone("modes"), b: tone("modes") }, resolutionOrder: [{ $ref: "#/sets/base" }, { $ref: "#/modifiers/a" }, { $ref: "#/modifiers/b" }] }))).toMatch(/two modifiers are mode "tone"/);
+    expect(failure(small({ modifiers: { a: tone("themes") }, resolutionOrder: [{ $ref: "#/sets/base" }, { $ref: "#/modifiers/a" }] }))).toMatch(/only with "as": "modes"/);
   });
 
   it("asks for a marker on a modifier that isn't light/dark", () => {

@@ -79,11 +79,11 @@ describe("has", () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 
-  it("rejects an unknown state, a recipe, and an entry with no state, has or within", () => {
+  it("rejects an unknown state, a recipe, and an entry with no state, has, within or mode", () => {
     expect(() => box([{ has: "chekced", css: {} }])).toThrow(/unknown has state "chekced"/);
     expect(() => box([{ has: ":checked", css: {} }])).toThrow(/unknown has state/);
     expect(() => box([{ has: { recipe: "button.label" }, css: {} }])).toThrow(/`has` takes a state name/);
-    expect(() => box([{ css: { color: "red" } }])).toThrow(/needs a `state`, a `has` or a `within`/);
+    expect(() => box([{ css: { color: "red" } }])).toThrow(/needs a `state`, a `has`, a `within` or a `mode`/);
   });
 });
 

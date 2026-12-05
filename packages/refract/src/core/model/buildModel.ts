@@ -12,6 +12,7 @@
  * `pathify*` rewrites refs via a supplied map (used by later subsystems that still emit
  * var-name refs); `buildTokenMap` flattens the property tokens into a `path -> Ref` map.
  */
+import { canonicalMode } from "../modes";
 import type { NormalizedPropertyValue } from "../normalize";
 import type { InterpretedRecipeGroup, InterpretedRecipeVariant } from "./interpreted";
 import type {
@@ -258,7 +259,7 @@ export const buildPropertyModel = (
   if (normalizedModes && normalizedModes.length) {
     const modes: PropertyOverride[] = [];
     for (const entry of normalizedModes) {
-      const modeName = entry.mode as string;
+      const modeName = typeof entry.mode === "string" ? canonicalMode(entry.mode) : (entry.mode as string);
       const fields = buildModeFields(entry, propertyName, modeName);
       if (!Object.keys(fields).length) continue;
       const override: PropertyOverride = { mode: modeName, overrides: fields };
@@ -275,7 +276,8 @@ export const buildPropertyModel = (
       if (typeof e.query === "string") override.query = e.query as PropertyOverride["query"];
       if (typeof e.orientation === "string") override.orientation = e.orientation as PropertyOverride["orientation"];
       if (typeof e.ref === "string") override.ref = e.ref; // dec.5 — swap source (was `variant`)
-      if (typeof e.mode === "string") override.mode = e.mode; // dec.9 — appearance-mode condition
+      // dec.9 — a mode condition (canonical: theme bare). A non-string is kept for the mode check to report.
+      if (e.mode !== undefined) override.mode = (typeof e.mode === "string" ? canonicalMode(e.mode) : e.mode) as string;
       if (typeof e.target === "string") override.target = e.target;
       const overrides = collectFieldRefs(e, RESPONSIVE_CONDITION_KEYS);
       // §10.6 D6: a synthesized ramp step's `base` is a derived Ref (`{ ref, fn:"scaleStep", arg }`),
@@ -336,6 +338,7 @@ export const buildRuleSetFromInterpreted = (
     if (entry.has !== undefined) override.has = entry.has;
     if (entry.within !== undefined) override.within = entry.within;
     if (entry.pseudo !== undefined) override.pseudo = entry.pseudo;
+    if (entry.mode !== undefined) override.mode = entry.mode;
     if (Object.keys(entry.declarations).length) override.declarations = { ...entry.declarations };
     return override;
   });

@@ -135,6 +135,7 @@ export const createJsonAdapter = (options: JsonAdapterOptions = {}): ThemeAdapte
           variant?: string;
           target?: string;
           pseudo?: string;
+          mode?: string | readonly string[];
         },
         dst: JsonOverride,
       ): void => {
@@ -149,6 +150,7 @@ export const createJsonAdapter = (options: JsonAdapterOptions = {}): ThemeAdapte
         if (src.variant !== undefined) dst.variant = src.variant;
         if (src.target !== undefined) dst.target = src.target;
         if (src.pseudo !== undefined) dst.pseudo = src.pseudo;
+        if (src.mode !== undefined) dst.mode = typeof src.mode === "string" ? src.mode : [...src.mode];
       };
 
       // Assemble a rule-set with a readable key order: kind / selector / references first, then
@@ -226,6 +228,25 @@ export const createJsonAdapter = (options: JsonAdapterOptions = {}): ThemeAdapte
         return tokens;
       };
 
+      /** Token values per mode (`mode → path → leaf`): each property `modes` entry, its `target` scoping
+       *  the path onto a variant and each non-`base` field appending to it. */
+      const buildModesBucket = (subsystem?: string): JsonDoc["modes"] => {
+        const modes: NonNullable<JsonDoc["modes"]> = {};
+        for (const [sub, subModel] of Object.entries(model.subsystems)) {
+          if (subsystem !== undefined && sub !== subsystem) continue;
+          for (const [property, pm] of Object.entries(subModel.properties ?? {})) {
+            for (const entry of pm.modes ?? []) {
+              if (entry.mode === undefined) continue;
+              const path = [sub, property, entry.target].filter(Boolean).join(".");
+              for (const [field, ref] of Object.entries(entry.overrides ?? {})) {
+                (modes[entry.mode] ??= {})[field === "base" ? path : `${path}.${field}`] = buildLeaf(ref, ref.value, refsMode);
+              }
+            }
+          }
+        }
+        return Object.keys(modes).length ? modes : undefined;
+      };
+
       const buildRuleSetsBucket = (subsystem?: string): Record<string, JsonRuleSet> => {
         const ruleSets: Record<string, JsonRuleSet> = {};
         for (const [sub, subModel] of Object.entries(model.subsystems)) {
@@ -264,6 +285,8 @@ export const createJsonAdapter = (options: JsonAdapterOptions = {}): ThemeAdapte
         if (containers) doc.containers = containers;
         const tokens = buildTokensBucket();
         if (Object.keys(tokens).length) doc.tokens = tokens;
+        const modes = buildModesBucket();
+        if (modes) doc.modes = modes;
         const ruleSets = buildRuleSetsBucket();
         if (Object.keys(ruleSets).length) doc.ruleSets = ruleSets;
         const keyframes = buildKeyframesBucket();
@@ -279,6 +302,7 @@ export const createJsonAdapter = (options: JsonAdapterOptions = {}): ThemeAdapte
           if (p.breakpoints) out.breakpoints = { ...out.breakpoints, ...p.breakpoints };
           if (p.containers) out.containers = { ...out.containers, ...p.containers };
           if (p.tokens) out.tokens = { ...out.tokens, ...p.tokens };
+          for (const [mode, leaves] of Object.entries(p.modes ?? {})) (out.modes ??= {})[mode] = { ...out.modes?.[mode], ...leaves };
           if (p.ruleSets) out.ruleSets = { ...out.ruleSets, ...p.ruleSets };
           if (p.keyframes) out.keyframes = { ...out.keyframes, ...p.keyframes };
         }
@@ -315,7 +339,7 @@ export const createJsonAdapter = (options: JsonAdapterOptions = {}): ThemeAdapte
           return {
             format: "json",
             summary: [
-              "This theme is emitted as a JSON document: a `tokens` bucket (the theme's values) plus a `ruleSets` map (the recipes), each keyed by `subsystem.group.variant`.",
+              "This theme is emitted as a JSON document: a `tokens` bucket (the theme's values), a `modes` bucket (per mode — `dark`, `tone.danger` — the values it changes) and a `ruleSets` map (the recipes, whose overrides may carry a `mode` condition), each keyed by `subsystem.group.variant`.",
               'Load it in any language or tool: `import theme from "./theme.json"` (or `require`). It carries no framework binding — read the token values and recipe declarations directly.',
               "Each recipe below is addressed by its dotted key under `ruleSets`; token paths follow the same `subsystem.group.variant` convention.",
             ],
@@ -329,7 +353,8 @@ export const createJsonAdapter = (options: JsonAdapterOptions = {}): ThemeAdapte
         },
         renderVariables(subsystem) {
           const tokens = buildTokensBucket(subsystem);
-          return Object.keys(tokens).length ? { tokens } : {};
+          const modes = buildModesBucket(subsystem);
+          return { ...(Object.keys(tokens).length ? { tokens } : {}), ...(modes ? { modes } : {}) };
         },
         join,
 
@@ -341,6 +366,8 @@ export const createJsonAdapter = (options: JsonAdapterOptions = {}): ThemeAdapte
           if (containers) doc.containers = containers;
           const tokens = buildTokensBucket();
           if (Object.keys(tokens).length) doc.tokens = tokens;
+          const modes = buildModesBucket();
+          if (modes) doc.modes = modes;
           return doc;
         },
         renderAllRecipes(): JsonDoc {

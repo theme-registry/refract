@@ -132,17 +132,55 @@ const round = (n: number, dp: number): number => {
   return Math.round(n * f) / f;
 };
 
+/** A token path → its literal in one audit context (base values, or a set of mode values). */
+type PathResolver = (path: string) => string | undefined;
+
 /** Resolve a rule-set declaration `Ref` to a colour string, or `undefined` if it isn't one. */
-const refToColor = (theme: Theme, ref: Ref): string | undefined => {
-  if (ref.ref !== undefined) {
+const refToColor = (resolve: PathResolver, ref: Ref): string | undefined =>
+  ref.ref !== undefined ? resolve(ref.ref) : typeof ref.value === "string" ? ref.value : undefined;
+
+const isAlias = (ref: Ref | undefined): ref is Ref & { ref: string } =>
+  ref?.ref !== undefined && ref.fn === undefined && !ref.modifiers?.length;
+
+/**
+ * The resolver for one mode context: the context's token overrides win, an alias follows its target
+ * in the same context (so `tone.danger → colors.danger` picks up dark), anything else reads the base.
+ * Derived variants of a mode-changed token keep their base value (their derivation isn't re-run here).
+ */
+const contextResolver = (theme: Theme, values: readonly string[]): PathResolver => {
+  const overrides = new Map<string, Ref>();
+  for (const [sub, subModel] of Object.entries(theme.model.subsystems)) {
+    for (const [prop, pm] of Object.entries(subModel.properties ?? {})) {
+      for (const entry of pm.modes ?? []) {
+        if (!entry.mode || !values.includes(entry.mode)) continue;
+        const path = [sub, prop, entry.target].filter(Boolean).join(".");
+        for (const [field, ref] of Object.entries(entry.overrides ?? {})) overrides.set(field === "base" ? path : `${path}.${field}`, ref);
+      }
+    }
+  }
+  const resolve = (path: string, depth = 0): string | undefined => {
+    const own = values.length ? overrides.get(path) : undefined;
+    const ref = own ?? theme.tokens[path];
+    if (depth < 16 && isAlias(ref) && (own || values.length)) return resolve(ref.ref, depth + 1);
+    if (own && own.value != null && typeof own.value !== "object") return String(own.value);
     try {
-      return String(theme.resolveToken(ref.ref));
+      return String(theme.resolveToken(path));
     } catch {
       return undefined;
     }
+  };
+  return path => resolve(path);
+};
+
+/** The audit contexts: each theme value, each other mode value on its own, and each against each theme value. */
+const modeContexts = (theme: Theme): string[][] => {
+  const used = new Set<string>();
+  for (const subModel of Object.values(theme.model.subsystems)) {
+    for (const pm of Object.values(subModel.properties ?? {})) for (const e of pm.modes ?? []) if (e.mode) used.add(e.mode);
   }
-  if (typeof ref.value === "string") return ref.value;
-  return undefined;
+  const themeValues = [...used].filter(m => !m.includes("."));
+  const others = [...used].filter(m => m.includes("."));
+  return [...themeValues.map(t => [t]), ...others.flatMap(o => [[o], ...themeValues.map(t => [o, t])])];
 };
 
 const FG_KEY = "color";
@@ -199,16 +237,22 @@ export const audit = (theme: Theme, options: AuditOptions = {}): AuditResult => 
   const includePalettes = options.includePalettes ?? true;
   const pairings: PairingScore[] = [];
 
+  // Every pairing is scored at the base values, then once per mode context where a side changes.
+  const collect = (resolve: PathResolver, tag: string, base?: Map<string, string>): void => {
+    const push = (kind: PairingKind, label: string, fg: string | undefined, bg: string | undefined): void => {
+      if (base) {
+        if (base.get(label) === `${fg}|${bg}`) return;
+      }
+      pairings.push(scorePair(kind, `${label}${tag}`, fg, bg, opts));
+      if (!base) baseline.set(label, `${fg}|${bg}`);
+    };
   // Palettes: base ↔ text. A palette advertises a pairing by having a `colors.<name>.text` token.
   if (includePalettes) {
     for (const path of Object.keys(theme.tokens)) {
       const m = /^colors\.([^.]+)\.text$/.exec(path);
       if (!m) continue;
-      const base = `colors.${m[1]}`;
-      let fg: string | undefined, bg: string | undefined;
-      try { fg = String(theme.resolveToken(path)); } catch { /* skip */ }
-      try { bg = String(theme.resolveToken(base)); } catch { /* skip */ }
-      pairings.push(scorePair("palette", base, fg, bg, opts));
+      const palette = `colors.${m[1]}`;
+      push("palette", palette, resolve(path), resolve(palette));
     }
   }
 
@@ -222,7 +266,7 @@ export const audit = (theme: Theme, options: AuditOptions = {}): AuditResult => 
           const baseBg = pickBg(ruleSet.declarations);
           const label = `${subsystem}.${group}.${variant}`;
           if (baseFg && baseBg) {
-            pairings.push(scorePair("recipe", label, refToColor(theme, baseFg), refToColor(theme, baseBg), opts));
+            push("recipe", label, refToColor(resolve, baseFg), refToColor(resolve, baseBg));
           }
           // Overrides (e.g. :hover) can swap bg or fg — score the effective pairing at that condition.
           for (const override of ruleSet.overrides ?? []) {
@@ -230,13 +274,18 @@ export const audit = (theme: Theme, options: AuditOptions = {}): AuditResult => 
             const oBg = pickBg(override.declarations) ?? baseBg;
             if (!override.declarations || (!override.declarations[FG_KEY] && !pickBg(override.declarations))) continue;
             if (!oFg || !oBg) continue;
-            const cond = override.state ?? override.breakpoint ?? override.query ?? "override";
-            pairings.push(scorePair("recipe", `${label} (${cond})`, refToColor(theme, oFg), refToColor(theme, oBg), opts));
+            const mode = override.mode === undefined ? undefined : ([] as string[]).concat(override.mode).join(" + ");
+            const cond = [override.state ?? override.breakpoint ?? override.query, mode].filter(Boolean).join(", ") || "override";
+            push("recipe", `${label} (${cond})`, refToColor(resolve, oFg), refToColor(resolve, oBg));
           }
         }
       }
     }
   }
+  };
+  const baseline = new Map<string, string>();
+  collect(contextResolver(theme, []), "");
+  for (const values of modeContexts(theme)) collect(contextResolver(theme, values), ` [${values.join(", ")}]`, baseline);
 
   const scored = pairings.filter(p => !p.skipped);
   const failed = scored.filter(p => p.pass === false);

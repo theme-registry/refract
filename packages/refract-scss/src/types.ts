@@ -26,4 +26,9 @@ export type ScssAdapterOptions = {
    * `"refract"`; a string sets a custom name. Off by default (byte-identical). Single-file emit only.
    */
   layer?: string | boolean;
+  /**
+   * General modes — an optional prefix for the mode attributes in recipe / globals mode rules: `"df"` →
+   * `&[data-df-size="sm"]`. Give every adapter of a theme the same prefix. Default none (`data-size`).
+   */
+  modePrefix?: string;
 };

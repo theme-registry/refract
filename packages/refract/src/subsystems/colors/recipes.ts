@@ -22,6 +22,7 @@ const RESERVED_RECIPE_KEYS: ReadonlySet<string> = new Set([
   "variant",
   "target",
   "orientation",
+  "mode",
 ]);
 
 /**
@@ -40,7 +41,7 @@ export const interpretPaletteRecipeVariant = (
   const base = interpretProps(variant.base, ctx, path);
 
   const responsive: InterpretedRecipeOverride<string>[] = variant.responsive.map(entry => {
-    const { breakpoint, query, state, variant: swap, target, orientation, container, size, ...rawDecls } =
+    const { breakpoint, query, state, variant: swap, target, orientation, container, size, mode, ...rawDecls } =
       entry as PaletteRecipeProps & {
         breakpoint?: string;
         query?: "min" | "max" | "exact";
@@ -50,6 +51,7 @@ export const interpretPaletteRecipeVariant = (
         orientation?: "landscape" | "portrait";
         container?: string;
         size?: string;
+        mode?: string | readonly string[];
       };
 
     const inherited = swap ? { ...ctx.resolveRecipeVariant(swap).base } : {};
@@ -68,6 +70,7 @@ export const interpretPaletteRecipeVariant = (
       override.query = query ?? "min";
     }
     if (state) override.state = state;
+    if (mode !== undefined) override.mode = mode; // a mode condition on the element (`[data-size="sm"]`)
     if (orientation) override.orientation = orientation;
     if (target) override.target = target; // dec.8 — scope this override onto the `<item>-<target>` sibling
     return override;
@@ -94,7 +97,7 @@ const interpretProps = (
       throw new RefractError(
         "REFRACT_E_RECIPE_PROPERTY",
         `Unknown recipe property "${property}" in ${path} — expected a CSS property or a reserved key ` +
-          `(variant, target, state, breakpoint, query, orientation, container, size).`,
+          `(variant, target, state, mode, breakpoint, query, orientation, container, size).`,
       );
     }
     const ref = resolvePaletteReference(value, ctx, path, property);

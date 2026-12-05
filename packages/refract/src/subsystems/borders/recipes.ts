@@ -30,6 +30,7 @@ const RESERVED_KEYS: ReadonlySet<string> = new Set([
   "orientation",
   "container",
   "size",
+  "mode",
 ]);
 
 /** The recipe modifiers (not geometry aspects) — stripped before interpreting declarations. */
@@ -101,6 +102,7 @@ export const interpretBordersRecipeVariant = (
       orientation,
       container,
       size,
+      mode,
       as: entryAs,
       side: entrySide,
       ...rawDecls
@@ -113,6 +115,7 @@ export const interpretBordersRecipeVariant = (
       orientation?: "landscape" | "portrait";
       container?: string;
       size?: string;
+      mode?: string | readonly string[];
     };
 
     const as = (entryAs as RenderTarget) ?? baseAs;
@@ -134,6 +137,7 @@ export const interpretBordersRecipeVariant = (
       override.query = query ?? "min";
     }
     if (state) override.state = state;
+    if (mode !== undefined) override.mode = mode; // a mode condition on the element (`[data-size="sm"]`)
     if (orientation) override.orientation = orientation;
     if (target) override.target = target; // dec.8 — scope onto the `<item>-<target>` sibling
     return override;
