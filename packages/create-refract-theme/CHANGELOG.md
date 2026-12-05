@@ -1,5 +1,14 @@
 # create-refract-theme
 
+## 0.2.1
+
+### Patch Changes
+
+- 47ad063: The SCSS and JSON choices no longer say "(experimental)" — both adapters are stable.
+- Updated dependencies [445c75b]
+- Updated dependencies [445c75b]
+  - @theme-registry/refract@0.1.24
+
 ## 0.2.0
 
 ### Minor Changes

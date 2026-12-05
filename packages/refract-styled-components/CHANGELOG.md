@@ -1,5 +1,16 @@
 # @theme-registry/refract-styled-components
 
+## 0.1.24
+
+### Patch Changes
+
+- 445c75b: `disabled` now compiles to `:is(:disabled, [disabled])` instead of `[disabled]`, so a control disabled by
+  a `<fieldset disabled>` ancestor gets its disabled look too. An element carrying the attribute still
+  matches, and the specificity is unchanged. **Output change:** every `[disabled]` rule's selector changes.
+- Updated dependencies [445c75b]
+- Updated dependencies [445c75b]
+  - @theme-registry/refract@0.1.24
+
 ## 0.1.23
 
 ### Patch Changes
