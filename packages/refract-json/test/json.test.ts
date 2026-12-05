@@ -238,3 +238,27 @@ describe("json adapter — pseudo blocks", () => {
     expect(overrides).toContainEqual(expect.objectContaining({ pseudo: "custom-part" }));
   });
 });
+
+describe("json adapter — has / within", () => {
+  it("keeps `has` and `within` on each override, so a conditional rule stays conditional", () => {
+    const { json } = buildJson({
+      components: {
+        recipes: {
+          checkbox: {
+            root: { css: { gap: "4px" } },
+            box: {
+              css: { opacity: "0.5" },
+              states: [
+                { has: "checked", within: "root", css: { opacity: "1" } },
+                { state: "hover", has: "checked", css: { color: "red" } },
+              ],
+            },
+          },
+        },
+      },
+    });
+    const overrides = json.ruleSets?.["components.checkbox.box"]?.overrides;
+    expect(overrides).toContainEqual({ has: "checked", within: "root", declarations: { opacity: { value: "1" } } });
+    expect(overrides).toContainEqual({ state: "hover", has: "checked", declarations: { color: { value: "red" } } });
+  });
+});

@@ -107,7 +107,7 @@ const LAST = Number.MAX_SAFE_INTEGER;
 
 /** The condition part of a state override — what {@link conditionSuffix} reads. `pseudo` names the
  *  pseudo-element the rule styles (from a `pseudo` block); the state / `has` still describe the element. */
-export type StateCondition = { state?: string; has?: string; pseudo?: string };
+export type StateCondition = { state?: string; has?: string; pseudo?: string; within?: string };
 
 /** The element-condition part of a suffix: its own state, then its `has`. `""` when neither; `undefined` on an unknown name. */
 const elementSuffix = (condition: StateCondition): string | undefined => {
@@ -159,10 +159,14 @@ export const conditionSuffix = (condition: StateCondition): string | undefined =
 export const elementConditionSuffix = (condition: StateCondition): string | undefined =>
   elementSuffix(condition) || undefined;
 
-/** True for an override conditioned on a state, a `has` or a pseudo-element (the selector-suffixed
- *  rules, not base / plain responsive). A pseudo entry with a breakpoint is one of these, wrapped in `@media`. */
+/** True for an override conditioned on a state, a `has`, a pseudo-element or a `within` sibling (the
+ *  selector-built rules, not base / plain responsive). A pseudo entry with a breakpoint is one of these,
+ *  wrapped in `@media`. */
 export const isStateCondition = (condition: StateCondition): boolean =>
-  condition.state !== undefined || condition.has !== undefined || condition.pseudo !== undefined;
+  condition.state !== undefined ||
+  condition.has !== undefined ||
+  condition.pseudo !== undefined ||
+  condition.within !== undefined;
 
 /**
  * Sort state overrides into canonical cascade order. A `has` entry sorts right after its state's own
@@ -190,8 +194,9 @@ export const orderStateOverrides = <T extends StateCondition & { breakpoint?: un
 
 const sortKey = (o: StateCondition, rank: ReadonlyMap<string, number>): number[] => [
   o.pseudo === undefined ? 0 : (rank.get(o.pseudo) as number),
-  // A pseudo-element's base style (no state / `has`) leads its group.
-  o.pseudo !== undefined && o.state === undefined && o.has === undefined ? -1 : (ORDER[(o.state ?? o.has) as string] ?? LAST),
+  // An entry with no state / `has` of its own (a pseudo-element's base style, a part following its
+  // root's variant) leads its group.
+  o.state === undefined && o.has === undefined ? -1 : (ORDER[(o.state ?? o.has) as string] ?? LAST),
   o.state === undefined ? 1 : 0,
   o.has === undefined ? -1 : (ORDER[o.has] ?? LAST),
 ];

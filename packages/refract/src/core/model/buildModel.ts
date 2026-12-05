@@ -30,6 +30,7 @@ import type {
   VariantModel,
 } from "./model";
 import { RefractError } from "../errors";
+import { recipeSiblingName } from "../normalize/recipes";
 
 const isLiteral = (value: unknown): value is Literal =>
   typeof value === "string" || typeof value === "number";
@@ -439,7 +440,10 @@ export const extractComponentReferences = (
   const references: string[] = [];
   for (const [key, value] of Object.entries(rawVariantBase)) {
     if (!COMPONENT_SUBSYSTEM_KEYS.has(key)) continue;
-    if (typeof value === "string" && value.includes(".")) references.push(`${key}:${value}`);
+    if (typeof value !== "string" || !value.includes(".")) continue;
+    // `group.recipe`, or `group.recipe.variant` → the variant's sibling recipe (`group.recipe-variant`).
+    const [group, ...recipe] = value.split(".");
+    references.push(`${key}:${group}.${recipeSiblingName(recipe.join("."))}`);
   }
   return references;
 };

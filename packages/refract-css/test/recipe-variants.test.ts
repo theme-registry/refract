@@ -226,3 +226,39 @@ describe("recipe variants — byte-identical desugaring across subsystems", () =
     expect(css).toContain(".dt-components-buttons-primary-sm");
   });
 });
+
+describe("recipe variants — dotted references (`<recipe>.<variant>`)", () => {
+  const theme = (composition: string, swap: string) =>
+    createTheme(
+      {
+        breakpoints: { md: 768 },
+        colors: {
+          primary: { base: "#336699" },
+          recipes: {
+            solid: {
+              primary: { background: "primary", variants: { strong: { color: "primary" } } },
+              secondary: { color: "primary", responsive: [{ breakpoint: "md", variant: swap }] },
+            },
+          },
+        },
+        components: { recipes: { buttons: { primary: { colors: composition } } } },
+      } as never,
+      { adapter: createCssAdapter({ prefix: "t" }) },
+    );
+
+  it("a composition field reaches a variant as `group.recipe.variant`", () => {
+    const dotted = theme("solid.primary.strong", "primary");
+    const dashed = theme("solid.primary-strong", "primary");
+    expect(dotted.classes.components.buttons.primary.classList).toEqual(["t-colors-solid-primary-strong", "t-components-buttons-primary"]);
+    expect(String(dotted.css)).toBe(String(dashed.css));
+  });
+
+  it("a responsive `variant:` swap names a sibling's variant as `recipe.variant`", () => {
+    expect(String(theme("solid.primary", "primary.strong").css)).toBe(String(theme("solid.primary", "primary-strong").css));
+  });
+
+  it("fails loud on a dotted reference to a variant that doesn't exist", () => {
+    expect(() => theme("solid.primary.weak", "primary")).toThrow(/Recipe variant "primary-weak" is not defined in "colors:solid"/);
+    expect(() => theme("solid.primary", "primary.weak")).toThrow(/unknown variant "primary-weak"/);
+  });
+});
