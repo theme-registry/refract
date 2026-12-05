@@ -36,7 +36,12 @@ import {
   pseudoSuffixes,
   isStateCondition,
   orderStateOverrides,
+  modeAttribute,
+  splitMode,
+  THEME_MODE,
+  RESET_MODE_VALUE,
 } from "@theme-registry/refract/adapter-kit";
+import type { ModeSelectorOptions } from "@theme-registry/refract/adapter-kit";
 import type { CssDeclaration, CssKeyframesNode, CssRuleNode, CssVariablesNode } from "./nodes";
 import type { VarNamer } from "./naming";
 
@@ -86,61 +91,6 @@ const combineMedia = (a: string, b: string): string => {
   return `@media ${cond(a)} and ${cond(b)}`;
 };
 
-const expandResponsiveVariableNodes = <TBreakpoint extends string>(
-  properties: Record<string, PropertyModel>,
-  media: MediaDescriptor<TBreakpoint>,
-  resolveName: ResolveVariableName,
-  formatValue: (ref: Ref) => string,
-  restore: ReadonlySet<string> = new Set(),
-): CssVariablesNode[] => {
-  // Grouped by `<media>||<selector>` so a mode-gated override lands in its own block. A plain
-  // (no-mode) override keeps selector `:root`, so its key/order is unchanged → goldens byte-identical.
-  const byBlock = new Map<string, { media: string; selector: string; variables: Record<string, string> }>();
-  const add = (mediaQuery: string, selector: string, updates: Record<string, string>): void => {
-    const key = `${mediaQuery}||${selector}`;
-    const existing = byBlock.get(key);
-    if (existing) Object.assign(existing.variables, updates);
-    else byBlock.set(key, { media: mediaQuery, selector, variables: { ...updates } });
-  };
-
-  for (const [propertyName, model] of Object.entries(properties)) {
-    for (const entry of model.responsive ?? []) {
-      const mediaQuery = resolveMediaQuery(
-        media,
-        entry.breakpoint as TBreakpoint,
-        (entry.query ?? DEFAULT_RESPONSIVE_QUERY) as MediaVariant,
-        entry.orientation,
-      );
-      if (!mediaQuery) continue;
-
-      const updates = computeEntryUpdates(propertyName, entry, resolveName, formatValue);
-      if (!Object.keys(updates).length) continue;
-
-      const mode = entry.mode;
-      if (!mode) {
-        add(mediaQuery, ":root", updates);
-        // A light island re-declares this breakpoint's light value for every var a mode overrides, so
-        // it doesn't inherit the dark one from an ancestor.
-        const restored = pickVariables(updates, restore);
-        if (Object.keys(restored).length) add(mediaQuery, modeSelector(LIGHT), restored);
-      } else {
-        // dec.9 — the override applies only under `mode`: a `[data-theme]` block (manual toggle, any
-        // element) always, plus an OS-preference combined block for first-class modes — mirrors mode emit.
-        add(mediaQuery, modeSelector(mode), updates);
-        const osMedia = MODE_MEDIA[mode];
-        if (osMedia) add(combineMedia(mediaQuery, osMedia), MODE_OS_SELECTOR[mode], updates);
-      }
-    }
-  }
-
-  return Array.from(byBlock.values(), ({ media: m, selector, variables }): CssVariablesNode => ({
-    kind: "variables",
-    selector,
-    media: m,
-    variables,
-  }));
-};
-
 const computeEntryUpdates = (
   propertyName: string,
   entry: PropertyResponsiveOverride,
@@ -170,78 +120,47 @@ const rootNode = (variables: Record<string, string>): CssVariablesNode[] =>
   Object.keys(variables).length ? [{ kind: "variables", selector: ":root", variables }] : [];
 
 // ---------------------------------------------------------------------------
-// Shared appearance-mode expansion (§10.3)
+// Shared mode expansion (§10.3, general modes §27)
 // ---------------------------------------------------------------------------
 
 /**
- * The OS-preference media query for a first-class mode. Named modes without an OS signal (e.g.
- * `hc`) get no media block — only the `[data-theme]` attribute block (a manual toggle).
+ * The OS-preference media query for a first-class theme value. Theme values without an OS signal
+ * (e.g. `hc`) and every non-theme mode get no media block — only the attribute block.
  */
 const MODE_MEDIA: Record<string, string> = {
   dark: "@media (prefers-color-scheme: dark)",
   light: "@media (prefers-color-scheme: light)",
 };
 
-/** The mode a light island restores. Base values are light; a `light` mode's values layer on top. */
+/** The theme value a light island restores. Base values are light; a `light` mode's values layer on top. */
 const LIGHT = "light";
 
-/**
- * A mode's attribute selector: `:root[data-theme="dark"]` keeps the page-level toggle's specificity
- * (it beats the OS-preference block on `<html>`), and the bare `[data-theme="dark"]` lets any element
- * carry the attribute — a themed island, nested either way.
- */
-const modeSelector = (mode: string): string => `:root[data-theme="${mode}"], [data-theme="${mode}"]`;
+const isThemeMode = (mode: string): boolean => splitMode(mode).mode === THEME_MODE;
 
 /**
- * The `:root` selector inside a first-class mode's OS-preference block: it steps aside when the page
- * explicitly asks for the opposite mode, so `<html data-theme="light">` stays light on a dark OS.
+ * A mode's block selector. Theme: `:root[data-theme="dark"]` keeps the page-level toggle's specificity
+ * (it beats the OS-preference block on `<html>`), and the bare `[data-theme="dark"]` lets any element
+ * carry the attribute — a themed island, nested either way. Other modes have no OS block to beat, so
+ * the bare attribute is enough: `[data-tone="danger"]` re-values the tokens for that subtree.
  */
-const MODE_OS_SELECTOR: Record<string, string> = {
-  dark: `:root:not([data-theme="light"])`,
-  light: `:root:not([data-theme="dark"])`,
+const modeSelector = (mode: string, options?: ModeSelectorOptions): string => {
+  const { mode: name, value } = splitMode(mode);
+  const attribute = `[${modeAttribute(name, options)}="${value}"]`;
+  return name === THEME_MODE ? `:root${attribute}, ${attribute}` : attribute;
 };
+
+/**
+ * The `:root` selector inside a first-class theme value's OS-preference block: it steps aside when the
+ * page explicitly asks for the opposite value, so `<html data-theme="light">` stays light on a dark OS.
+ */
+const modeOsSelector = (mode: string, options?: ModeSelectorOptions): string =>
+  `:root:not([${modeAttribute(THEME_MODE, options)}="${mode === LIGHT ? "dark" : "light"}"])`;
 
 /** The entries of `variables` whose name is in `names`. */
 const pickVariables = (variables: Record<string, string>, names: ReadonlySet<string>): Record<string, string> => {
   const out: Record<string, string> = {};
   for (const [name, value] of Object.entries(variables)) if (names.has(name)) out[name] = value;
   return out;
-};
-
-/**
- * Every var a non-light mode re-declares — top-level `modes` (from the collected mode map) and
- * responsive `mode` entries. A light island has to restore exactly these.
- */
-const modeTouchedNames = (
-  byMode: Map<string, Record<string, string>>,
-  properties: Record<string, PropertyModel>,
-  resolveName: ResolveVariableName,
-  formatValue: (ref: Ref) => string,
-): Set<string> => {
-  const names = new Set<string>();
-  for (const [mode, variables] of byMode) {
-    if (mode !== LIGHT) for (const name of Object.keys(variables)) names.add(name);
-  }
-  for (const [propertyName, model] of Object.entries(properties)) {
-    for (const entry of model.responsive ?? []) {
-      if (!entry.mode || entry.mode === LIGHT) continue;
-      for (const name of Object.keys(computeEntryUpdates(propertyName, entry, resolveName, formatValue))) {
-        names.add(name);
-      }
-    }
-  }
-  return names;
-};
-
-/**
- * The light-island block: `[data-theme="light"]` re-declares the base (light) value of every var a
- * mode overrides, so a light section inside a dark page — or `<html data-theme="light">` on a dark
- * OS — doesn't inherit the dark values. Emitted before the responsive blocks so a breakpoint's light
- * value still wins inside the island. A var the theme doesn't define (an external) can't be restored.
- */
-const lightRestoreNodes = (baseVariables: Record<string, string>, touched: ReadonlySet<string>): CssVariablesNode[] => {
-  const variables = pickVariables(baseVariables, touched);
-  return Object.keys(variables).length ? [{ kind: "variables", selector: modeSelector(LIGHT), variables }] : [];
 };
 
 /** Fetch (or create) the per-mode variable dict in a mode→vars accumulator, preserving mode order. */
@@ -254,22 +173,103 @@ const modeVars = (byMode: Map<string, Record<string, string>>, mode: string): Re
   return vars;
 };
 
+/** Variable blocks keyed `<media>||<selector>`, merged in first-insertion order. */
+const blockList = () => {
+  const blocks = new Map<string, { media: string; selector: string; variables: Record<string, string> }>();
+  return {
+    add(media: string, selector: string, updates: Record<string, string>): void {
+      if (!Object.keys(updates).length) return;
+      const existing = blocks.get(`${media}||${selector}`);
+      if (existing) Object.assign(existing.variables, updates);
+      else blocks.set(`${media}||${selector}`, { media, selector, variables: { ...updates } });
+    },
+    nodes: (): CssVariablesNode[] =>
+      Array.from(blocks.values(), ({ media, selector, variables }): CssVariablesNode => ({
+        kind: "variables",
+        selector,
+        ...(media ? { media } : {}),
+        variables,
+      })),
+  };
+};
+
 /**
- * A mode→vars accumulator → its `CssVariablesNode[]`: per mode, an OS-preference `@media` block
- * (first-class modes only) re-declaring the mode's var names on `:root`, then a
- * `:root[data-theme="<mode>"]` attribute block (higher specificity → a manual toggle wins; source
- * order last). Both redefine the SAME base var names, so every downstream `var(--…)` reference
- * flips through the cascade with one redefinition. Empty modes contribute nothing.
+ * One subsystem's variable nodes, in the ADR 0002 token order:
+ *  1. `:root` — the base values;
+ *  2. the restore blocks — the light island (`[data-theme="light"]`, the base value of every var a
+ *     theme value re-declares) and, per non-theme mode, its reset (`[data-tone="default"]`, the base
+ *     value of every var that mode re-declares), so a base-valued element can sit inside a moded area;
+ *  3. the breakpoint blocks (`:root`, plus each restore block's breakpoint values, so a breakpoint
+ *     still wins inside an island);
+ *  4. per mode — theme values first, then other modes, each in first-use order — its plain block(s)
+ *     (the OS-preference block for `dark` / `light`, then the attribute block), then its breakpoint
+ *     blocks, which come after the plain block so they win at their breakpoint.
+ * Two modes never write one var (ADR 0003), so their relative order only keeps the output stable.
  */
-const modeVariableNodes = (byMode: Map<string, Record<string, string>>): CssVariablesNode[] => {
-  const nodes: CssVariablesNode[] = [];
-  for (const [mode, variables] of byMode) {
-    if (!Object.keys(variables).length) continue;
-    const media = MODE_MEDIA[mode];
-    if (media) nodes.push({ kind: "variables", selector: MODE_OS_SELECTOR[mode], media, variables: { ...variables } });
-    nodes.push({ kind: "variables", selector: modeSelector(mode), variables: { ...variables } });
+const assembleVariableNodes = <TBreakpoint extends string>(
+  variables: Record<string, string>,
+  properties: Record<string, PropertyModel>,
+  media: MediaDescriptor<TBreakpoint>,
+  resolveName: ResolveVariableName,
+  formatValue: (ref: Ref) => string,
+  byMode: Map<string, Record<string, string>>,
+  options?: ModeSelectorOptions,
+): CssVariablesNode[] => {
+  // Every responsive entry's media query + var updates, once.
+  const entries: Array<{ media: string; mode?: string; updates: Record<string, string> }> = [];
+  for (const [propertyName, model] of Object.entries(properties)) {
+    for (const entry of model.responsive ?? []) {
+      const mediaQuery = resolveMediaQuery(
+        media,
+        entry.breakpoint as TBreakpoint,
+        (entry.query ?? DEFAULT_RESPONSIVE_QUERY) as MediaVariant,
+        entry.orientation,
+      );
+      const updates = mediaQuery ? computeEntryUpdates(propertyName, entry, resolveName, formatValue) : {};
+      if (Object.keys(updates).length) entries.push({ media: mediaQuery, mode: entry.mode, updates });
+    }
   }
-  return nodes;
+
+  // Mode order: theme values first, then other modes, each in first-use order.
+  const used = [...new Set([...byMode.keys(), ...entries.flatMap(e => (e.mode ? [e.mode] : []))])];
+  const modes = [...used.filter(isThemeMode), ...used.filter(m => !isThemeMode(m))];
+
+  // The vars each restore block restores: light ← every theme value but light; `<mode>.default` ← that mode.
+  const restores = new Map<string, Set<string>>();
+  const touch = (mode: string, names: Iterable<string>): void => {
+    if (mode === LIGHT) return;
+    const key = isThemeMode(mode) ? modeSelector(LIGHT, options) : `[${modeAttribute(splitMode(mode).mode, options)}="${RESET_MODE_VALUE}"]`;
+    let set = restores.get(key);
+    if (!set) restores.set(key, (set = new Set()));
+    for (const name of names) set.add(name);
+  };
+  for (const mode of modes) {
+    touch(mode, Object.keys(byMode.get(mode) ?? {}));
+    for (const e of entries) if (e.mode === mode) touch(mode, Object.keys(e.updates));
+  }
+
+  const plain = blockList();
+  plain.add("", ":root", variables);
+  for (const [selector, names] of restores) plain.add("", selector, pickVariables(variables, names));
+  for (const e of entries) {
+    if (e.mode) continue;
+    plain.add(e.media, ":root", e.updates);
+    for (const [selector, names] of restores) plain.add(e.media, selector, pickVariables(e.updates, names));
+  }
+
+  const moded = blockList();
+  for (const mode of modes) {
+    const vars = byMode.get(mode) ?? {};
+    const osMedia = isThemeMode(mode) ? MODE_MEDIA[mode] : undefined;
+    if (osMedia) moded.add(osMedia, modeOsSelector(mode, options), vars);
+    moded.add("", modeSelector(mode, options), vars);
+    for (const e of entries) {
+      if (e.mode !== mode) continue;
+      moded.add(e.media, modeSelector(mode, options), e.updates);
+      if (osMedia) moded.add(combineMedia(e.media, osMedia), modeOsSelector(mode, options), e.updates);
+    }
+  }
+  return [...plain.nodes(), ...moded.nodes()];
 };
 
 // ---------------------------------------------------------------------------
@@ -278,6 +278,8 @@ const modeVariableNodes = (byMode: Map<string, Record<string, string>>): CssVari
 
 export type ColorsLoweringContext<TBreakpoint extends string = string> = {
   varName: VarNamer;
+  /** The adapter's mode-attribute prefix (`modePrefix`). */
+  modes?: ModeSelectorOptions;
   media: MediaDescriptor<TBreakpoint>;
   /** Formats a palette colour value for output (§20) — identity for `rgb`, else hex/oklch. */
   formatColor: (value: unknown) => string;
@@ -331,13 +333,7 @@ export const deriveColorsVariableNodes = <TBreakpoint extends string = string>(
 
   const formatResponsive = (ref: Ref): string => formatColor(ref.value);
   const byMode = collectColorsModes(properties, varName, formatColor);
-  const touched = modeTouchedNames(byMode, properties, nameFor, formatResponsive);
-  return [
-    ...rootNode(variables),
-    ...lightRestoreNodes(variables, touched),
-    ...expandResponsiveVariableNodes(properties, ctx.media, nameFor, formatResponsive, touched),
-    ...modeVariableNodes(byMode),
-  ];
+  return assembleVariableNodes(variables, properties, ctx.media, nameFor, formatResponsive, byMode, ctx.modes);
 };
 
 /**
@@ -512,6 +508,8 @@ type RegularVariableSpec = {
 type RegularLoweringContext<TBreakpoint extends string = string> = {
   varName: VarNamer;
   media: MediaDescriptor<TBreakpoint>;
+  /** The adapter's mode-attribute prefix (`modePrefix`). */
+  modes?: ModeSelectorOptions;
 };
 
 /**
@@ -544,13 +542,7 @@ const deriveRegularVariableNodes = <TBreakpoint extends string = string>(
 
   const formatResponsive = spec.formatResponsive ?? dimensionCss;
   const byMode = collectRegularModes(properties, (key, variant) => nameFor(key, variant), spec.formatRoot);
-  const touched = modeTouchedNames(byMode, properties, nameFor, formatResponsive);
-  return [
-    ...rootNode(variables),
-    ...lightRestoreNodes(variables, touched),
-    ...expandResponsiveVariableNodes(properties, ctx.media, nameFor, formatResponsive, touched),
-    ...modeVariableNodes(byMode),
-  ];
+  return assembleVariableNodes(variables, properties, ctx.media, nameFor, formatResponsive, byMode, ctx.modes);
 };
 
 /**
@@ -993,6 +985,7 @@ const emitGlobalsRule = <TBreakpoint extends string>(
   pathToVar: Record<string, string>,
   media: MediaDescriptor<TBreakpoint>,
   containers: ContainerDescriptors | undefined,
+  modes?: ModeSelectorOptions,
 ): void => {
   const base = declarationsFromRefs(declarations, pathToVar);
   if (base.length) nodes.push({ kind: "rule", selector, declarations: base });
@@ -1023,7 +1016,7 @@ const emitGlobalsRule = <TBreakpoint extends string>(
         )
       : "";
     // One rule per suffix: a vendor pseudo-element family (`range-thumb`) is written as separate rules.
-    for (const stateSelector of conditionSuffixes(override) ?? []) {
+    for (const stateSelector of conditionSuffixes(override, modes) ?? []) {
       const node: CssRuleNode = { kind: "rule", selector: suffixSelector(selector, stateSelector), declarations: decls };
       if (mediaQuery) node.media = mediaQuery;
       nodes.push(node);
@@ -1052,6 +1045,7 @@ export const lowerGlobalsGroups = <TBreakpoint extends string>(
   globalPathToVar: Record<string, string>,
   media: MediaDescriptor<TBreakpoint>,
   containers?: ContainerDescriptors,
+  modes?: ModeSelectorOptions,
 ): CssRuleNode[] => {
   const nodes: CssRuleNode[] = [];
   for (const ruleSetGroup of Object.values(ruleSets)) {
@@ -1059,10 +1053,10 @@ export const lowerGlobalsGroups = <TBreakpoint extends string>(
       if (ruleSet.kind === "globals") {
         const selector = ruleSet.selector;
         if (!selector) continue;
-        emitGlobalsRule(nodes, selector, ruleSet.declarations, ruleSet.overrides, globalPathToVar, media, containers);
+        emitGlobalsRule(nodes, selector, ruleSet.declarations, ruleSet.overrides, globalPathToVar, media, containers, modes);
         for (const [variantName, variant] of Object.entries(ruleSet.variants ?? {})) {
           const variantSelector = suffixSelector(selector, `.${variantName}`);
-          emitGlobalsRule(nodes, variantSelector, variant.declarations, variant.overrides, globalPathToVar, media, containers);
+          emitGlobalsRule(nodes, variantSelector, variant.declarations, variant.overrides, globalPathToVar, media, containers, modes);
         }
       } else {
         nodes.push(...lowerResetRuleSet(ruleSet, globalPathToVar));
@@ -1123,6 +1117,7 @@ const deriveStateNodes = <TBreakpoint extends string>(
   selector: string,
   media: MediaDescriptor<TBreakpoint>,
   pathToVar: Record<string, string>,
+  modes?: ModeSelectorOptions,
 ): CssRuleNode[] => {
   // dec.8 — `target`ed state overrides emit against a SIBLING selector, appended last by the caller
   // so they win; the base state rules here are the un-targeted ones (byte-identical to before).
@@ -1144,7 +1139,7 @@ const deriveStateNodes = <TBreakpoint extends string>(
       : "";
 
     // One rule per suffix: a vendor pseudo-element family (`range-thumb`) is written as separate rules.
-    for (const stateSelector of conditionSuffixes(override) ?? []) {
+    for (const stateSelector of conditionSuffixes(override, modes) ?? []) {
       const node: CssRuleNode = { kind: "rule", selector: `${selector}${stateSelector}`, declarations };
       if (mediaQuery) node.media = mediaQuery;
       nodes.push(node);
@@ -1159,6 +1154,8 @@ export type LowerRecipeGroupOptions<TBreakpoint extends string = string> = {
   pathToVar: Record<string, string>;
   /** Container-query descriptors (§10.5) — resolve a `{ container, size, query }` override → `@container …`. */
   containers?: ContainerDescriptors;
+  /** The adapter's mode-attribute prefix (`modePrefix`) for recipe mode rules. */
+  modes?: ModeSelectorOptions;
 };
 
 /**
@@ -1190,7 +1187,7 @@ export const lowerRecipeGroup = <TBreakpoint extends string = string>(
   group: RuleSetGroup,
   options: LowerRecipeGroupOptions<TBreakpoint>,
 ): LowerRecipeGroupResult => {
-  const { media, selectorBuilder, pathToVar } = options;
+  const { media, selectorBuilder, pathToVar, modes } = options;
   const nodes: CssRuleNode[] = [];
   const variants: Record<string, string> = {};
 
@@ -1218,7 +1215,7 @@ export const lowerRecipeGroup = <TBreakpoint extends string = string>(
 
   const stateNodes: CssRuleNode[] = [];
   for (const [name, ruleSet] of Object.entries(group)) {
-    stateNodes.push(...deriveStateNodes(ruleSet, selectorBuilder(name), media, pathToVar));
+    stateNodes.push(...deriveStateNodes(ruleSet, selectorBuilder(name), media, pathToVar, modes));
   }
 
   // `within` state overrides (components): the condition is a sibling recipe's (its root, and each
@@ -1233,7 +1230,7 @@ export const lowerRecipeGroup = <TBreakpoint extends string = string>(
         );
       // The state / `has` belongs to the sibling; a pseudo-element belongs to the part, written last.
       // No state / `has`: the part follows the sibling itself (`.root-sm .part`).
-      const condition = elementConditionSuffix(override) ?? "";
+      const condition = elementConditionSuffix(override, modes) ?? "";
       const declarations = declarationsFromRefs(override.declarations ?? {}, pathToVar);
       if (!declarations.length) continue;
       const part = override.target ? `${name}-${override.target}` : name;
@@ -1275,7 +1272,7 @@ export const lowerRecipeGroup = <TBreakpoint extends string = string>(
             override.orientation,
           )
         : "";
-      for (const stateSelector of conditionSuffixes(override) ?? []) {
+      for (const stateSelector of conditionSuffixes(override, modes) ?? []) {
         const node: CssRuleNode = { kind: "rule", selector: `${siblingSelector}${stateSelector}`, declarations };
         if (mediaQuery) node.media = mediaQuery;
         targetedStateNodes.push(node);
@@ -1445,7 +1442,7 @@ export const lowerAnimationRecipeGroup = <TBreakpoint extends string = string>(
   group: RuleSetGroup,
   options: LowerAnimationGroupOptions<TBreakpoint>,
 ): LowerRecipeGroupResult => {
-  const { media, selectorBuilder, pathToVar, keyframeNames } = options;
+  const { media, selectorBuilder, pathToVar, keyframeNames, modes } = options;
   const nodes: CssRuleNode[] = [];
   const variants: Record<string, string> = {};
 
@@ -1487,7 +1484,7 @@ export const lowerAnimationRecipeGroup = <TBreakpoint extends string = string>(
     const selector = selectorBuilder(name);
     const stateOverrides = ruleSet.overrides.filter(isStateCondition);
     for (const override of orderStateOverrides(stateOverrides)) {
-      const stateSelector = conditionSuffixes(override)?.[0];
+      const stateSelector = conditionSuffixes(override, modes)?.[0];
       if (!stateSelector) continue;
       let mediaQuery: string | undefined;
       if (override.breakpoint) {
@@ -1537,6 +1534,8 @@ export type LowerMergedRuleSetOptions<TBreakpoint extends string = string> = {
   pathToVar: Record<string, string>;
   /** Container-query descriptors (§10.5) — resolve a merged container bucket → `@container …`. */
   containers?: ContainerDescriptors;
+  /** The adapter's mode-attribute prefix (`modePrefix`) for mode buckets. */
+  modes?: ModeSelectorOptions;
 };
 
 /**
@@ -1551,7 +1550,7 @@ export const lowerMergedRuleSet = <TBreakpoint extends string = string>(
   merged: MergedRuleSet,
   options: LowerMergedRuleSetOptions<TBreakpoint>,
 ): CssRuleNode[] => {
-  const { selector, media, pathToVar, containers } = options;
+  const { selector, media, pathToVar, containers, modes } = options;
   const nodes: CssRuleNode[] = [];
 
   const baseDeclarations = declarationsFromRefs(merged.base, pathToVar);
@@ -1566,7 +1565,13 @@ export const lowerMergedRuleSet = <TBreakpoint extends string = string>(
     }
   }
 
-  for (const entry of merged.responsive) {
+  // Mode buckets follow the other buckets, in the ADR 0002 order among themselves. (The flattened path
+  // writes breakpoint / `has` / pseudo buckets after the states, an older order than ADR 0002's.)
+  const buckets = [
+    ...merged.responsive.filter(e => e.mode === undefined),
+    ...orderStateOverrides(merged.responsive.filter(e => e.mode !== undefined)),
+  ];
+  for (const entry of buckets) {
     // A viewport bucket → `@media`; a container bucket (§10.5) → `@container` (carried on the same
     // generic `media` field). Both may still carry a state selector.
     // A `has` bucket with no breakpoint / container is a plain rule (no at-rule).
@@ -1585,7 +1590,7 @@ export const lowerMergedRuleSet = <TBreakpoint extends string = string>(
     const declarations = declarationsFromRefs(entry.declarations, pathToVar);
     if (!declarations.length) continue;
     // One rule per suffix: a vendor pseudo-element family (`range-thumb`) is written as separate rules.
-    for (const stateSelector of conditionSuffixes(entry) ?? [""]) {
+    for (const stateSelector of conditionSuffixes(entry, modes) ?? [""]) {
       nodes.push({ kind: "rule", selector: `${selector}${stateSelector}`, ...(atRule ? { media: atRule } : {}), declarations });
     }
   }

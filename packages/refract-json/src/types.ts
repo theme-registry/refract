@@ -56,6 +56,8 @@ export type JsonOverride = {
   within?: string;
   /** The pseudo-element the override styles (`placeholder`, `before`, …), from a `pseudo` block. */
   pseudo?: string;
+  /** A mode condition on the element: `"size.sm"`, or a combination (all apply) sorted by mode name. */
+  mode?: string | readonly string[];
   declarations: Record<string, JsonLeaf>;
 };
 
@@ -97,6 +99,11 @@ export type JsonDoc = {
   breakpoints?: Record<string, number>;
   containers?: Record<string, JsonContainer>;
   tokens?: Record<string, JsonLeaf>;
+  /**
+   * Token values per mode: mode value (`"dark"` for the theme mode, `"tone.danger"` for another) →
+   * token path → leaf. Only what each mode re-values; a path not listed keeps its `tokens` value.
+   */
+  modes?: Record<string, Record<string, JsonLeaf>>;
   ruleSets?: Record<string, JsonRuleSet>;
   keyframes?: Record<string, JsonKeyframe>;
 };

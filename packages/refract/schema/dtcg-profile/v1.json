@@ -237,7 +237,7 @@
           "const": 1
         },
         "breakpoints": {
-          "description": "name → min-width in px.",
+          "description": "name \u2192 min-width in px.",
           "type": "object",
           "propertyNames": {
             "$ref": "#/$defs/name"
@@ -334,7 +334,7 @@
           "additionalProperties": false
         },
         "recipes": {
-          "description": "recipes.<subsystem>.<group>.<recipe>. Field names and structure follow the raw theme; a token reference is a {…} alias, anything else a literal.",
+          "description": "recipes.<subsystem>.<group>.<recipe>. Field names and structure follow the raw theme; a token reference is a {\u2026} alias, anything else a literal.",
           "type": "object",
           "propertyNames": {
             "enum": [
@@ -387,7 +387,7 @@
           }
         },
         "states": {
-          "description": "States as a list ([{ state: \"hover\", … }]) or by name ({ hover: {…} }), as in a raw theme. A list entry has `state` (a CSS state or aria-<name>), `has` (what the element contains: a state name), or both; components also take `within` (the sibling recipe or <recipe>.<variant> whose condition it is — enough on its own) and `target`.",
+          "description": "States as a list ([{ state: \"hover\", \u2026 }]) or by name ({ hover: {\u2026} }), as in a raw theme. A list entry has `state` (a CSS state or aria-<name>), `has` (what the element contains: a state name), or both; components also take `within` (the sibling recipe or <recipe>.<variant> whose condition it is \u2014 enough on its own) and `target`.",
           "oneOf": [
             {
               "type": "object",
@@ -402,10 +402,10 @@
                 "properties": {
                   "state": {
                     "type": "string",
-                    "description": "What the element is: a CSS state (hover, focus-visible, checked, …), aria-<name> (aria-selected, …) or aria-<name>=<value> (aria-current=page, …)."
+                    "description": "What the element is: a CSS state (hover, focus-visible, checked, \u2026), aria-<name> (aria-selected, \u2026) or aria-<name>=<value> (aria-current=page, \u2026)."
                   },
                   "has": {
-                    "description": "Components: what the element contains — a state name, or { state }.",
+                    "description": "Components: what the element contains \u2014 a state name, or { state }.",
                     "oneOf": [
                       {
                         "type": "string"
@@ -477,7 +477,7 @@
           }
         },
         "pseudo": {
-          "description": "Pseudo-element blocks, keyed by name: each in the item's own shape (a component's css, a globals element's declarations) plus its own states and responsive, whose conditions describe the element ({ state: \"disabled\" } → .x[disabled]::placeholder). No variants or nested pseudo inside a block; before / after must set content. In a variant delta, null drops an inherited block. Components and globals elements only.",
+          "description": "Pseudo-element blocks, keyed by name: each in the item's own shape (a component's css, a globals element's declarations) plus its own states and responsive, whose conditions describe the element ({ state: \"disabled\" } \u2192 .x[disabled]::placeholder). No variants or nested pseudo inside a block; before / after must set content. In a variant delta, null drops an inherited block. Components and globals elements only.",
           "type": "object",
           "propertyNames": {
             "enum": [
@@ -507,14 +507,14 @@
         },
         "ref": false
       },
-      "description": "A recipe in the raw theme's shape. Token references are {…} alias strings; raw-theme { ref } objects are not allowed."
+      "description": "A recipe in the raw theme's shape. Token references are {\u2026} alias strings; raw-theme { ref } objects are not allowed."
     },
     "groupExtension": {
       "description": "Property-level Refract data: settings that generate variants, and values with no DTCG type.",
       "type": "object",
       "properties": {
         "tones": {
-          "description": "Colours: generate light/lighter/dark/darker (OKLCH ΔL points), or false for none.",
+          "description": "Colours: generate light/lighter/dark/darker (OKLCH \u0394L points), or false for none.",
           "oneOf": [
             {
               "const": false
@@ -534,7 +534,7 @@
           ]
         },
         "steps": {
-          "description": "Colours: an absolute-lightness ladder, L = (1000 − label)/10.",
+          "description": "Colours: an absolute-lightness ladder, L = (1000 \u2212 label)/10.",
           "type": "array",
           "items": {
             "type": "number",
@@ -747,7 +747,7 @@
       "additionalProperties": false
     },
     "modifierExtension": {
-      "description": "On a DTCG Resolver modifier: how Refract uses its contexts.",
+      "description": "On a DTCG Resolver modifier: how Refract uses its contexts, and for \"as\": \"modes\" which mode they are values of.",
       "type": "object",
       "properties": {
         "as": {
@@ -755,6 +755,11 @@
             "modes",
             "themes"
           ]
+        },
+        "mode": {
+          "description": "With \"as\": \"modes\": the mode the contexts are values of (\"tone\" reads context \"danger\" as \"tone.danger\"). Absent, or \"theme\", is the theme mode; at most one modifier may be the theme mode. Added after v1's first release; files without it read as before.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
         }
       },
       "required": [

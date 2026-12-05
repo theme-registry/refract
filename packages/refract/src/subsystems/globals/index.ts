@@ -39,6 +39,7 @@ const CONDITION_KEYS = new Set([
   "variant",
   "target",
   "pseudo",
+  "mode",
 ]);
 
 /** A globals leaf value → a Model {@link Ref} (literal-first, §9): a bare `string` / `number` is a raw

@@ -20,6 +20,7 @@ const RESERVED_KEYS: ReadonlySet<string> = new Set([
   "variant",
   "target",
   "orientation",
+  "mode",
 ]);
 
 /** Recipe prop key â the `animation-*` longhand CSS property it contributes to the shorthand. */
@@ -81,7 +82,7 @@ export const interpretAnimationRecipeVariant = (
   const base = interpretProps(variant.base);
 
   const responsive: InterpretedRecipeOverride<string>[] = variant.responsive.map(entry => {
-    const { breakpoint, query, state, variant: swap, target, orientation, container, size, ...rawDecls } =
+    const { breakpoint, query, state, variant: swap, target, orientation, container, size, mode, ...rawDecls } =
       entry as AnimationRecipeProps & {
         breakpoint?: string;
         query?: "min" | "max" | "exact";
@@ -91,6 +92,7 @@ export const interpretAnimationRecipeVariant = (
         orientation?: "landscape" | "portrait";
         container?: string;
         size?: string;
+        mode?: string | readonly string[];
       };
 
     const inherited = swap ? { ...ctx.resolveRecipeVariant(swap).base } : {};
@@ -109,6 +111,7 @@ export const interpretAnimationRecipeVariant = (
       override.query = query ?? "min";
     }
     if (state) override.state = state;
+    if (mode !== undefined) override.mode = mode; // a mode condition on the element (`[data-size="sm"]`)
     if (target) override.target = target; // dec.8 — scope onto the `<item>-<target>` sibling
     if (orientation) override.orientation = orientation;
     return override;

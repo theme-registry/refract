@@ -12,9 +12,10 @@
  * SCSS is its own format, so it does not chase the CSS adapter's byte-for-byte variable/class names.
  *
  * KNOWN LIMITATION (inherent to compile-time Sass variables): `$variables` capture each token's
- * BASE value only. Responsive / appearance-mode *token* variation — which the CSS adapter emits as
- * `@media { :root { --x: … } }` custom-property reassignments — cannot be expressed as a `$variable`
- * (a Sass var is not media-conditional). Recipe-level breakpoint overrides, which re-emit whole
+ * BASE value only. Responsive / mode *token* variation — which the CSS adapter emits as
+ * `@media { :root { --x: … } }` / `[data-tone="danger"] { --x: … }` custom-property reassignments —
+ * cannot be expressed as a `$variable` (a Sass var is neither media- nor attribute-conditional).
+ * Recipe and globals **mode rules** (`&[data-size="sm"]`) are fully supported, like states. Recipe-level breakpoint overrides, which re-emit whole
  * declarations, are fully supported via nested `@media`.
  *
  * Worked reference: `src/adapters/css/`. Core stays format-agnostic; all naming + state handling live here.
@@ -31,7 +32,9 @@ import {
   conditionSuffixes,
   isStateCondition,
   orderStateOverrides,
+  modeAttribute,
 } from "@theme-registry/refract/adapter-kit";
+import type { ModeSelectorOptions } from "@theme-registry/refract/adapter-kit";
 import type { ResolvedComponentClass, ScssAdapterOptions, ScssUnit } from "./types";
 
 export type { ResolvedComponentClass, ScssAdapterOptions, ScssUnit } from "./types";
@@ -76,6 +79,11 @@ const useRef = (partial: string): string => {
 export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapter<ScssUnit> => {
   const prefix = options.prefix ?? "dt";
   const optionInline = options.inline ?? false;
+  if (options.modePrefix !== undefined && !/^[a-z][a-z0-9-]*$/.test(options.modePrefix)) {
+    throw new Error(`scss adapter: modePrefix "${options.modePrefix}" must be lowercase letters, digits and hyphens (it becomes data-${options.modePrefix}-<mode>).`);
+  }
+  // General modes: the attribute prefix recipe / globals mode rules are built with.
+  const modes: ModeSelectorOptions | undefined = options.modePrefix ? { modePrefix: options.modePrefix } : undefined;
   const indentWidth = options.indent ?? 2;
   const IND = " ".repeat(indentWidth);
   const pad = (level: number): string => IND.repeat(level);
@@ -196,7 +204,7 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
         const decls = override.declarations ?? {};
         // One nested block per suffix: a vendor pseudo-element family (`range-thumb`) is written as
         // separate rules, since one unknown selector in a group drops the whole rule.
-        const stateSuffixes: Array<string | undefined> = (isStateCondition(override) && conditionSuffixes(override)) || [
+        const stateSuffixes: Array<string | undefined> = (isStateCondition(override) && conditionSuffixes(override, modes)) || [
           undefined,
         ];
         const atRule = override.breakpoint !== undefined ? mediaQueryFor(override) : undefined;
@@ -429,8 +437,10 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
               "This theme is emitted as Sass partials: a `$`-variables layer plus recipe rules that compile to CSS classes.",
               'Pull it into your Sass entry with `@use`: `@use "theme" as *;` (or `@use "variables" as *;` for just the tokens), then compile to CSS.',
               'Apply the recipe class names below to your markup: `<button class="<class>">`. Values resolve through Sass variables (or baked literals under the `inline` option).',
+              "Sass variables hold the base values only: modes switch recipe rules (set the attribute on the element), not tokens.",
             ],
             recipes,
+            modeAttributeOf: mode => modeAttribute(mode, modes),
           };
         },
         renderRecipe(subsystem, group, variant) {

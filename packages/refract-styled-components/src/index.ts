@@ -23,6 +23,7 @@ import { defineAdapter } from "@theme-registry/refract";
 import { css, createGlobalStyle } from "styled-components";
 import type { RuleSet } from "styled-components";
 import type { NamingOverrides } from "@theme-registry/refract/adapter-kit";
+import { modeAttribute, resolveNaming } from "@theme-registry/refract/adapter-kit";
 import { SC_KNOWN_STATES, SC_KNOWN_PSEUDOS } from "./lowering";
 import { createIdentifiers } from "./identifiers";
 import { buildThemeData, buildRuntimeThemeObject, serializeThemeObject } from "./theme-object";
@@ -61,7 +62,8 @@ export type StyledComponentsAdapterOptions = {
    */
   helpers?: readonly string[];
   /** Accepted for parity with the CSS adapter's namer. SC identifiers carry no prefix (the literal
-   *  theme object is the isolation boundary), so these do not alter identifiers in v1. */
+   *  theme object is the isolation boundary). `prefix` names the CSS variables of tokens with a
+   *  non-theme mode (`--<prefix>-colors-fill`, default `dt`), like the CSS adapter. */
   prefix?: string;
   classPrefix?: string;
   /**
@@ -70,6 +72,12 @@ export type StyledComponentsAdapterOptions = {
    * object and is accepted-but-structural (theme keys stay derived from the token address).
    */
   naming?: NamingOverrides;
+  /**
+   * General modes — an optional prefix for the mode attributes, against clashes with other `data-`
+   * attributes: `"df"` → `&[data-df-size="sm"]`, `[data-df-theme="dark"] &`, `[data-df-tone="danger"]`.
+   * Give every adapter of a theme the same prefix. Default none.
+   */
+  modePrefix?: string;
 };
 
 const isValidIdentifier = (name: string): boolean => /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name);
@@ -94,6 +102,10 @@ export const createStyledComponentsAdapter = (
   const language = options.language ?? "ts";
   const scheme: SchemeOption = options.scheme ?? "media";
   const helpers = options.helpers ?? [];
+  if (options.modePrefix !== undefined && !/^[a-z][a-z0-9-]*$/.test(options.modePrefix)) {
+    throw new Error(`styled-components adapter: modePrefix "${options.modePrefix}" must be lowercase letters, digits and hyphens (it becomes data-${options.modePrefix}-<mode>).`);
+  }
+  const modes = options.modePrefix ? { modePrefix: options.modePrefix } : undefined;
 
   const spec: AdapterSpec<StyledComponentsUnit> = {
     name: "styled-components",
@@ -105,8 +117,9 @@ export const createStyledComponentsAdapter = (
       const ids = createIdentifiers(options.naming);
 
       // The literal theme object data (tokens + modes) — the shared source for both sinks.
-      const data = buildThemeData(model, ctx.resolve);
-      const recipeCtx: RecipeContext = { model, media, data, scheme, prefers: PREFERS };
+      // Tokens with a non-theme mode become CSS variables (`data.modeCss` sets them per attribute).
+      const data = buildThemeData(model, ctx.resolve, { varToken: resolveNaming({ prefix: options.prefix }).varToken, scheme, modes });
+      const recipeCtx: RecipeContext = { model, media, data, scheme, prefers: PREFERS, modes };
 
       // Do any recipes reference `theme.scheme`? (Only dark/light under media/both do.)
       const usesScheme = (scheme === "media" || scheme === "both") && mediaEligibleModes(data.modeNames).length > 0;
@@ -160,10 +173,10 @@ export const createStyledComponentsAdapter = (
         return tree;
       };
 
-      // Globals → a live GlobalStyle (present iff the raw defines the globals subsystem).
+      // Globals + the mode variable blocks → a live GlobalStyle (present iff either exists).
       const resetNodes = buildGlobalsIR(model.subsystems.globals?.ruleSets, recipeCtx);
-      const GlobalStyle = resetNodes.length
-        ? createGlobalStyle`${({ theme }: { theme: Record<string, any> }) => recipePlainCss(resetNodes, theme, recipeCtx, spreadRenderer)}`
+      const GlobalStyle = resetNodes.length || data.modeCss
+        ? createGlobalStyle`${data.modeCss}${({ theme }: { theme: Record<string, any> }) => recipePlainCss(resetNodes, theme, recipeCtx, spreadRenderer)}`
         : undefined;
 
       // ── Emit sink ──
@@ -223,7 +236,12 @@ export const createStyledComponentsAdapter = (
           themeObjectBody: serializeThemeObject(data, trailingRefs),
           recipes,
           recipesBarrelBody: barrelLines.join("\n"),
-          resetBody: resetNodes.length ? recipeSource(resetNodes, { spreadName }) : undefined,
+          resetBody:
+            resetNodes.length || data.modeCss
+              ? [data.modeCss.replace(/[`\\$]/g, c => `\\${c}`), resetNodes.length ? recipeSource(resetNodes, { spreadName }) : ""]
+                  .filter(Boolean)
+                  .join("\n\n")
+              : undefined,
           vendorMedia: vendorMediaHelper(model.breakpoints, media),
           vendorScheme: usesScheme ? vendorSchemeHelper(data.modeNames) : undefined,
         };
@@ -257,7 +275,7 @@ export const createStyledComponentsAdapter = (
               "This theme is emitted as TypeScript/JavaScript modules: a literal `theme` object plus tree-shakeable `css` recipe exports (and a `GlobalStyle` if the theme defines globals).",
               'Wrap your app once in styled-components\' `ThemeProvider` with the exported `theme`: `import { theme } from "./theme";` then `<ThemeProvider theme={theme}>`.',
               "Apply a recipe by spreading its `css` export into a styled component: ``styled.button`${componentsButtonsPrimary}` ``. Recipes read their values from `props.theme`, so there is no `var()` and no separate stylesheet.",
-              "If the theme defines globals, render `<GlobalStyle />` once inside the provider.",
+              "If the theme defines globals or uses modes other than the theme mode, render `<GlobalStyle />` once inside the provider (it sets the mode variables).",
             ],
             recipes: recipeAddresses.map(({ subsystem, group, variant }) => ({
               subsystem,
@@ -265,6 +283,7 @@ export const createStyledComponentsAdapter = (
               variant,
               name: ids.recipeExportName(subsystem, group, variant),
             })),
+            modeAttributeOf: mode => modeAttribute(mode, modes),
           };
         },
         renderRecipe(subsystem, group, variant) {

@@ -270,6 +270,7 @@ async function cmdBuild(argv: string[]): Promise<number> {
       const label = t.theme ? `${base} · theme ${t.theme}` : base;
       process.stdout.write(`  ${label} → ${t.outDir} (${t.files.length} file(s))\n`);
       for (const f of t.files) process.stdout.write(`      ${f}\n`);
+      for (const w of t.warnings) process.stdout.write(`  warning ${w.code} ${w.path}: ${w.message}\n`);
     }
     return 0;
   } catch (err) {

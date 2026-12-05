@@ -140,8 +140,9 @@ recipes, components and globals. Modes use the DTCG Resolver (`resolver.json` + 
   `"{colors.brand}"`; other DTCG tools can't resolve a group). Inside the extension (recipes, `derive`)
   `"{colors.brand}"` is fine. Anything not in braces is a literal.
 - **Generated tokens** (tones, scales) carry `"generated"`; refract regenerates them from the group's
-  settings and reports drift. **Modes:** a Resolver modifier with `"as": "modes"`; `"as": "themes"`
-  gives child themes.
+  settings and reports drift. **Modes:** a Resolver modifier with `"as": "modes"` (one is the theme
+  mode; each other names its mode in the marker, `{ "as": "modes", "mode": "tone" }` → context
+  `danger` = `tone.danger`); `"as": "themes"` gives child themes.
 
 ```ts
 // theme.config.ts — every CLI command reads the files

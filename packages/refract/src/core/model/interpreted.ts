@@ -32,6 +32,8 @@ export type InterpretedRecipeOverride<TBreakpoint extends string> = {
   within?: string;
   /** components: the pseudo-element this override styles (from a `pseudo` block). */
   pseudo?: string;
+  /** A mode condition on the element: `"size.sm"`, or a combination sorted by mode name. */
+  mode?: string | readonly string[];
   orientation?: "landscape" | "portrait";
   /** Container-query axis (§10.5): the named container + its size-name (in place of `breakpoint`). */
   container?: string;

@@ -14,7 +14,7 @@
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import type { RawTheme } from "../core/rawTheme";
 import { loadConfig, type EmitTarget } from "./config";
-import { emitTheme } from "./emitTheme";
+import { emitTheme, type EmitThemeResult } from "./emitTheme";
 
 export interface BuildOptions {
   readonly cwd?: string;
@@ -35,6 +35,8 @@ export interface BuildTargetSummary {
   readonly outDir: string;
   /** Absolute paths of every file written for this target. */
   readonly files: string[];
+  /** The theme's warnings, printed by the CLI after the files. */
+  readonly warnings: EmitThemeResult["warnings"];
 }
 
 export interface BuildResult {
@@ -136,12 +138,13 @@ export async function runBuild(options: BuildOptions = {}): Promise<BuildResult>
       adapter: target.adapter.name,
       outDir: result.outDir,
       files: result.files,
+      warnings: result.warnings,
     });
     // A child theme is a complete theme of its own — same class names, its own values — built into a
     // subfolder, so an app switches theme by swapping the stylesheet (or module).
     for (const child of children) {
       const childResult = await emitWith(child.raw, join(outDir, child.folder));
-      summaries.push({ name: target.name, theme: child.folder, adapter: target.adapter.name, outDir: childResult.outDir, files: childResult.files });
+      summaries.push({ name: target.name, theme: child.folder, adapter: target.adapter.name, outDir: childResult.outDir, files: childResult.files, warnings: childResult.warnings });
     }
   }
 
