@@ -21,8 +21,10 @@ import { conditionSuffixes, isStateCondition } from "@theme-registry/refract/ada
 import { themeAccess } from "./identifiers";
 import type { ThemeData } from "./theme-object";
 
-/** How `model.modes` are realized into a recipe (§8): OS media, a `[data-theme]` toggle, or both. */
-export type SchemeOption = "media" | "attribute" | "both";
+export type { SchemeOption } from "./scheme";
+import { schemeRealizations, type SchemeOption } from "./scheme";
+import { modeAttribute, THEME_MODE } from "@theme-registry/refract/adapter-kit";
+import type { ModeSelectorOptions } from "@theme-registry/refract/adapter-kit";
 
 // ---------------------------------------------------------------------------
 // Node tree (the shared lowering)
@@ -53,6 +55,8 @@ export interface RecipeContext {
   readonly scheme: SchemeOption;
   /** The concrete `@media (prefers-color-scheme: <mode>)` string per realizable mode. */
   readonly prefers: Record<string, string>;
+  /** The mode-attribute prefix (`modePrefix`) for recipe mode rules and the theme attribute. */
+  readonly modes?: ModeSelectorOptions;
 }
 
 const str = (value: unknown): string => (value == null ? "" : String(value));
@@ -85,16 +89,6 @@ const parseReference = (
   const dot = rest.indexOf(".");
   if (dot < 0) return undefined;
   return { subsystem, group: rest.slice(0, dot), variant: rest.slice(dot + 1) };
-};
-
-/** Which realizations (media / attribute) a mode uses under the current `scheme` option. Only `dark`
- *  / `light` can ride `prefers-color-scheme`; any other named mode falls back to `[data-theme]`. */
-const schemeRealizations = (mode: string, scheme: SchemeOption): { media: boolean; attribute: boolean } => {
-  const mediaEligible = mode === "dark" || mode === "light";
-  const media = mediaEligible && (scheme === "media" || scheme === "both");
-  const attribute =
-    scheme === "attribute" || scheme === "both" || (scheme === "media" && !mediaEligible);
-  return { media, attribute };
 };
 
 /** Mode-override declarations for a set of declarations, reading `theme.modes.<mode>.…`. */
@@ -159,7 +153,7 @@ export const buildRecipeIR = (ruleSet: RuleSet, ctx: RecipeContext): RecipeNode[
     if (!children.length) continue;
     // One block per suffix: a vendor pseudo-element family (`range-thumb`) is written as separate
     // rules, since one unknown selector in a group drops the whole rule.
-    for (const stateSelector of conditionSuffixes(override) ?? []) {
+    for (const stateSelector of conditionSuffixes(override, ctx.modes) ?? []) {
       const block: RecipeNode = { type: "block", selector: `&${stateSelector}`, children };
       if (override.breakpoint) {
         nodes.push({
@@ -182,7 +176,7 @@ export const buildRecipeIR = (ruleSet: RuleSet, ctx: RecipeContext): RecipeNode[
     for (const override of orderStateOverrides(stateOverrides)) {
       const children = modeDeclNodes(override.declarations, mode, ctx.data);
       if (!children.length) continue;
-      for (const stateSelector of conditionSuffixes(override) ?? []) {
+      for (const stateSelector of conditionSuffixes(override, ctx.modes) ?? []) {
         stateModeBlocks.push({ type: "block", selector: `&${stateSelector}`, children });
       }
     }
@@ -191,7 +185,7 @@ export const buildRecipeIR = (ruleSet: RuleSet, ctx: RecipeContext): RecipeNode[
 
     const { media, attribute } = schemeRealizations(mode, ctx.scheme);
     if (media) nodes.push({ type: "scheme", mode, children });
-    if (attribute) nodes.push({ type: "block", selector: `[data-theme="${mode}"] &`, children });
+    if (attribute) nodes.push({ type: "block", selector: `[${modeAttribute(THEME_MODE, ctx.modes)}="${mode}"] &`, children });
   }
 
   return nodes;

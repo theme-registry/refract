@@ -65,7 +65,8 @@ Options are passed when constructing the adapter, never as CLI flags. The common
   `inline` (bake values, drop `var()`), `colorFormat: "rgb" | "hex" | "oklch"`, `naming` (§7B
   override hook), `layer: string | boolean` (wrap output in `@layer` for deterministic precedence
   under app CSS), `reducedMotion: true` (append a `prefers-reduced-motion` reduce block). The last
-  two are single-file-emit only and off by default (byte-identical).
+  two are single-file-emit only and off by default (byte-identical). `modePrefix` (all CSS-family
+  adapters) prefixes mode attributes (`data-df-tone`); use the same one on every adapter.
 - **styled-components** — `language: "ts" | "js"`, `emit: "single" | "split"`,
   `scheme: "media" | "attribute" | "both"` (dark realization), `helpers: ["color-math"]`,
   `naming`.

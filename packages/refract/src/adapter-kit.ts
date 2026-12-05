@@ -215,5 +215,9 @@ export {
   pseudoSuffixes,
   isStateCondition,
   orderStateOverrides,
+  modeAttribute,
+  modeSelector,
 } from "./core/states";
-export type { StateCondition } from "./core/states";
+export type { StateCondition, ModeSelectorOptions } from "./core/states";
+// General modes: parse a mode value (`"size.sm"`; a bare value is the theme mode) and the reserved names.
+export { splitMode, modeNameOf, modeValues, THEME_MODE, RESET_MODE_VALUE } from "./core/modes";

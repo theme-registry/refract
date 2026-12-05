@@ -111,6 +111,34 @@ colors: {
 Because dark rides the **referenced token**, anything that refs `colors.surface` flips for free —
 so `globals` element rules and recipes never need their own `modes` axis.
 
+### Other modes (`data-<mode>` attributes)
+
+Light/dark is the built-in mode `theme`. Any other mode is a named switch set in the markup
+(`data-tone="danger"`), written `"<mode>.<value>"`:
+
+```ts
+colors: {
+  danger: { base: "#c92a2a", modes: [{ mode: "dark", base: "#ffa8a8" }] },
+  fill:   { base: "#4c6ef5", modes: [{ mode: "tone.danger", ref: "colors.danger" }] }, // follows dark via the ref
+},
+components: { recipes: { step: { root: { css: { padding: "8px" }, states: [
+  { mode: "size.sm", css: { padding: "4px" } },                      // .step[data-size="sm"]
+  { mode: ["size.sm", "density.compact"], css: { padding: "2px" } }, // a combination: all apply
+] } } } },
+```
+
+- **A token reacts to one mode** (`theme` or one other) — cross-mode goes through a `ref` (ADR 0003).
+- Token values cascade: the **nearest attribute wins**; `data-tone="default"` resets to base
+  (`default` is reserved, so is the mode name `theme`).
+- A **recipe** mode rule applies on its own element. The theme mode is not a recipe condition.
+- **Steps don't follow a mode's base** — give a step its own entry (`target`) if it must change.
+- An **ARIA state** (`selected`, `expanded`, …) is a `state`, not a mode (warning `REFRACT_W_MODE_ARIA`).
+- Registry: a list declares theme values; a map (`{ theme: […], tone: ["danger"] }`) declares every
+  mode. Without one, modes are known by use. Warnings land in `theme.warnings`.
+- Which rule wins on one class (fixed order, later wins): base → breakpoint/container → mode → state →
+  mode + state → pseudo-element (repeating these) → `within`. So **hover wins over a mode**; write a
+  mode + state entry when both must apply.
+
 ## states — recipe conditions
 
 `states` is a **recipe-only** axis (hover, focus-visible, disabled, `aria-selected`, …), a **LIST of

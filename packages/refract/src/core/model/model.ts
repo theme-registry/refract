@@ -184,7 +184,10 @@ export type PropertyModel = {
  * `PropertyOverride` and `RuleSetOverride` extend this with their respective payload record.
  */
 export type OverrideCondition = {
-  /** appearance-mode condition (property modes; property responsive via dec.9). */
+  /**
+   * Mode condition. On a property `modes` / `responsive` entry: one mode value, theme bare (`"dark"`),
+   * others `"<mode>.<value>"` (`"tone.danger"`). A recipe override widens it (see {@link RuleSetOverride}).
+   */
   mode?: string;
   /** recipe pseudo-state condition (recipe states + responsive). */
   state?: string;
@@ -226,7 +229,12 @@ export type PropertyOverride = OverrideCondition & {
 export type PropertyResponsiveOverride = PropertyOverride;
 
 /** One conditioned override on a rule-set — `state` and/or `breakpoint` + its declarations. */
-export type RuleSetOverride = OverrideCondition & {
+export type RuleSetOverride = Omit<OverrideCondition, "mode"> & {
+  /**
+   * Mode condition on the element itself: a non-theme value (`"size.sm"` → `[data-size="sm"]`), or a
+   * combination — a list sorted by mode name, all of which must apply.
+   */
+  mode?: string | readonly string[];
   declarations?: Record<string, Ref>;
 };
 

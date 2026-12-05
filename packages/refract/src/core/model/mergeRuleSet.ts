@@ -40,6 +40,8 @@ export type MergedResponsiveEntry = {
   has?: string;
   /** The pseudo-element the bucket styles (written last: `:hover::before`). */
   pseudo?: string;
+  /** A mode condition on the element (`[data-size="sm"]`, before the state): one value or a sorted combination. */
+  mode?: string | readonly string[];
   container?: string;
   size?: string;
   declarations: Record<string, Ref>;
@@ -91,7 +93,9 @@ const mergeDeclarations = (target: Record<string, Ref>, source: Record<string, R
 
 /** Stable string key for a conditioned bucket — `(breakpoint, query, orientation, state, container, size)`. */
 const responsiveKey = (o: RuleSetOverride): string =>
-  `${o.breakpoint ?? ""}|${o.query ?? ""}|${o.orientation ?? ""}|${o.state ?? ""}|${o.has ?? ""}|${o.container ?? ""}|${o.size ?? ""}|${o.pseudo ?? ""}`;
+  `${o.breakpoint ?? ""}|${o.query ?? ""}|${o.orientation ?? ""}|${o.state ?? ""}|${o.has ?? ""}|${o.container ?? ""}|${o.size ?? ""}|${o.pseudo ?? ""}|${modeKey(o.mode)}`;
+
+const modeKey = (mode: RuleSetOverride["mode"]): string => (typeof mode === "object" ? mode.join(" ") : (mode ?? ""));
 
 /**
  * Flatten one component variant into a self-contained {@link MergedRuleSet}.
@@ -139,13 +143,14 @@ export const mergeComponentRuleSet = (
           `Component "${group}.${variant}": \`within\` can't be flattened.`,
         );
       }
-      // A `has` condition or a pseudo-element (with or without a breakpoint) → its own bucket,
-      // rendered as `:has(…)` / `::before` after the class.
+      // A mode, a `has` condition or a pseudo-element (with or without a breakpoint) → its own bucket,
+      // rendered as `[data-size="sm"]` / `:has(…)` / `::before` after the class.
       if (
         override.breakpoint !== undefined ||
         override.container !== undefined ||
         override.has !== undefined ||
-        override.pseudo !== undefined
+        override.pseudo !== undefined ||
+        override.mode !== undefined
       ) {
         const key = responsiveKey(override);
         let entry = responsiveByKey.get(key);
@@ -157,6 +162,7 @@ export const mergeComponentRuleSet = (
             ...(override.state !== undefined ? { state: override.state } : {}),
             ...(override.has !== undefined ? { has: override.has } : {}),
             ...(override.pseudo !== undefined ? { pseudo: override.pseudo } : {}),
+            ...(override.mode !== undefined ? { mode: override.mode } : {}),
             ...(override.container !== undefined ? { container: override.container } : {}),
             ...(override.size !== undefined ? { size: override.size } : {}),
             declarations: {},

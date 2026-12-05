@@ -107,11 +107,15 @@ markup, so the adapter emits parallel pinnable rules (`.cls.rfp-s-hover`) that a
 
 ## Dark-mode strategy (differs by target)
 
-- **CSS / SCSS / JSON** — dark rides the *referenced token's own `modes`* (see **theme-foundations**);
-  a token with a `dark` value emits `@media (prefers-color-scheme: dark)` overrides. No separate
-  global switch; `colorFormat` is the main CSS colour knob.
+- **CSS** — dark rides the *referenced token's own `modes`* (see **theme-foundations**); a token with
+  a `dark` value emits the OS block plus `[data-theme]` blocks. Other modes (`tone.danger`) emit
+  `[data-tone="danger"]` variable blocks and a `[data-tone="default"]` reset.
+- **SCSS** — `$variables` hold base values only: no token modes; recipe mode rules are emitted.
+- **JSON** — a `modes` section (mode value → token path → value); overrides carry `mode`.
 - **styled-components** — an explicit `scheme` option: `"media"` (OS), `"attribute"`
-  (`[data-theme="dark"]` manual toggle), or `"both"`.
+  (`[data-theme="dark"]` manual toggle), or `"both"`. A token with another mode reads
+  `var(--…, <base>)`; render `<GlobalStyle />` to set the variables.
+- `modePrefix: "df"` on every adapter → `data-df-tone`, `data-df-theme`.
 
 ## Vendored helpers
 

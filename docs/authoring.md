@@ -8,6 +8,7 @@ or adapter, see **[extending.md](extending.md)**.
 - [The raw theme](#the-raw-theme)
 - [Property values](#property-values-literals-refs-overrides)
 - [Recipes and states](#recipes-and-states)
+- [Modes](#modes)
 - [Composition — the `components` subsystem](#composition--the-components-subsystem)
 - [Choosing an adapter](#choosing-an-adapter)
 - [The runtime theme](#the-runtime-theme)
@@ -593,12 +594,145 @@ Several mechanisms share the words "variant" and "mode." They do different jobs 
 | add a **modifier** to a recipe (a small button) | **recipe `variants`** | `primary: { variants: { sm: {…} } }` | a class `.…-primary-sm` |
 | **swap** which recipe applies at a breakpoint | responsive **`variant:`** | `responsive: [{ breakpoint:"lg", variant:"subtle" }]` | adopt a sibling recipe ≥ lg |
 | flip a token for **dark mode** | **`modes`** | `surface: { modes: { dark: "#…" } }` | `@media`/`[data-theme]` redeclaration |
+| switch tokens or recipes by an **attribute** (`data-tone`, `data-size`) | **`modes`** / recipe **`mode`** | `{ mode: "tone.danger", ref: "…" }` | see [Modes](#modes) |
 | build a whole **child theme** (white-label) | **`override()`** | `theme.override({ … })` | a separate child `Theme` |
 | borrow a token from a **parent** theme | **`external`** | `brand: { external: "colors.brand" }` | `var(--…)`, not redefined |
 
 The two that overlap most are `modes` (a value flips *in place* under a media/attribute query) and
 `override()` (a *new theme object* with re-derived tokens and identical class names). Reach for
 `modes` for light/dark on one theme; `override()` when you want a distinct theme to swap at runtime.
+
+## Modes
+
+A **mode** is a named switch with a few values, set by an attribute in the markup:
+`data-tone="danger"`, `data-size="sm"`. Tokens and recipes can react to it. Light/dark is the
+built-in mode, called `theme`; every other mode works the same way, under its own name.
+
+A mode value is written `"<mode>.<value>"`. The theme mode's values may be written bare: `"dark"` and
+`"theme.dark"` mean the same thing.
+
+### Tokens react to a mode
+
+A property's `modes` list takes any mode, not only dark:
+
+```ts
+colors: {
+  danger: { base: "#c92a2a", modes: [{ mode: "dark", base: "#ffa8a8" }] },
+  fill:   { base: "#4c6ef5", modes: [{ mode: "tone.danger", ref: "colors.danger" }] },
+}
+```
+
+```css
+:root { --dt-colors-fill: rgb(76, 110, 245); }
+[data-tone="default"] { --dt-colors-fill: rgb(76, 110, 245); }
+[data-tone="danger"]  { --dt-colors-fill: var(--dt-colors-danger); }
+```
+
+- **A token reacts to one mode:** `theme` or one other, never both (ADR 0003). When a toned value
+  must also follow dark, point it at a token that has the dark value, as `fill` does above. The
+  `ref` follows `danger` into dark mode, with no extra rule.
+- **The nearest attribute wins.** Token values are CSS variables, so a `data-tone="danger"` area
+  inside another one works as you'd expect.
+- **`default` returns an area to the base values.** `data-tone="default"` inside a danger area brings
+  the base colours back. `default` is reserved for this; a mode can't have a value of that name.
+- **Steps don't follow a mode's base.** Synthesized steps (`fill.light`, `fill.dark`, …) are derived
+  from the base value once. If a step must change too, give it its own entry with `target`.
+- `responsive` entries take a `mode` too, but only the token's own mode.
+
+### Recipes react to a mode
+
+A recipe's `states` entries take a `mode`, alone or with a `state`, a `has` or a pseudo-element:
+
+```ts
+components: {
+  recipes: {
+    step: {
+      root: {
+        css: { padding: "8px" },
+        states: [
+          { mode: "size.sm", css: { padding: "4px" } },
+          { mode: "size.sm", state: "hover", css: { padding: "3px" } },
+          { mode: ["size.sm", "density.compact"], css: { padding: "2px" } },
+        ],
+      },
+    },
+  },
+}
+```
+
+```css
+.dt-components-step-root { padding: 8px; }
+.dt-components-step-root[data-size="sm"] { padding: 4px; }
+.dt-components-step-root[data-density="compact"][data-size="sm"] { padding: 2px; }
+.dt-components-step-root[data-size="sm"]:hover { padding: 3px; }
+```
+
+- **A recipe mode rule applies on the element itself:** `<div class="…" data-size="sm">`. Unlike a
+  token, it doesn't reach into the subtree.
+- **A list is a combination:** all of its values must apply. It may hold one value per mode.
+- **The theme mode isn't a recipe condition.** Dark lives in the tokens the recipe reads.
+- **States and modes:** an ARIA state (`selected`, `expanded`, `pressed`, …) is a `state`, not a mode.
+  A mode named like one gets a warning.
+
+### Declaring modes
+
+A theme needs no declaration: modes are known by use. The optional top-level `modes` registry catches
+typos:
+
+```ts
+modes: ["dark", "light", "hc"],                          // a list: the theme mode's values
+modes: { theme: ["dark", "light"], tone: ["danger"] },   // a map: every mode; anything else fails
+```
+
+Mode names are lowercase letters, digits and hyphens (they become attribute names); `theme` is
+reserved for the theme mode.
+
+### Warnings
+
+Some problems aren't errors. They land in `theme.warnings` (and `refract build` prints them):
+
+| Code | When |
+| --- | --- |
+| `REFRACT_W_MODE_OVERLAP` | two recipe modes set the same property and no combination entry says which wins |
+| `REFRACT_W_MODE_NEAR_DUPLICATE` | two mode names or values differ by a typo (`compact` / `compcat`) |
+| `REFRACT_W_MODE_ARIA` | a mode named like an ARIA state; use a `state` |
+
+### Attributes and adapters
+
+Every adapter writes `data-<mode>="<value>"`. If that clashes with other `data-` attributes, give
+every adapter of the theme the same `modePrefix`: `"df"` → `data-df-tone`, and `data-df-theme` for
+the theme mode.
+
+| Adapter | Token modes | Recipe modes |
+| --- | --- | --- |
+| CSS | variable blocks per value, plus the `default` reset | attribute selectors |
+| SCSS | — (`$variables` hold the base value) | attribute selectors |
+| styled-components | a toned token reads `var(--…, <base>)`; `<GlobalStyle />` sets the variables | nested `&[data-size="sm"]` blocks |
+| JSON | a `modes` section: mode value → token path → value | a `mode` on each override |
+| DTCG profile | one resolver modifier per mode (`"mode": "tone"` in its marker), one file per value | — |
+
+The guide (`llms.txt`, `manifest.json`) lists each mode with its attribute, values and the recipes
+that react to it; the preview has a toggle per mode; `audit` scores each mode's colours on their own
+and against each theme value.
+
+### Which rule wins
+
+Rules on one class are written in a fixed order; at equal specificity the later one wins. You can't
+reorder them. To pick a different winner, write a more specific entry, such as a combination.
+
+| Order | Rules | Example |
+| --- | --- | --- |
+| 1 | base declarations | `.step` |
+| 2 | breakpoint and container rules | `@media (min-width: 768px) { .step }` |
+| 3 | mode rules (one mode before a combination) | `.step[data-size="sm"]` |
+| 4 | state rules, in the canonical state order (`hover` → `focus` → … → `disabled`) | `.step:hover` |
+| 5 | mode + state rules | `.step[data-size="sm"]:hover` |
+| 6 | pseudo-element rules, with 1–5 repeated inside | `.step::before` |
+| 7 | `within` rules (a condition on a sibling part) | `.root:hover .step` |
+
+So **hover wins over a mode**: a small step still shows its hover. A variant (`.step-done`) comes
+after its item and follows the same order. Each condition adds exactly one selector piece, so no rule
+gains weight any other way.
 
 ## Composition — the `components` subsystem
 
@@ -945,7 +1079,9 @@ npx refract build                           # → dist/theme/theme.css
 ```
 
 - **Modes** (a resolver modifier with `"as": "modes"`, e.g. dark) build into the same stylesheet, like a
-  raw theme's `modes`.
+  raw theme's `modes`. Any number of them: one is the theme mode, and each other names its mode in the
+  marker (`"$extensions": { "com.theme-registry.refract.profile": { "as": "modes", "mode": "tone" } }`),
+  so its context `danger` becomes `tone.danger`.
 - **Child themes** (`"as": "themes"`, e.g. brands): the default context builds into `outDir`, every other
   context into `<outDir>/<context>/`, each a complete theme with the same class names.
 - A `.js` / `.mjs` config works the same way; with only profile files, nothing needs TypeScript.
@@ -1052,6 +1188,7 @@ importing one button pulls exactly the recipes it composes. Options:
 | `language` | `"ts" \| "js"` | `"ts"` | `ts` also emits `theme.d.ts` |
 | `emit` (target) | `"single" \| "split"` | `"single"` | one module, or `theme.ts` / `recipes.ts` / `global.ts` split (ES modules tree-shake per export, so the CSS adapter's `subsystem`/`components` modes are neither needed nor supported) |
 | `scheme` | `"media" \| "attribute" \| "both"` | `"media"` | how modes realize dark: `@media (prefers-color-scheme)`, a `[data-theme]` toggle, or both |
+| `modePrefix` | `string` | — | a prefix for mode attributes (`data-df-tone`, `data-df-theme`); tokens with a non-theme mode become CSS variables set by `<GlobalStyle />` (see [Modes](#modes)) |
 | `helpers` | `string[]` | `[]` | `["color-math"]` wires the `lighten`/`darken`/`alpha` import and surfaces them on `theme` |
 
 The **same renderer** backs the runtime: `createTheme(raw, { adapter })` returns the identical
@@ -1192,7 +1329,9 @@ refract-specific — other tools ignore the extension — and off by default (by
 
 Colours are the flagship, so refract can score them. `audit(theme)` (and the `refract audit` CLI)
 checks every palette `base`↔`text` and recipe fg↔bg pairing (all subsystems, incl. `:hover`) against
-**WCAG 2** contrast, with an advisory **APCA** Lc. It *reports* — it never rewrites a colour; a
+**WCAG 2** contrast, with an advisory **APCA** Lc. When the theme has modes, each pairing is scored again in every
+mode context where a colour changes (each theme value; each other mode value alone and with each
+theme value), labelled like `components.note.root [tone.danger, dark]`. It *reports* — it never rewrites a colour; a
 non-derivable side (`transparent`, a `var()`, a keyword) is `skipped`.
 
 ```ts

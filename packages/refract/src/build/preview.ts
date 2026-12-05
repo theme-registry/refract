@@ -35,6 +35,8 @@
  * documents, so relative references are right there; a preview gets moved, attached, and forwarded,
  * and has to keep working.
  */
+import { collectModeUsage } from "./modeUsage";
+import { RESET_MODE_VALUE, THEME_MODE } from "../core/modes";
 import type { ThemeModel, PropertyModel, Ref } from "../core/model/model";
 import type {
   NormalizedEmit,
@@ -1179,11 +1181,13 @@ function specimen(
   const markup = descriptor?.markup?.(recipe);
   if (!markup) return undefined;
   const tag = markup.tag ?? inferTag(recipe);
-  const attrs = { ...markup.attrs };
+  // `data-rfp-specimen`: the mode toggles set recipe mode attributes here (recipe rules react on their own element).
+  const attrs: Record<string, string> = { ...markup.attrs };
   if (pin) attrs.class = `${attrs.class ?? ""} ${pin}`.trim();
   if (fill) attrs.class = `${attrs.class ?? ""} rfp-fill`.trim();
   // Supplied by the preview, never by the theme — see REVEALS.
   if (reveal) attrs.style = `${attrs.style ? `${attrs.style};` : ""}${reveal}`;
+  attrs["data-rfp-specimen"] = "";
   const rendered = Object.entries(attrs)
     .map(([k, v]) => ` ${esc(k)}="${esc(v)}"`)
     .join("");
@@ -1599,6 +1603,13 @@ const CHROME_JS = `
  bind("[data-rfp-mode]",function(v){
   var attr=root.getAttribute("data-rfp-mode-attr");if(!attr)return;
   if(v)root.setAttribute(attr,v);else root.removeAttribute(attr);});
+ [].slice.call(document.querySelectorAll("[data-rfp-modegroup]")).forEach(function(g){
+  var attr=g.getAttribute("data-rfp-modegroup"),btns=[].slice.call(g.querySelectorAll("button"));
+  btns.forEach(function(b){b.addEventListener("click",function(){
+   btns.forEach(function(o){o.setAttribute("aria-pressed",String(o===b));});
+   var v=b.getAttribute("data-value");
+   [root].concat([].slice.call(document.querySelectorAll("[data-rfp-specimen]"))).forEach(function(el){
+    if(v)el.setAttribute(attr,v);else el.removeAttribute(attr);});});});});
  bind("[data-rfp-width]",function(v){
   var frame=document.getElementById("rfp-frame");if(frame)frame.style.maxWidth=v?v+"px":"";});
  var play=document.getElementById("rfp-play"),running=false;
@@ -1752,6 +1763,19 @@ export function buildPreview(source: PreviewSource, options: PreviewOptions): Pr
       .concat(modes.map(m => `<button type="button" data-rfp-mode data-value="${esc(m)}" aria-pressed="false">${esc(m)}</button>`))
       .join("");
     controls.push(`<div class="rfp-ctl"><span class="rfp-ctl-label">Appearance</span><div class="rfp-seg" role="group" aria-label="Appearance mode">${buttons}</div></div>`);
+  }
+  // General modes: one toggle per mode, set on the page (tokens) and on each specimen (recipe rules).
+  // `default` shows the reset to base values; "none" removes the attribute.
+  if (preview?.modeAttributeOf) {
+    for (const m of collectModeUsage(model).filter(u => u.mode !== THEME_MODE)) {
+      const buttons = ["", ...m.values, RESET_MODE_VALUE]
+        .map((v, i) => `<button type="button" data-value="${esc(v)}" aria-pressed="${i === 0}">${esc(v || "none")}</button>`)
+        .join("");
+      controls.push(
+        `<div class="rfp-ctl"><span class="rfp-ctl-label">${esc(m.mode)}</span>` +
+          `<div class="rfp-seg" role="group" aria-label="${esc(m.mode)} mode" data-rfp-modegroup="${esc(preview.modeAttributeOf(m.mode))}">${buttons}</div></div>`,
+      );
+    }
   }
   const widths = Object.entries(breakpoints);
   if (widths.length) {

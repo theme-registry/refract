@@ -230,6 +230,11 @@ export type RecipeResponsiveOverride<
   within?: string;
   /** components / globals: the pseudo-element this override styles (from a `pseudo` block). */
   pseudo?: string;
+  /**
+   * A mode condition on the element itself: `"size.sm"` → `[data-size="sm"]`, or a list of values of
+   * different modes that must all apply (`["density.compact", "size.sm"]`). Non-theme modes only.
+   */
+  mode?: string | readonly string[];
   variant?: string;
   target?: string;
   orientation?: ResponsiveOrientation;
@@ -266,6 +271,12 @@ export type RecipeStateOverride<
    * with no `state` / `has`, the part follows it (`.<group>-root-sm .<group>-<part>`).
    */
   within?: string;
+  /**
+   * A mode condition on the element itself — `"size.sm"` → `[data-size="sm"]` — alone or with a
+   * `state` / `has` (`.x[data-size="sm"]:hover`). A list is a combination of different modes, all of
+   * which must apply. Non-theme modes only: the theme mode reaches recipes through their tokens.
+   */
+  mode?: string | readonly string[];
 } & Partial<TProps>;
 
 /** A recipe state entry's `has` condition: a state name, or its long form `{ state }`. */
@@ -293,8 +304,8 @@ type RemoveIndexSignature<T> = {
 /**
  * dec.7 — one modifier delta inside a **recipe's** `variants` map (§7A). Layered onto the recipe's
  * own props by `mergeRecipe` to desugar into a flat sibling `<recipe>-<variant>` recipe: a prop delta
- * (delta wins) or `null` to drop an inherited ref; `states` merge by state name and `responsive[]`
- * concatenates (see `mergeRecipe`). Variants don't nest — no `variants` inside a variant.
+ * (delta wins) or `null` to drop an inherited ref; `states` and `responsive[]` entries merge by their
+ * full condition, ADR 0004 (see `mergeRecipe`). Variants don't nest — no `variants` inside a variant.
  */
 /** The pseudo-elements a `pseudo` block can style (CSS-family adapters; JSON keeps any name as data). */
 export type PseudoName =
@@ -340,9 +351,9 @@ export type RecipeVariantModifier<
   TBreakpoint extends string = string,
   TPseudo extends boolean = false,
 > = RemoveIndexSignature<{ [K in keyof TProps]?: TProps[K] | null }> & {
-  /** Merged into the recipe's states by state name (a shared state shallow-merges, delta wins). */
+  /** Merged into the recipe's states by full condition (same condition: `css` merges per property, delta wins). */
   states?: RecipeStates<TProps>;
-  /** Appended after the recipe's own responsive entries. */
+  /** Merged into the recipe's responsive entries by full condition; a new condition is appended. */
   responsive?: RecipeResponsiveOverride<TProps, TBreakpoint>[];
   /** Merged into the recipe's `pseudo` blocks by pseudo-element name (components only). */
   pseudo?: PseudoKey<TProps, TBreakpoint, TPseudo>;
