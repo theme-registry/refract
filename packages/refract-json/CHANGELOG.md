@@ -1,5 +1,16 @@
 # @theme-registry/refract-json
 
+## 0.1.24
+
+### Patch Changes
+
+- 47ad063: The SCSS and JSON adapters are now **stable**: breaking changes to their output are deliberate,
+  announced events, like the CSS and styled-components adapters. The npm `experimental` dist-tag is
+  retired; install from `latest`.
+- Updated dependencies [445c75b]
+- Updated dependencies [445c75b]
+  - @theme-registry/refract@0.1.24
+
 ## 0.1.23
 
 ### Patch Changes

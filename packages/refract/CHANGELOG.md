@@ -1,5 +1,16 @@
 # @theme-registry/refract
 
+## 0.1.24
+
+### Patch Changes
+
+- 445c75b: `disabled` now compiles to `:is(:disabled, [disabled])` instead of `[disabled]`, so a control disabled by
+  a `<fieldset disabled>` ancestor gets its disabled look too. An element carrying the attribute still
+  matches, and the specificity is unchanged. **Output change:** every `[disabled]` rule's selector changes.
+- 445c75b: A variant's state entry now merges its `css` into the base recipe's matching state per property, like
+  the root `css`. A variant that changes one declaration of `hover` keeps the base hover's other
+  declarations instead of dropping them.
+
 ## 0.1.23
 
 ### Patch Changes
