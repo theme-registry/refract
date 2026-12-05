@@ -145,7 +145,7 @@ interface PreviewDescriptor {
 ```
 
 The five optional fields below the break drive the style-guide plates. `states` + `statePinClass` +
-`statePinCss` are one feature: a CSS pseudo-class (`:hover`) or attribute selector (`[disabled]`)
+`statePinCss` are one feature: a CSS pseudo-class (`:hover`) or attribute selector (`[aria-invalid="true"]`)
 **cannot be switched on from markup**, so a specimen sheet can never show a state at rest. The
 adapter answers by emitting a parallel rule keyed on a plain class — same declarations, pinnable
 selector — which the preview inlines into the page. Keep those rules **out of `emit()`**: they exist

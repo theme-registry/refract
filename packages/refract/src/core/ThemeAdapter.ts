@@ -207,7 +207,7 @@ export interface PreviewDescriptor {
 
   /**
    * The class that forces `state` to render at rest. CSS states are pseudo-classes (`:hover`) and
-   * attribute selectors (`[disabled]`) that markup cannot switch on, so the adapter emits a parallel
+   * attribute selectors (`[aria-invalid="true"]`) that markup cannot switch on, so the adapter emits a parallel
    * pinnable rule (see {@link statePinCss}) and names its class here.
    */
   readonly statePinClass?: (state: string) => string | undefined;
@@ -326,7 +326,7 @@ export interface AdapterSpec<TUnit = string> {
   readonly version: number;
   /**
    * The states this adapter can render (`["hover", "disabled", …]`) — the validation set for recipe
-   * `state:` refs. **The adapter owns state knowledge** (CSS knows `:hover`/`[disabled]`; an inline
+   * `state:` refs. **The adapter owns state knowledge** (CSS knows `:hover`/`:disabled`; an inline
    * or JSON adapter may know none). Surfaced at the adapter level (not `bind`) because recipe
    * normalization runs *before* `bind`; core threads it into `normalizeRecipeGroup` generically,
    * with no CSS import. Absent ⇒ no state validation (any state name accepted).

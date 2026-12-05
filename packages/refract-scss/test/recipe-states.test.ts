@@ -45,7 +45,7 @@ describe("scss pseudo blocks", () => {
       },
     });
     expect(out).toContain("&::placeholder {\n    color: gray;");
-    expect(out).toContain("&[disabled]::placeholder {\n    opacity: 0.5;");
+    expect(out).toContain("&:is(:disabled, [disabled])::placeholder {\n    opacity: 0.5;");
   });
 
   it("writes a vendor family as separate blocks", () => {

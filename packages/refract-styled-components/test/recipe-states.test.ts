@@ -61,8 +61,8 @@ describe("styled-components pseudo blocks", () => {
     });
     const out = renderLive(theme.recipes.components.field.input, theme.theme);
     expect(out).toContain("&::placeholder");
-    expect(out).toContain("&[disabled]::placeholder");
-    expect(out.indexOf("&::placeholder")).toBeLessThan(out.indexOf("&[disabled]::placeholder"));
+    expect(out).toContain("&:is(:disabled, [disabled])::placeholder");
+    expect(out.indexOf("&::placeholder")).toBeLessThan(out.indexOf("&:is(:disabled, [disabled])::placeholder"));
   });
 
   it("writes a vendor family as separate blocks", () => {
