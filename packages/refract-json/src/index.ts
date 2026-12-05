@@ -125,6 +125,8 @@ export const createJsonAdapter = (options: JsonAdapterOptions = {}): ThemeAdapte
       const copyCondition = (
         src: {
           state?: string;
+          has?: string;
+          within?: string;
           breakpoint?: string;
           query?: JsonOverride["query"];
           orientation?: JsonOverride["orientation"];
@@ -137,6 +139,8 @@ export const createJsonAdapter = (options: JsonAdapterOptions = {}): ThemeAdapte
         dst: JsonOverride,
       ): void => {
         if (src.state !== undefined) dst.state = src.state;
+        if (src.has !== undefined) dst.has = src.has;
+        if (src.within !== undefined) dst.within = src.within;
         if (src.breakpoint !== undefined) dst.breakpoint = src.breakpoint;
         if (src.query !== undefined) dst.query = src.query;
         if (src.orientation !== undefined) dst.orientation = src.orientation;

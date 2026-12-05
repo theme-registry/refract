@@ -49,10 +49,12 @@ State names: a CSS state (`hover`, `focus-visible`, `checked`, `read-only`, `dis
 (`aria-current=page` → `[aria-current="page"]`, `aria-sort=ascending`, `aria-checked=mixed`,
 `aria-expanded=false`). Component recipes also take:
 - `has: "<state>"` — what the element **contains**: `{ has: "checked" }` → `.x:has(:checked)`. Refract
-  state names only, never CSS selectors. An entry needs `state`, `has` or both.
+  state names only, never CSS selectors. An entry needs a `state`, a `has` or a `within`.
 - `within: "<recipe>"` — the condition belongs to a sibling recipe of the same component (usually
   `root`, and each of its variants): `{ has: "checked", within: "root" }` on `tick` →
-  `.root:has(:checked) .tick`. CSS adapter only for now.
+  `.root:has(:checked) .tick`. `within: "root.sm"` names one variant; with no `state` / `has`, the
+  part follows it: `{ within: "root.sm", css: { width: "12px" } }` → `.root-sm .icon`. CSS adapter only
+  for now.
 
 ## Pseudo-elements — a `pseudo` block next to `states`
 
@@ -106,8 +108,12 @@ Merge rules, per field:
 - a prop set to **`null`** drops an inherited ref (`borders: null`) — `null`, not `"none"`
   (which stays a real value like `border: none`).
 
-The join separator is `-` (matching token variants). A desugared name that collides with an
-existing sibling throws. Variants are a flat axis — no nesting.
+The emitted class joins with `-` (`primary-sm`). A desugared name that collides with an existing
+sibling throws. Variants are a flat axis — no nesting.
+
+**Naming a variant in a reference** — a dot between every level, like a token path, read relative to
+where it's written: `colors: "solid.primary.sm"`, `variant: "primary.sm"`, `within: "root.sm"`. The
+dash form (`"solid.primary-sm"`) is still accepted.
 
 ## Composition — the `components` subsystem
 

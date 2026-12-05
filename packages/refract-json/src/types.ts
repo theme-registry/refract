@@ -50,6 +50,10 @@ export type JsonOverride = {
   size?: string;
   variant?: string;
   target?: string;
+  /** A condition on what the element contains — a state name (CSS `:has(<state>)`). */
+  has?: string;
+  /** Whose element the condition is on — the part (in the same recipe group) carrying `state` / `has`. */
+  within?: string;
   /** The pseudo-element the override styles (`placeholder`, `before`, …), from a `pseudo` block. */
   pseudo?: string;
   declarations: Record<string, JsonLeaf>;
