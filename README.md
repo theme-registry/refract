@@ -46,16 +46,16 @@ new** — a clean, standardized rewrite that earns its own miles (see the test s
 | CSS adapter | `@theme-registry/refract-css` | **Stable** |
 | styled-components adapter | `@theme-registry/refract-styled-components` | **Stable** |
 | MCP server (agent query surface) | `@theme-registry/refract-mcp` | **Stable** |
-| SCSS adapter | `@theme-registry/refract-scss` | Experimental |
-| JSON adapter | `@theme-registry/refract-json` | Experimental |
+| SCSS adapter | `@theme-registry/refract-scss` | **Stable** |
+| JSON adapter | `@theme-registry/refract-json` | **Stable** |
 
 **Stable** — breaking changes are deliberate, announced events. **Experimental** — the shape may
-still change; these adapters are reachable via the npm `experimental` dist-tag.
+still change in a patch release (the DTCG profile and the importer contract).
 
 ## Versioning
 
 All packages share **one lockstep version** through the `0.x` line (a Changesets `fixed` group) and
-publish together. Tiers are signalled by npm dist-tag, not by divergent versions. **Pin exact
+publish together on the npm `latest` tag. **Pin exact
 versions** until `1.0`, when the group splits into independent lines. Release history:
 **[CHANGELOG.md](CHANGELOG.md)** · mechanics + policy: **[RELEASING.md](RELEASING.md)**.
 

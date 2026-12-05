@@ -45,7 +45,7 @@ export const ADAPTERS: readonly AdapterChoice[] = [
     factory: "createScssAdapter",
     outDir: "dist/scss",
     entryFile: "theme.scss",
-    hint: "variables + mixins (experimental)",
+    hint: "variables + mixins",
   },
   {
     id: "json",
@@ -54,7 +54,7 @@ export const ADAPTERS: readonly AdapterChoice[] = [
     factory: "createJsonAdapter",
     outDir: "dist/json",
     entryFile: "theme.json",
-    hint: "a structured document for other tools (experimental)",
+    hint: "a structured document for other tools",
   },
 ];
 
