@@ -1,5 +1,19 @@
 # @theme-registry/refract-scss
 
+## 0.1.24
+
+### Patch Changes
+
+- 445c75b: `disabled` now compiles to `:is(:disabled, [disabled])` instead of `[disabled]`, so a control disabled by
+  a `<fieldset disabled>` ancestor gets its disabled look too. An element carrying the attribute still
+  matches, and the specificity is unchanged. **Output change:** every `[disabled]` rule's selector changes.
+- 47ad063: The SCSS and JSON adapters are now **stable**: breaking changes to their output are deliberate,
+  announced events, like the CSS and styled-components adapters. The npm `experimental` dist-tag is
+  retired; install from `latest`.
+- Updated dependencies [445c75b]
+- Updated dependencies [445c75b]
+  - @theme-registry/refract@0.1.24
+
 ## 0.1.23
 
 ### Patch Changes
