@@ -1,6 +1,6 @@
 ---
 name: visual-effects
-description: Author the three visual-effect slices of a refract theme — `effects` (shadows, transitions, blur, opacity, z-index), `borders` (stroke geometry: width/style/offset/radius), and `animation` (motion tokens + keyframes + animation-shorthand recipes). Use when writing shadows, transitions, strokes, or motion. Triggers: "box shadow", "transition tokens", "border / outline / radius", "keyframes", "animation recipe", "blur / opacity / z-index".
+description: Author the three visual-effect slices of a refract theme — `effects` (shadows, gradients, transitions, blur, opacity, z-index), `borders` (stroke geometry: width/style/offset/radius), and `animation` (motion tokens + keyframes + animation-shorthand recipes). Use when writing shadows, transitions, strokes, or motion. Triggers: "box shadow", "gradient", "transition tokens", "border / outline / radius", "keyframes", "animation recipe", "blur / opacity / z-index".
 tier: core
 ---
 
@@ -44,8 +44,33 @@ resolved by the unit pass; a `"1px"` / `"0.5rem"` string is **pinned**), `color`
 field), and `inset` (boolean). Transition part fields: `property` (**required**), `duration` (ms),
 `timingFunction` (keyword or `cubic-bezier(...)`), `delay` (ms).
 
-Reserved `recipes` (EffectsRecipeProps): `boxShadow` (→ `shadow`), `transition` (→ `transitions`),
-`blur` (lowers to `filter: blur(var(--…))`), `opacity`, `zIndex` — each naming a variant.
+`gradient` is structured the same way, with one difference: a variant / `responsive` / `modes` entry
+is a **delta** on its source (the base, or the variant a `target` names) — fields merge one by one,
+`stops` replaces the whole list, switching `type` keeps only the stops. An array is a whole layered
+value (first on top).
+
+```ts
+gradient: {
+  angle: 90,                                            // type "linear" (default), angle default 180
+  stops: [{ color: "colors.amber.100", at: 0 }, { color: "colors.blue.700", at: 100 }],
+  variants: {
+    vertical: { angle: 180 },                           // keeps the stops
+    glow: { type: "radial", shape: "circle", position: [30, 20] },
+    wheel: { type: "conic", angle: 45 },
+    fade: { stops: [{ color: "colors.surface" }, { color: "transparent" }] },
+  },
+}
+```
+
+Gradient fields: `type` (`linear` | `radial` | `conic`), `angle` (linear, conic), `shape`
+(`circle` | `ellipse`, radial), `position` (`[x, y]` %, radial / conic), `stops` (2+ `{ color, at? }`:
+`color` a `colors.*` path or `"transparent"` — never a literal; translucency via an `alpha` colour
+variant; `at` 0–100, must not go down). A field the type doesn't take, or a stop naming no token,
+fails the build.
+
+Reserved `recipes` (EffectsRecipeProps): `boxShadow` (→ `shadow`), `backgroundImage` (→ `gradient`),
+`transition` (→ `transitions`), `blur` (lowers to `filter: blur(var(--…))`), `opacity`, `zIndex` —
+each naming a variant (`"base"` for the base).
 
 ## borders
 

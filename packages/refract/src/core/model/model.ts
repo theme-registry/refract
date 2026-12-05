@@ -55,13 +55,35 @@ export type TransitionPart = {
   delay?: number;
 };
 
+/** One colour stop of a {@link GradientLayer}: a `colors.*` token path (or the keyword `"transparent"`)
+ *  and an optional position in percent (0–100). Absent positions are spread evenly, as in CSS. */
+export type GradientStop = {
+  color: string;
+  at?: number;
+};
+
+/**
+ * A structured gradient (§27) — `type` + its geometry + two or more {@link GradientStop}s whose
+ * colours are token paths the adapter resolves late (CSS `var(--…)`), so the gradient follows the
+ * palette. `angle` is in degrees (linear: direction, default 180; conic: start); `shape` and
+ * `position` (`[x, y]` in percent) belong to radial / conic. A gradient value is one or more layers,
+ * the first on top ({@link StructuredValue}).
+ */
+export type GradientLayer = {
+  type: "linear" | "radial" | "conic";
+  angle?: number;
+  shape?: "circle" | "ellipse";
+  position?: [number, number];
+  stops: GradientStop[];
+};
+
 /**
  * A structured compound leaf value (§15) — the Model's format-neutral carriage for shadow /
- * transition tokens whose value is not a single {@link Literal}. Always an **array** (canonicalized
+ * transition / gradient tokens whose value is not a single {@link Literal}. Always an **array** (canonicalized
  * in the owning subsystem's coerce step): a single-layer/part token is a one-element array, so
  * adapters map+join uniformly. Carried on {@link Ref.struct}; `Ref.value` stays a `Literal` cache.
  */
-export type StructuredValue = ShadowLayer[] | TransitionPart[];
+export type StructuredValue = ShadowLayer[] | TransitionPart[] | GradientLayer[];
 
 /**
  * The one shared reference node — every leaf in both the property and rule-set

@@ -705,6 +705,9 @@
               "$value": {},
               "variant": {
                 "$ref": "#/$defs/name"
+              },
+              "gradient": {
+                "$ref": "#/$defs/gradientGeometry"
               }
             },
             "required": [
@@ -736,6 +739,9 @@
         },
         "keyword": {
           "type": "string"
+        },
+        "gradient": {
+          "$ref": "#/$defs/gradientGeometry"
         }
       },
       "additionalProperties": false
@@ -753,6 +759,49 @@
       },
       "required": [
         "as"
+      ],
+      "additionalProperties": false
+    },
+    "gradientGeometry": {
+      "description": "A gradient's type and geometry (DTCG's gradient holds only its stops). auto lists the stops whose position CSS places (no at in the theme).",
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "linear",
+            "radial",
+            "conic"
+          ]
+        },
+        "angle": {
+          "type": "number"
+        },
+        "shape": {
+          "enum": [
+            "circle",
+            "ellipse"
+          ]
+        },
+        "position": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "auto": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "required": [
+        "type"
       ],
       "additionalProperties": false
     }

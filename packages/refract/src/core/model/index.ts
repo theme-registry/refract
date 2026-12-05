@@ -9,6 +9,8 @@
 export type {
   Literal,
   ShadowLayer,
+  GradientLayer,
+  GradientStop,
   TransitionPart,
   StructuredValue,
   Ref,

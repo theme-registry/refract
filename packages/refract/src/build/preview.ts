@@ -218,7 +218,7 @@ const SECTION_OF: Readonly<Record<string, string>> = {
   typography: "type",
   spacing: "space", gutters: "space", sizes: "space", aspectRatio: "space",
   radius: "shape", borderWidth: "shape", borderStyle: "shape", outlineOffset: "shape",
-  shadow: "shape", blur: "shape", opacity: "shape", zIndex: "shape",
+  shadow: "shape", gradient: "shape", blur: "shape", opacity: "shape", zIndex: "shape",
   transition: "motion",
   breakpoint: "layout",
 };
@@ -707,6 +707,7 @@ function renderShape(groups: Map<string, TokenLeaf[]>, tokenName?: (p: string) =
   tilesFor("borderStyle", l => `<div class="rfp-obj rfp-outlined" style="border:3px ${cssValue(l.value)} currentColor;border-radius:8px"></div>`);
   tilesFor("outlineOffset", l => `<div class="rfp-obj rfp-outlined" style="border-radius:8px;outline:2px solid currentColor;outline-offset:${cssValue(l.value)}"></div>`);
   tilesFor("shadow", l => `<div class="rfp-obj rfp-raised" style="border-radius:8px;box-shadow:${cssValue(l.value)}"></div>`);
+  tilesFor("gradient", l => `<div class="rfp-obj" style="border-radius:8px;background-image:${cssValue(l.value)}"></div>`);
   // Blur and opacity need a saturated fill: a mid-grey at .38 is indistinguishable from the stage.
   tilesFor("blur", l => `<div class="rfp-obj rfp-accent" style="border-radius:8px;filter:blur(${cssValue(l.value)})"></div>`);
   tilesFor("opacity", l => `<div class="rfp-obj rfp-accent" style="border-radius:8px;opacity:${cssValue(l.value)}"></div>`);

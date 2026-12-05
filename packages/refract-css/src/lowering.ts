@@ -19,6 +19,7 @@ import type {
   RuleSetGroup,
   RuleSetOverride,
   ShadowLayer,
+  GradientLayer,
   ThemeModel,
   TransitionPart,
   VariantModel,
@@ -664,7 +665,34 @@ const composeTransitionPart = (part: TransitionPart): string => {
 const composeTransition = (parts: TransitionPart[]): string =>
   parts.map(composeTransitionPart).join(", ");
 
-/** Compose a structured effects value → CSS by property (`transitions` vs shadow). */
+/** Compose one structured gradient (§27) → `linear-gradient(…)` / `radial-gradient(…)` / `conic-gradient(…)`.
+ *  Stop colours resolve through the global path→var map (`transparent` passes through). */
+const composeGradientLayer = (layer: GradientLayer, pathToVar: Record<string, string>): string => {
+  const at = layer.position ? `at ${layer.position[0]}% ${layer.position[1]}%` : undefined;
+  const lead =
+    layer.type === "linear"
+      ? `${layer.angle ?? 180}deg`
+      : layer.type === "radial"
+        ? [layer.shape, at].filter(Boolean).join(" ")
+        : [layer.angle !== undefined ? `from ${layer.angle}deg` : undefined, at].filter(Boolean).join(" ");
+  const stops = layer.stops.map(stop => {
+    const color = resolveColorRef(stop.color, pathToVar);
+    return stop.at !== undefined ? `${color} ${stop.at}%` : color;
+  });
+  return `${layer.type}-gradient(${[lead, ...stops].filter(Boolean).join(", ")})`;
+};
+
+/** Compose a gradient value (one or more layers, first on top) → a comma-joined `background-image`. */
+const composeGradient = (layers: GradientLayer[], pathToVar: Record<string, string>): string =>
+  layers.map(layer => composeGradientLayer(layer, pathToVar)).join(", ");
+
+/** True for a structured gradient value (its layers carry `stops`). */
+const isGradientStruct = (value: readonly unknown[]): boolean => {
+  const first = value[0];
+  return !!first && typeof first === "object" && "stops" in first;
+};
+
+/** Compose a structured effects value → CSS by property (`transitions`, `gradient`, else shadow). */
 const composeEffectsStruct = (
   propertyKey: string,
   value: readonly unknown[],
@@ -672,7 +700,9 @@ const composeEffectsStruct = (
 ): string =>
   propertyKey === "transitions"
     ? composeTransition(value as TransitionPart[])
-    : composeShadow(value as ShadowLayer[], pathToVar);
+    : propertyKey === "gradient" || isGradientStruct(value)
+      ? composeGradient(value as GradientLayer[], pathToVar)
+      : composeShadow(value as ShadowLayer[], pathToVar);
 
 /**
  * Compose a structured effects value without a property key (the responsive path, where only the
@@ -684,9 +714,9 @@ const composeEffectsStructAuto = (
 ): string => {
   const first = value[0];
   const isTransition = !!first && typeof first === "object" && "property" in first;
-  return isTransition
-    ? composeTransition(value as TransitionPart[])
-    : composeShadow(value as ShadowLayer[], pathToVar);
+  if (isTransition) return composeTransition(value as TransitionPart[]);
+  if (isGradientStruct(value)) return composeGradient(value as GradientLayer[], pathToVar);
+  return composeShadow(value as ShadowLayer[], pathToVar);
 };
 
 /**

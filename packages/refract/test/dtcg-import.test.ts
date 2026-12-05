@@ -172,7 +172,7 @@ describe("importDTCG — the report", () => {
     const why = Object.fromEntries(rep.unmapped.map(u => [u.path, u.reason]));
     expect(why["dimension.100"]).toBe("used by gap.sm, which carries its value");
     expect(why["dimension.350"]).toMatch(/^no placement for a dimension/);
-    expect(why["fade"]).toBe("gradients have no refract equivalent");
+    expect(why["fade"]).toMatch(/literal colour/);
     expect(why["mystery"]).toMatch(/no \$type/);
     expect(rep.mapped).toBe(1);
   });
