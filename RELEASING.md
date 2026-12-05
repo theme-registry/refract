@@ -8,8 +8,8 @@ The monorepo publishes seven packages with [Changesets](https://github.com/chang
 - `@theme-registry/refract-css` — **stable**
 - `@theme-registry/refract-styled-components` — **stable**
 - `@theme-registry/refract-mcp` (MCP server bin) — **stable**
-- `@theme-registry/refract-scss` — experimental
-- `@theme-registry/refract-json` — experimental
+- `@theme-registry/refract-scss` — **stable**
+- `@theme-registry/refract-json` — **stable**
 
 **One versions on its own** (outside the `fixed` group):
 
@@ -115,7 +115,7 @@ publish together, lockstep, through the whole `0.x` line. Internal deps use `wor
 Changesets rewrites to `^<version>` at publish time.
 
 At **1.0** the plan is to split the `fixed` group into independent versioning — core stable on its own
-`1.x`, the experimental adapters versioning on their own churn.
+`1.x`, each adapter versioning on its own churn.
 
 ### Through 0.x, release **patch-only**
 
@@ -134,25 +134,12 @@ CI step, and fails if any pending changeset declares `minor`/`major` while core 
 > changeset config **and** widen the four adapters' peer range from `workspace:^` to `>=0.1.0 <1.0.0`
 > (which loosens the matched-set guarantee). Prefer waiting for 1.0.
 
-## Experimental tiers = npm dist-tags, not divergent versions
+## One npm tag
 
-Stability tiers are signalled with an npm **dist-tag**, never by giving a package a different version.
-Everything shares the fixed version; the stable packages ride `latest`, the experimental adapters are
-reachable via the `experimental` tag.
-
-Because `changeset publish` applies ONE `--tag` to every package it publishes, per-package tags are a
-two-lane flow:
-
-1. `pnpm release` — `changeset publish` (everything pending to `latest`; the coordinated stable release).
-2. After a stable release, retag the experimental adapters:
-   ```sh
-   V=$(node -p "require('./packages/refract-scss/package.json').version")
-   npm dist-tag add @theme-registry/refract-scss@$V experimental
-   npm dist-tag add @theme-registry/refract-json@$V experimental
-   ```
-
-`pnpm release:experimental` (`changeset publish --tag experimental`) is the alternative lane for
-publishing a batch under `experimental` only (e.g. a pre-release with no stable counterpart).
+Every package publishes to `latest`; there is no per-package dist-tag. A surface that may still change
+in a patch release (the DTCG profile, the importer contract) is marked **Experimental** in the docs,
+never by a tag or a divergent version. SCSS and JSON carried an `experimental` dist-tag until 0.1.23;
+it was removed when both were promoted to stable.
 
 ## Cutting a release
 

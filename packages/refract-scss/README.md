@@ -1,7 +1,5 @@
 # @theme-registry/refract-scss
 
-> **Experimental.** Reachable via the npm `experimental` dist-tag; the output shape may still change.
-
 The **SCSS adapter** for [refract](https://www.npmjs.com/package/@theme-registry/refract) — emits Sass
 `$variables` + classes.
 
