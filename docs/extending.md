@@ -53,6 +53,7 @@ interface AdapterSpec<TUnit = string> {
   readonly name: string;                       // "css", "scss", "json", …
   readonly version: number;                    // external packages pin to this
   readonly allowedStates?: readonly string[];  // the states this format can render (CSS: hover, disabled, …)
+  readonly allowedPseudos?: readonly string[]; // the pseudo-elements it can render (CSS: placeholder, before, …)
   bind(model: ThemeModel, ctx: RenderContext): BoundSpec<TUnit>;
 }
 ```
@@ -68,6 +69,15 @@ surface already closed over both. `RenderContext` gives you:
 *before* `bind`; core validates `state:` refs against it with no import of your adapter.
 Return it, and an unknown state name in a raw theme throws. Omit it, and any state is
 accepted (as JSON does — it renders states as plain data).
+
+`allowedPseudos` works the same way for the keys of a `pseudo` block (`placeholder`, `before`,
+`range-thumb`, …); a CSS-family adapter returns `KNOWN_PSEUDOS` from `adapter-kit`. An override that
+came from a block carries `pseudo` next to its `state` / `has` (and `isStateCondition` is true for it,
+with or without a state). Build its selector with `conditionSuffixes(override)`, which returns **one
+suffix per selector** — a vendor family (`range-thumb` → `::-webkit-slider-thumb`,
+`::-moz-range-thumb`) must be written as separate rules, since a browser drops a whole rule if any
+selector in its group is unknown to it. For a `within` rule the condition belongs to the sibling and
+the pseudo-element to the part: `elementConditionSuffix(override)` + `pseudoSuffixes(override.pseudo)`.
 
 ### The four required primitives
 
@@ -292,14 +302,17 @@ interface Subsystem {
   reserved recipe-leaf key — alongside `states` / `responsive` — that the shared
   `normalizeRecipeGroup` **expands into flat sibling recipes before your hook runs**, so
   `interpretRecipe` only ever sees plain recipes. Nothing subsystem-specific: it works on
-  every subsystem's recipes with no new hook.
+  every subsystem's recipes with no new hook. A subsystem that sets **`pseudo: true`** (components
+  does) also has its items' `pseudo` blocks flattened into overrides carrying `pseudo`, which its
+  `interpretRecipe` must copy onto each `InterpretedRecipeOverride`; without the flag, `pseudo` stays
+  an ordinary key and reaches your hook (so an unsupported use fails as an unknown property).
 - **`extractReferences`** is the composition hook: return the cross-subsystem references a
   variant names (`"colors:solid.primary"`), and the spine keeps them as Model pointers.
 - **`buildStructural`** emits generator-driven rule-sets plus config tokens (how layout
   produces `columns`/`grids`/`stacks`/`container`, and how `globals` produces its `:where()`
   preset layers + `kind:"globals"` themed element rules). Its `ctx` also carries the adapter's
-  `allowedStates` / `allowedContainers` so a structural rule-set can validate recipe-style
-  conditions (globals element `states`) up front.
+  `allowedStates` / `allowedPseudos` / `allowedContainers` so a structural rule-set can validate
+  recipe-style conditions (globals element `states` and `pseudo` blocks) up front.
 - **`derivations`** contributes value-derivation fns to the shared registry (colors adds
   `lighten`/`darken`; layout adds `scaleStep` for §10.6 numeric scale synthesis — see below).
   Duplicate fn names across subsystems throw.

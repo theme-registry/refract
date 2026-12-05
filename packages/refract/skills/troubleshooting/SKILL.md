@@ -55,6 +55,20 @@ knows `hover`/`focus-visible`/`checked`/`disabled`/… and `aria-<name>` such as
 choose an adapter that renders it. ARIA states need the `aria-` prefix (`selected` fails). States are adapter-owned, not
 authored — see **theme-foundations** → states.
 
+## `` `pseudo` … names unknown pseudo-element "<name>" `` / `needs \`content\``
+
+> `REFRACT_E_PSEUDO` — a `pseudo` block on a component recipe item or globals element.
+
+- **Unknown name:** use a Refract name, never a selector — `before`, `after`, `placeholder`,
+  `selection`, `marker`, `first-line`, `first-letter`, `backdrop`, `file-selector-button`,
+  `range-thumb`, `range-track` (`placehoder` and `::placeholder` both fail).
+- **`needs \`content\``:** a `before` / `after` block's own style must set `content` (the browser draws
+  nothing without it) — `content: '""'` for a decorative box.
+- **`can't have \`variants\`` / `\`pseudo\``:** a block is one level deep; put a variant's pseudo-element
+  in that variant's own `pseudo` delta.
+- `pseudo` on a colour / typography / layout / … recipe is an **unknown recipe property** (below):
+  only components and globals take it. See **recipes-and-composition** → Pseudo-elements.
+
 ## `Unknown recipe property "<prop>" in <path>`
 
 > `Unknown recipe property "<prop>" in <path> — expected a CSS property or a reserved key (variant, target, state, breakpoint, query, orientation, container, size).`

@@ -455,6 +455,12 @@ const convertRecipe = (recipe: unknown, field: (key: string, value: unknown, whe
     } else if (key === "variants") {
       if (!isObject(value)) fail(`${at}: must be an object`);
       out.variants = Object.fromEntries(Object.entries(value as Json).map(([n, v]) => [n, convertRecipe(v, field, `${at}.${n}`)]));
+    } else if (key === "pseudo") {
+      // Pseudo-element blocks, keyed by name: recipe-shaped, or `null` (drop an inherited block in a variant).
+      if (!isObject(value)) fail(`${at}: must be an object keyed by pseudo-element name`);
+      out.pseudo = Object.fromEntries(
+        Object.entries(value as Json).map(([n, v]) => [n, v === null ? null : convertRecipe(v, field, `${at}.${n}`)]),
+      );
     } else out[key] = field(key, value, at);
   }
   return out;

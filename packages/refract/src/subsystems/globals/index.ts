@@ -38,6 +38,7 @@ const CONDITION_KEYS = new Set([
   "size",
   "variant",
   "target",
+  "pseudo",
 ]);
 
 /** A globals leaf value → a Model {@link Ref} (literal-first, §9): a bare `string` / `number` is a raw
@@ -123,6 +124,9 @@ const buildElementsGroup = (
       allowedBreakpoints,
       allowedStates: ctx.allowedStates,
       allowedContainers: ctx.allowedContainers,
+      // Element rules take `pseudo` blocks too (`input::placeholder`).
+      pseudo: true,
+      allowedPseudos: ctx.allowedPseudos,
     };
 
     // Peel `variants` so the base normalizes without §7A desugaring; variants stay structural.
@@ -143,6 +147,9 @@ const buildElementsGroup = (
         variantMap[variantName] = normalizeElementItem(variantName, delta as Record<string, unknown>, {
           ...options,
           propertyPath: `${options.propertyPath}.variants.${variantName}`,
+          // A variant is a delta on the element (`a.subtle`): its `before` / `after` block adds to the
+          // element's own, which carries the `content`.
+          requireContent: false,
         });
       }
       if (Object.keys(variantMap).length) ruleSet.variants = variantMap;

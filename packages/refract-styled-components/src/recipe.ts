@@ -17,7 +17,7 @@
 import type { MediaDescriptor, MediaVariant } from "@theme-registry/refract";
 import type { Ref, RuleSet, RuleSetGroup, ThemeModel } from "@theme-registry/refract";
 import { orderStateOverrides, resolveMediaQuery, DEFAULT_MEDIA_QUERY } from "./lowering";
-import { conditionSuffix, isStateCondition } from "@theme-registry/refract/adapter-kit";
+import { conditionSuffixes, isStateCondition } from "@theme-registry/refract/adapter-kit";
 import { themeAccess } from "./identifiers";
 import type { ThemeData } from "./theme-object";
 
@@ -155,20 +155,23 @@ export const buildRecipeIR = (ruleSet: RuleSet, ctx: RecipeContext): RecipeNode[
   }
   const stateOverrides = ruleSet.overrides.filter(isStateCondition);
   for (const override of orderStateOverrides(stateOverrides)) {
-    const stateSelector = conditionSuffix(override);
     const children = declNodes(override.declarations, ctx.data);
-    if (!stateSelector || !children.length) continue;
-    const block: RecipeNode = { type: "block", selector: `&${stateSelector}`, children };
-    if (override.breakpoint) {
-      nodes.push({
-        type: "media",
-        breakpoint: override.breakpoint,
-        query: (override.query ?? DEFAULT_MEDIA_QUERY) as MediaVariant,
-        orientation: override.orientation,
-        children: [block],
-      });
-    } else {
-      nodes.push(block);
+    if (!children.length) continue;
+    // One block per suffix: a vendor pseudo-element family (`range-thumb`) is written as separate
+    // rules, since one unknown selector in a group drops the whole rule.
+    for (const stateSelector of conditionSuffixes(override) ?? []) {
+      const block: RecipeNode = { type: "block", selector: `&${stateSelector}`, children };
+      if (override.breakpoint) {
+        nodes.push({
+          type: "media",
+          breakpoint: override.breakpoint,
+          query: (override.query ?? DEFAULT_MEDIA_QUERY) as MediaVariant,
+          orientation: override.orientation,
+          children: [block],
+        });
+      } else {
+        nodes.push(block);
+      }
     }
   }
 
@@ -177,10 +180,11 @@ export const buildRecipeIR = (ruleSet: RuleSet, ctx: RecipeContext): RecipeNode[
     const baseMode = modeDeclNodes(ruleSet.declarations, mode, ctx.data);
     const stateModeBlocks: RecipeNode[] = [];
     for (const override of orderStateOverrides(stateOverrides)) {
-      const stateSelector = conditionSuffix(override);
-      if (!stateSelector) continue;
       const children = modeDeclNodes(override.declarations, mode, ctx.data);
-      if (children.length) stateModeBlocks.push({ type: "block", selector: `&${stateSelector}`, children });
+      if (!children.length) continue;
+      for (const stateSelector of conditionSuffixes(override) ?? []) {
+        stateModeBlocks.push({ type: "block", selector: `&${stateSelector}`, children });
+      }
     }
     const children = [...baseMode, ...stateModeBlocks];
     if (!children.length) continue;

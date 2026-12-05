@@ -41,6 +41,8 @@ import {
   deriveContainerContextNodes,
   CSS_KNOWN_STATES,
   CSS_STATE_SELECTORS,
+  CSS_KNOWN_PSEUDOS,
+  CSS_PSEUDO_SELECTORS,
 } from "./lowering";
 import { resolveNaming, createNamer, sanitizeIdentifierSegment } from "./naming";
 import type { NamingOverrides } from "./naming";
@@ -150,6 +152,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
     version: 1,
     // The CSS adapter owns the known-state set; core threads it into recipe normalization.
     allowedStates: CSS_KNOWN_STATES,
+    allowedPseudos: CSS_KNOWN_PSEUDOS,
     bind(model: ThemeModel, ctx: RenderContext) {
       const media = ctx.media;
       const inline = options.inline ?? false;
@@ -583,6 +586,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
           // never added to the emitted stylesheet a consumer ships.
           const PIN_PREFIX = "rfp-s-";
           const PIN_SUFFIXES = Object.entries(CSS_STATE_SELECTORS).sort((a, b) => b[1].length - a[1].length);
+          const PSEUDO_TAILS = Object.values(CSS_PSEUDO_SELECTORS).flat().sort((a, b) => b.length - a.length);
           // `aria-current=page` → `rfp-s-aria-current-page`: a state name may carry `=`, a class can't.
           const pinClassOf = (state: string): string => `${PIN_PREFIX}${state.replace(/[^a-zA-Z0-9-]/g, "-")}`;
           const statePinClass = (state: string): string | undefined =>
@@ -597,11 +601,15 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
                 // Only a rule's OWN state is pinnable: the suffix ends the selector. `has` and `within`
                 // rules (`:has(:checked)`, `.root:hover .label`) are shown at rest only. Longest suffix
                 // first, so `:focus-visible` isn't read as `:focus`.
+                // A pseudo-element rule (`.x:hover::before`) pins its state too: set the
+                // pseudo-element aside, pin, and put it back.
+                const tail = PSEUDO_TAILS.find(p => node.selector.endsWith(p)) ?? "";
+                const head = node.selector.slice(0, node.selector.length - tail.length);
                 for (const [state, suffix] of PIN_SUFFIXES) {
-                  if (!node.selector.endsWith(suffix)) continue;
+                  if (!head.endsWith(suffix)) continue;
                   pinned.push({
                     ...node,
-                    selector: `${node.selector.slice(0, -suffix.length)}.${pinClassOf(state)}`,
+                    selector: `${head.slice(0, -suffix.length)}.${pinClassOf(state)}${tail}`,
                   });
                   break;
                 }
