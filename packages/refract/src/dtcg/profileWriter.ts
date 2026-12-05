@@ -14,6 +14,7 @@ import type { DTCGDocument } from "./types";
 import type { DTCGResolverDocument } from "./resolver";
 import { PROFILE_EXTENSION, PROFILE_VERSION } from "./profile";
 import { colorStringToObject } from "./color";
+import { gradientStopPositions } from "./values";
 import { createTheme, createNoopAdapter, RefractError } from "../core";
 import type { RawTheme, Ref, Theme } from "../core";
 
@@ -84,6 +85,29 @@ const writeValue = (sub: string, prop: string, ref: Ref, where: string): Written
         ...(l.inset ? { inset: true } : {}),
       }));
       return { token: { $type: "shadow", $value: layers.length === 1 ? layers[0] : layers } };
+    }
+    if (sub === "effects" && prop === "gradient") {
+      // §27: DTCG's gradient is only its stops; the type and geometry ride in the profile extension.
+      const layers = ref.struct as Json[];
+      if (layers.length !== 1) fail(`${where}: profile v1 writes one gradient; this one has ${layers.length} layers`);
+      const [l] = layers;
+      const stops = l.stops as Array<{ color: string; at?: number }>;
+      const positions = gradientStopPositions(stops);
+      const geometry: Json = { type: l.type };
+      for (const k of ["angle", "shape", "position"]) if (l[k] !== undefined) geometry[k] = l[k];
+      // DTCG needs every stop's position; mark the ones the theme left to CSS so they read back unset.
+      const auto = stops.flatMap((stop, i) => (stop.at === undefined ? [i] : []));
+      if (auto.length) geometry.auto = auto;
+      return {
+        token: {
+          $type: "gradient",
+          $value: stops.map((stop, i) => ({
+            color: stop.color === "transparent" ? { colorSpace: "srgb", components: [0, 0, 0], alpha: 0 } : valueAlias(stop.color),
+            position: positions[i],
+          })),
+          ...ext({ gradient: geometry }),
+        },
+      };
     }
     if (sub === "effects" && prop === "transitions") {
       const parts = ref.struct as Json[];
@@ -220,6 +244,8 @@ const writeProperty = (sub: string, prop: string, rawProp: unknown, theme: Theme
       const w = writeValue(sub, prop, base.fn ? { ...base, ref: undefined, fn: undefined, arg: undefined } : base, `${owner}.responsive`);
       if (w.token === undefined) fail(`${owner}: a responsive value with no DTCG type can't be written`);
       out.$value = w.token!.$value;
+      const geometry = ((w.token!.$extensions as Json | undefined)?.[PROFILE_EXTENSION] as Json | undefined)?.gradient;
+      if (geometry !== undefined) out.gradient = geometry;
     }
     const node = group[name] as Json | undefined;
     if (!node) fail(`${owner}: responsive entry targets "${name}", which has no token`);
@@ -236,6 +262,10 @@ const writeProperty = (sub: string, prop: string, rawProp: unknown, theme: Theme
       const literal = r.fn || r.modifiers?.length ? { ...r, ref: undefined, fn: undefined, modifiers: undefined } : r;
       const w = writeValue(sub, prop, literal as Ref, `${owner}.modes.${entry.mode}`);
       if (w.token === undefined) fail(`${owner}: a mode value with no DTCG type can't be written`);
+      const geometry = ((w.token!.$extensions as Json | undefined)?.[PROFILE_EXTENSION] as Json | undefined)?.gradient as Json | undefined;
+      if (geometry && (geometry.type !== "linear" || geometry.angle !== 180)) {
+        fail(`${owner}: a mode gradient other than a top-to-bottom linear one can't be written in profile v1 (its stop colours follow the mode on their own)`);
+      }
       (((doc[sub] as Json) ??= {}) as Json)[prop] ??= {};
       // A mode file's token replaces the base token whole, so it carries its own $type.
       (((doc[sub] as Json)[prop]) as Json)[name] = { $type: w.token!.$type, $value: w.token!.$value };

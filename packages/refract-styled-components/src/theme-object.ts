@@ -10,8 +10,10 @@
  *
  * Structured compound tokens (§15 shadow / transition `Ref.struct`) are **skipped** — the SC adapter's
  * structured composition is deferred, exactly as the prior stylesheet lane skipped their `:root` vars.
+ * A gradient (§27) is the exception: it composes to a CSS string with its stop colours resolved, and
+ * again per appearance mode when one of those colours changes.
  */
-import type { ThemeModel, Ref, Literal } from "@theme-registry/refract";
+import type { GradientLayer, ThemeModel, Ref, Literal } from "@theme-registry/refract";
 import { themeKey } from "./identifiers";
 
 /** A resolved literal in the theme object: a number stays a number (`fontWeight`), a length/colour is a string. */
@@ -32,8 +34,36 @@ export interface ThemeData {
   readonly modeOverridePaths: Record<string, Set<string>>;
 }
 
-/** Format one token `Ref` to its theme-object literal. Returns `undefined` for a structured token (skipped). */
+/** A structured gradient token (§27) — its layers carry `stops`. */
+const gradientOf = (ref: Ref): GradientLayer[] | undefined => {
+  const first = ref.struct?.[0] as { stops?: unknown } | undefined;
+  return first && typeof first === "object" && Array.isArray(first.stops) ? (ref.struct as GradientLayer[]) : undefined;
+};
+
+/** Compose a gradient to CSS text with each stop colour looked up by `colorOf` (a resolved literal). */
+const composeGradient = (layers: GradientLayer[], colorOf: (path: string) => string): string =>
+  layers
+    .map(layer => {
+      const at = layer.position ? `at ${layer.position[0]}% ${layer.position[1]}%` : undefined;
+      const lead =
+        layer.type === "linear"
+          ? `${layer.angle ?? 180}deg`
+          : layer.type === "radial"
+            ? [layer.shape, at].filter(Boolean).join(" ")
+            : [layer.angle !== undefined ? `from ${layer.angle}deg` : undefined, at].filter(Boolean).join(" ");
+      const stops = layer.stops.map(stop => {
+        const color = stop.color === "transparent" ? stop.color : colorOf(stop.color);
+        return stop.at !== undefined ? `${color} ${stop.at}%` : color;
+      });
+      return `${layer.type}-gradient(${[lead, ...stops].filter(Boolean).join(", ")})`;
+    })
+    .join(", ");
+
+/** Format one token `Ref` to its theme-object literal. Returns `undefined` for a structured token
+ *  (skipped) — except a gradient, which composes to a string with its stop colours resolved. */
 const formatValue = (ref: Ref, path: string, resolve: (path: string) => Literal): ThemeLiteral | undefined => {
+  const gradient = gradientOf(ref);
+  if (gradient) return composeGradient(gradient, color => String(resolve(color)));
   if (ref.struct !== undefined) return undefined;
   if (ref.external !== undefined) return `var(${ref.external})`; // §W6b — the theme entry IS the parent var
 
@@ -57,6 +87,7 @@ export const buildThemeData = (model: ThemeModel, resolve: (path: string) => Lit
   // an alias can follow its target's mode values below (the theme object holds values, not links).
   const locations = new Map<string, { subsystem: string; key: string }>();
   const aliases: Array<{ subsystem: string; key: string; path: string; target: string }> = [];
+  const gradients: Array<{ subsystem: string; key: string; path: string; layers: GradientLayer[] }> = [];
 
   const put = (subsystem: string, key: string, path: string, ref: Ref): void => {
     const value = formatValue(ref, path, resolve);
@@ -65,6 +96,8 @@ export const buildThemeData = (model: ThemeModel, resolve: (path: string) => Lit
     tokenPaths.add(path);
     locations.set(path, { subsystem, key });
     if (isAliasRef(ref)) aliases.push({ subsystem, key, path, target: ref.ref });
+    const layers = gradientOf(ref);
+    if (layers) gradients.push({ subsystem, key, path, layers });
   };
 
   for (const [subsystem, sub] of Object.entries(model.subsystems)) {
@@ -117,6 +150,22 @@ export const buildThemeData = (model: ThemeModel, resolve: (path: string) => Lit
         (modeOverridePaths[mode] ??= new Set()).add(alias.path);
         changed = true;
       }
+    }
+  }
+
+  // A gradient holds resolved colours, so in each mode where one of its stop colours changes, it is
+  // composed again from that mode's colours (the rest keep their base value).
+  for (const mode of modeNames) {
+    for (const gradient of gradients) {
+      const modeColor = (path: string): ThemeLiteral | undefined => {
+        const at = locations.get(path);
+        return at ? modes[mode]?.[at.subsystem]?.[at.key] : undefined;
+      };
+      const stops = gradient.layers.flatMap(layer => layer.stops.map(stop => stop.color));
+      if (!stops.some(color => modeColor(color) !== undefined)) continue;
+      const value = composeGradient(gradient.layers, color => String(modeColor(color) ?? resolve(color)));
+      ((modes[mode] ??= {})[gradient.subsystem] ??= {})[gradient.key] = value;
+      (modeOverridePaths[mode] ??= new Set()).add(gradient.path);
     }
   }
 

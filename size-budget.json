@@ -1,13 +1,13 @@
 {
   "@theme-registry/refract (runtime core)": {
     "entry": "packages/refract/dist/index.esm.js",
-    "maxGzip": 34816
+    "maxGzip": 35840
   },
   "@theme-registry/refract/dtcg": {
     "files": [
       "packages/refract/dist/dtcg.esm.js"
     ],
-    "maxGzip": 19456
+    "maxGzip": 20480
   },
   "@theme-registry/refract-css": {
     "files": [

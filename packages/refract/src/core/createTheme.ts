@@ -577,6 +577,7 @@ export function createTheme(
     ...collectComponentCssRefErrors(model),
     ...collectGlobalsRefErrors(model),
     ...collectLayoutRefErrors(model),
+    ...collectGradientColorErrors(model),
     ...collectModeErrors(model, allowedModes),
     ...aliasErrors,
   ];
@@ -749,6 +750,42 @@ function collectGlobalsRefErrors(model: ThemeModel): string[] {
       }
     }
   }
+  return errors;
+}
+
+/**
+ * §27 — every gradient stop names a colour token (`colors.amber.100`) or `transparent`. A stop that
+ * names no token would lower to a dangling reference, so check each one against the token map,
+ * collect-all. Walks every structured value on `effects.gradient` (base, variants, modes, responsive).
+ */
+function collectGradientColorErrors(model: ThemeModel): string[] {
+  const gradient = model.subsystems.effects?.properties?.gradient;
+  if (!gradient) return [];
+  const tokens = buildTokenMap(model);
+  const errors: string[] = [];
+  const seen = new Set<string>();
+  const visit = (node: unknown, where: string): void => {
+    if (Array.isArray(node)) {
+      node.forEach((item, i) => visit(item, `${where}[${i}]`));
+      return;
+    }
+    if (typeof node !== "object" || node === null) return;
+    const record = node as Record<string, unknown>;
+    if (Array.isArray(record.stops)) {
+      for (const stop of record.stops as Array<{ color?: unknown }>) {
+        const color = stop?.color;
+        if (typeof color !== "string" || color === "transparent" || color in tokens) continue;
+        const message = `${where}: gradient stop references unknown colour token '${color}'`;
+        if (!seen.has(message)) {
+          seen.add(message);
+          errors.push(message);
+        }
+      }
+      return;
+    }
+    for (const [key, value] of Object.entries(record)) visit(value, key === "struct" ? where : `${where}.${key}`);
+  };
+  visit(gradient, "effects.gradient");
   return errors;
 }
 

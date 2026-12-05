@@ -77,7 +77,7 @@ knowing up front, so you look them up rather than memorize them:
 | `colors` | palettes | **yes** — OKLCH tonal steps (`light`/`dark`/…) + numeric ladders | input: hex / `[r,g,b]` / `oklch()` / `hsl()` / keyword |
 | `typography` | `fontFamily`, `fontSize`, `fontWeight`, `lineHeight`, `letterSpacing`, text props | **yes** — modular type scale | — |
 | `layout` | `spacing`, `gutters`, `sizes`, `aspectRatio` | **yes** — spacing/size scale ramps | **closed** (fixed keys); structural generators `columns`/`grids`/`stacks`/`container` |
-| `effects` | `radius`, `shadow`, `transitions`, `opacity`, `zIndex`, `outline`, `borderWidth`, `blur` | no — values pass through | recipe keys differ from token keys (`boxShadow`→`shadow`, `transition`→`transitions`); `blur`→`filter` |
+| `effects` | `shadow`, `gradient`, `transitions`, `opacity`, `zIndex`, `blur` | no — values pass through | recipe keys differ from token keys (`boxShadow`→`shadow`, `backgroundImage`→`gradient`, `transition`→`transitions`); `blur`→`filter` |
 | `borders` | `width`, `style`, `offset`, `radius` | no | stroke geometry; `color` is a value-level `colors.*` ref |
 | `animation` | `duration`, `easing`, `delay` | no | + `keyframes` (emitted theme-prefixed: `@keyframes dt-spin`; a component `css` can name one with `ref("animation.keyframes.spin")`); `reducedMotion` is a CSS-adapter option |
 | `components` | *(none)* | n/a | **closed**, recipes-only — composes the others' recipes, owns no tokens |
@@ -232,6 +232,47 @@ The default steps are `xs`…`4xl` (`md` = `base`). `steps` names your own ladde
 on `md`: `steps: ["xs", "sm", "md", "lg", "xl", "2xl", "3xl", "4xl", "5xl", "6xl"]` adds two display
 sizes that still follow `base` and `ratio` (step = `base × ratio^(position − position of md)`).
 An unknown `ratio`, or `steps` without one, fails the build.
+
+**Gradients.** `effects.gradient` is a structured value like `effects.shadow`: each stop names a
+colour token, so the gradient follows the palette, `override()` and dark mode on its own. The
+top-level fields are the base gradient; named gradients are `variants`.
+
+```ts
+effects: {
+  gradient: {
+    angle: 90,                                   // linear (the default type), left to right
+    stops: [{ color: "colors.amber.100", at: 0 }, { color: "colors.orange.300", at: 35 }, { color: "colors.blue.700", at: 100 }],
+    variants: {
+      vertical: { angle: 180 },                  // a delta: keeps the stops
+      glow: { type: "radial", shape: "circle", position: [30, 20] },
+      wheel: { type: "conic", angle: 45 },
+      fade: { stops: [{ color: "colors.surface" }, { color: "transparent" }] },
+      layered: [{ type: "radial", stops: [/* … */] }, { stops: [/* … */] }],   // layers, first on top
+    },
+    responsive: [{ breakpoint: "md", target: "vertical", angle: 135 }],
+  },
+  recipes: { bg: { hero: { backgroundImage: "glow" } } },   // or ref("effects.gradient.glow") in a css
+}
+// --t-effects-gradient: linear-gradient(90deg, var(--t-colors-amber-100) 0%, var(--t-colors-orange-300) 35%, var(--t-colors-blue-700) 100%);
+```
+
+- **`type`** — `"linear"` (default), `"radial"` or `"conic"`. Linear takes `angle` (degrees, default
+  `180`, top to bottom); radial takes `shape` (`"ellipse"` default, or `"circle"`) and `position`
+  (`[x, y]` in %, default centre); conic takes `angle` (where it starts) and `position`. A field the
+  type doesn't take fails the build.
+- **`stops`** — two or more `{ color, at? }`. `color` is a colour token path, or `"transparent"`; a
+  literal colour fails (make it a colour token). Translucency lives on the colour: point at an
+  `alpha` variant (`colors.surface.a40`). `at` is a percentage; leave it out to let CSS spread the
+  stops. Positions can't go down; two stops at the same `at` draw a hard edge. A stop that names
+  no token fails the build.
+- **A variant, responsive entry or mode is a delta** on its source (the base, or the variant a
+  `target` names): fields merge one by one, `stops` replaces the whole list, and switching `type`
+  keeps only the stops. An array is a whole layered value. With no top-level gradient the base is
+  `"none"`.
+- **Adapters** — CSS: a `:root` variable over the colour variables. SCSS: a `$variable` over the
+  colour `$variables` (inline bakes the colours). styled-components: a string in the theme object,
+  composed again for a mode where a stop colour changes. JSON: the structure, stop colours as token
+  paths. DTCG: a `gradient` token (stops only; the type and geometry ride in the profile extension).
 
 ## Recipes and states
 
@@ -1059,6 +1100,9 @@ Each token is placed on its own, by `$type` and then by the words in its path:
   line height / letter spacing → `typography`, blur → `effects.blur`, gutter → `layout.gutters`,
   padding / gap / spacing → `layout.spacing`, size / width / height → `layout.sizes`;
 - **shadows** → `effects.shadow` as structured layers whose colour is the imported colour they alias;
+- **gradients** → `effects.gradient`, a top-to-bottom linear gradient (DTCG has no type or angle)
+  whose stops name the imported colours they alias. A gradient with a literal stop colour is
+  reported in `unmapped`, not guessed;
 - **text styles** (`typography` tokens) → one typography recipe each, so each style is a class.
 
 A property with no `$root` or `base` member takes its `default` member as base, else its first in name
@@ -1104,7 +1148,7 @@ Run it with `refract import tokens.json --importer ./tokens.importer.ts`, or in 
 `ctx` gives `placed(id)` (where a token landed), `cssValue(id)`, `add(...)` for members outside the
 token's own property, `baseFallback(...)` and `note(message)`. The engine, not the hooks, collects
 members, picks bases, renames collisions and writes the report, so a token a hook places nowhere still
-shows up in `unmapped`. Composite tokens (shadow, typography, border, transition) are read after every
+shows up in `unmapped`. Composite tokens (shadow, typography, border, transition, gradient) are read after every
 other token, so `placed()` returns final paths. An importer pins `version`; one written against another
 contract version throws `REFRACT_E_IMPORTER`. The generated `theme.raw.ts` names the importer that
 produced it. The importer contract is **Experimental** (DTCG import with the default importer is

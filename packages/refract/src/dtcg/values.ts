@@ -32,6 +32,13 @@ export const dtcgValueToCss = (value: unknown): string => {
   if (typeof value !== "object") return String(value);
   if (Array.isArray(value)) {
     if (value.length === 4 && value.every(n => typeof n === "number")) return `cubic-bezier(${value.join(", ")})`;
+    // A DTCG gradient (stops only; DTCG has no type or angle) → a top-to-bottom linear gradient.
+    if (value.length && value.every(s => typeof s === "object" && s !== null && "color" in s && "position" in s)) {
+      const stops = (value as Array<{ color: unknown; position: unknown }>).map(
+        s => `${dtcgValueToCss(s.color)} ${Math.round(Number(s.position) * 10000) / 100}%`,
+      );
+      return `linear-gradient(${stops.join(", ")})`;
+    }
     return value.map(dtcgValueToCss).join(", ");
   }
   const v = value as Record<string, unknown>;
@@ -47,4 +54,23 @@ export const dtcgValueToCss = (value: unknown): string => {
   }
   if ("duration" in v) return [dtcgValueToCss(v.duration), dtcgValueToCss(v.timingFunction), dtcgValueToCss(v.delay)].filter(Boolean).join(" ");
   return JSON.stringify(v);
+};
+
+/**
+ * The 0–1 position of every stop, as CSS places them: a missing first / last stop sits at 0 / 100%,
+ * and a run of missing ones is spread evenly between its known neighbours. DTCG requires a position.
+ */
+export const gradientStopPositions = (stops: ReadonlyArray<{ at?: number }>): number[] => {
+  const at = stops.map(s => s.at);
+  if (at[0] === undefined) at[0] = 0;
+  if (at[at.length - 1] === undefined) at[at.length - 1] = 100;
+  for (let i = 1; i < at.length; i++) {
+    if (at[i] !== undefined) continue;
+    const from = i - 1;
+    let to = i;
+    while (at[to] === undefined) to++;
+    for (let k = i; k < to; k++) at[k] = at[from]! + ((at[to]! - at[from]!) * (k - from)) / (to - from);
+    i = to;
+  }
+  return at.map(v => Math.round((v as number) * 100) / 10000);
 };

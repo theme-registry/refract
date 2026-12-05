@@ -13,8 +13,8 @@ import {
 } from "../../core/normalize";
 import type { EffectsRecipeProps } from "./types";
 import { interpretEffectsRecipeVariant } from "./recipes";
-import { coerceShadowValue, coerceTransitionValue } from "./utils";
-import type { ShadowInput, TransitionInput } from "./utils";
+import { coerceGradientValue, coerceShadowValue, coerceTransitionValue, GRADIENT_LEAF_FIELDS, mergeGradientDelta } from "./utils";
+import type { GradientInput, ShadowInput, TransitionInput } from "./utils";
 import { RefractError } from "../../core/errors";
 
 /** Sub-keys of `raw.effects` that are not properties. */
@@ -53,13 +53,82 @@ const TRANSITION_LEAF_FIELDS = ["property", "duration", "timingFunction", "delay
 const LEAF_FIELDS: Record<string, readonly string[]> = {
   shadow: SHADOW_LEAF_FIELDS,
   transitions: TRANSITION_LEAF_FIELDS,
+  gradient: GRADIENT_LEAF_FIELDS,
 };
 
 /** Per-property value coercion (§15). A property absent here is a plain scalar (no coercion). */
 const coerceFor = (name: string): ((value: unknown) => unknown) | undefined => {
   if (name === "shadow") return value => coerceShadowValue(value as ShadowInput, `effects.${name}`);
   if (name === "transitions") return value => coerceTransitionValue(value as TransitionInput, `effects.${name}`);
+  if (name === "gradient") return value => coerceGradientValue(value as GradientInput, `effects.${name}`);
   return undefined;
+};
+
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const GRADIENT_LEAVES: ReadonlySet<string> = new Set(GRADIENT_LEAF_FIELDS);
+
+/** Split an object into its gradient leaf fields and everything else (conditions, extras). */
+const splitLeaves = (value: Record<string, unknown>): [Record<string, unknown>, Record<string, unknown>] => {
+  const leaves: Record<string, unknown> = {};
+  const rest: Record<string, unknown> = {};
+  for (const [key, field] of Object.entries(value)) (GRADIENT_LEAVES.has(key) ? leaves : rest)[key] = field;
+  return [leaves, rest];
+};
+
+/** A flat gradient delta: leaf fields only, no explicit `base`, alias or derivation. */
+const isGradientDelta = (value: unknown): value is Record<string, unknown> =>
+  isPlainObject(value) && !("base" in value) && !("ref" in value) && !("modifiers" in value);
+
+/**
+ * §27: a gradient variant / responsive entry / mode is a DELTA on its source — the property's own
+ * gradient, or for a `target`ed entry that variant — so `vertical: { angle: 0 }` keeps the stops.
+ * Shadows and transitions replace the whole value; gradients merge here, before the shared
+ * normalize sees whole values. Arrays (layers), `"none"` and aliases pass through untouched.
+ */
+const GRADIENT_PROPERTY_KEYS: ReadonlySet<string> = new Set([...GRADIENT_LEAF_FIELDS, "base", "variants", "responsive", "modes"]);
+
+/** Gradients have no extra fields: an unknown key would be kept as an extra and silently do nothing. */
+const rejectUnknownGradientKeys = (value: Record<string, unknown>, allowed: ReadonlySet<string>, where: string): void => {
+  for (const key of Object.keys(value)) {
+    if (!allowed.has(key)) {
+      throw new RefractError(
+        "REFRACT_E_EFFECTS",
+        `${where} has unknown gradient field "${key}" (allowed: ${GRADIENT_LEAF_FIELDS.join(", ")}).`,
+      );
+    }
+  }
+};
+
+const mergeGradientDeltas = (value: unknown): unknown => {
+  if (!isPlainObject(value)) return value;
+  rejectUnknownGradientKeys(value, GRADIENT_PROPERTY_KEYS, "effects.gradient");
+  const [own] = splitLeaves(value);
+  const base = isGradientDelta(value.base) ? value.base : Object.keys(own).length ? own : undefined;
+  const out: Record<string, unknown> = { ...value };
+  const variants: Record<string, Record<string, unknown> | undefined> = {};
+  if (isPlainObject(value.variants)) {
+    out.variants = Object.fromEntries(
+      Object.entries(value.variants).map(([name, variant]) => {
+        if (!isGradientDelta(variant)) return [name, variant];
+        rejectUnknownGradientKeys(variant, GRADIENT_LEAVES, `effects.gradient.variants.${name}`);
+        const merged = mergeGradientDelta(base, variant);
+        variants[name] = merged;
+        return [name, merged];
+      }),
+    );
+  }
+  const mergeEntry = (entry: unknown): unknown => {
+    if (!isGradientDelta(entry)) return entry;
+    const [leaves, rest] = splitLeaves(entry);
+    if (!Object.keys(leaves).length) return entry;
+    const source = typeof rest.target === "string" ? variants[rest.target] : base;
+    return { ...rest, ...mergeGradientDelta(source, leaves) };
+  };
+  if (Array.isArray(value.responsive)) out.responsive = value.responsive.map(mergeEntry);
+  if (Array.isArray(value.modes)) out.modes = value.modes.map(mergeEntry);
+  return out;
 };
 
 export const effectsSubsystem: Subsystem = {
@@ -80,7 +149,8 @@ export const effectsSubsystem: Subsystem = {
 
       const leafFields = LEAF_FIELDS[name];
       const coerceValue = coerceFor(name);
-      const normalized = normalizePropertyValue<unknown>(value as never, {
+      const authored = name === "gradient" ? mergeGradientDeltas(value) : value;
+      const normalized = normalizePropertyValue<unknown>(authored as never, {
         propertyPath: `effects.${name}`,
         allowedBreakpoints: ctx.allowedBreakpoints,
         ...(leafFields ? { leafFields } : {}),

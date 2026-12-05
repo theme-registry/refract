@@ -29,6 +29,7 @@ const RESERVED_KEYS: ReadonlySet<string> = new Set([
 /** Recipe prop key â CSS declaration property name. `blur` â `filter` (rendered via a wrap). */
 const PROPERTY_CSS_MAP: Record<string, string> = {
   boxShadow: "box-shadow",
+  backgroundImage: "background-image",
   opacity: "opacity",
   blur: "filter",
   transition: "transition",
@@ -38,6 +39,7 @@ const PROPERTY_CSS_MAP: Record<string, string> = {
 /** Recipe prop key â the effects **property name** (token key) it references. */
 const RESOLVE_KEY_MAP: Record<string, string> = {
   boxShadow: "shadow",
+  backgroundImage: "gradient",
   opacity: "opacity",
   blur: "blur",
   transition: "transitions",

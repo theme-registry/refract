@@ -19,7 +19,7 @@
  */
 
 import { RefractError } from "../../core/errors";
-import type { ShadowLayer, TransitionPart } from "../../core/model";
+import type { GradientLayer, GradientStop, ShadowLayer, TransitionPart } from "../../core/model";
 import { parseLength, type ShadowDimension } from "../../core/units";
 
 /** A single authored shadow layer (flat leaf object) — geometry as a bare number (deferred, resolved by
@@ -220,4 +220,161 @@ export const coerceTransitionValue = (
     return input.map((part, i) => coerceTransitionPart(part, `${label}[${i}]`));
   }
   return [coerceTransitionPart(input, label)];
+};
+
+// ---------------------------------------------------------------------------
+// Gradient
+// ---------------------------------------------------------------------------
+
+/** One authored gradient stop: a `colors.*` token path (or `"transparent"`) + an optional percent. */
+export type GradientStopInput = { color?: string; at?: number };
+
+/** A single authored gradient (flat leaf object). `type` defaults to `"linear"`. */
+export type GradientLayerInput = {
+  type?: "linear" | "radial" | "conic";
+  angle?: number;
+  shape?: "circle" | "ellipse";
+  position?: [number, number];
+  stops?: GradientStopInput[];
+};
+
+/** An authored gradient value: one gradient, an array of layers (first on top), or `"none"`. */
+export type GradientInput = "none" | GradientLayerInput | GradientLayerInput[];
+
+/** The canonical Model form of a gradient value — an array of layers, or the `"none"` keyword. */
+export type GradientCanonical = "none" | GradientLayer[];
+
+export const GRADIENT_LEAF_FIELDS = ["type", "angle", "shape", "position", "stops"] as const;
+
+const GRADIENT_TYPES: ReadonlySet<string> = new Set(["linear", "radial", "conic"]);
+
+/** The geometry keys each gradient type accepts (`stops` and `type` are always allowed). */
+const GRADIENT_TYPE_FIELDS: Record<GradientLayer["type"], ReadonlySet<string>> = {
+  linear: new Set(["angle"]),
+  radial: new Set(["shape", "position"]),
+  conic: new Set(["angle", "position"]),
+};
+
+/** The keyword a stop may use instead of a colour token path. */
+export const GRADIENT_TRANSPARENT = "transparent";
+
+const percentField = (value: unknown, label: string): number => {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 100) {
+    throw new RefractError("REFRACT_E_EFFECTS", `${label} must be a percentage from 0 to 100, received ${JSON.stringify(value)}.`);
+  }
+  return value;
+};
+
+/** Validate + normalize one authored gradient into a canonical {@link GradientLayer}. */
+const coerceGradientLayer = (layer: GradientLayerInput, label: string): GradientLayer => {
+  if (!isPlainObject(layer)) {
+    throw new RefractError("REFRACT_E_EFFECTS", `${label} must be a gradient object, received ${JSON.stringify(layer)}.`);
+  }
+  const type = layer.type ?? "linear";
+  if (!GRADIENT_TYPES.has(type)) {
+    throw new RefractError("REFRACT_E_EFFECTS", `${label}.type must be "linear", "radial" or "conic", received ${JSON.stringify(layer.type)}.`);
+  }
+  const allowed = GRADIENT_TYPE_FIELDS[type];
+  for (const key of Object.keys(layer)) {
+    if (key === "type" || key === "stops" || allowed.has(key)) continue;
+    const known = (GRADIENT_LEAF_FIELDS as readonly string[]).includes(key);
+    throw new RefractError(
+      "REFRACT_E_EFFECTS",
+      known
+        ? `${label}.${key} doesn't apply to a ${type} gradient (a ${type} gradient takes: ${[...allowed].join(", ")}, stops).`
+        : `${label} has unknown gradient field "${key}" (allowed: ${GRADIENT_LEAF_FIELDS.join(", ")}).`,
+    );
+  }
+
+  const out: GradientLayer = { type, stops: [] };
+  if (layer.angle !== undefined) out.angle = numberField(layer.angle, `${label}.angle`);
+  else if (type === "linear") out.angle = 180;
+  if (layer.shape !== undefined) {
+    if (layer.shape !== "circle" && layer.shape !== "ellipse") {
+      throw new RefractError("REFRACT_E_EFFECTS", `${label}.shape must be "circle" or "ellipse", received ${JSON.stringify(layer.shape)}.`);
+    }
+    out.shape = layer.shape;
+  }
+  if (layer.position !== undefined) {
+    const position = layer.position as unknown;
+    if (!Array.isArray(position) || position.length !== 2) {
+      throw new RefractError("REFRACT_E_EFFECTS", `${label}.position must be [x, y] in percent, received ${JSON.stringify(position)}.`);
+    }
+    out.position = [percentField(position[0], `${label}.position[0]`), percentField(position[1], `${label}.position[1]`)];
+  }
+
+  const stops = layer.stops as unknown;
+  if (!Array.isArray(stops) || stops.length < 2) {
+    throw new RefractError("REFRACT_E_EFFECTS", `${label}.stops needs at least two stops, received ${JSON.stringify(stops)}.`);
+  }
+  let last = -Infinity;
+  out.stops = stops.map((stop: unknown, i): GradientStop => {
+    const where = `${label}.stops[${i}]`;
+    if (!isPlainObject(stop)) {
+      throw new RefractError("REFRACT_E_EFFECTS", `${where} must be a { color, at? } object, received ${JSON.stringify(stop)}.`);
+    }
+    for (const key of Object.keys(stop)) {
+      if (key !== "color" && key !== "at") {
+        throw new RefractError("REFRACT_E_EFFECTS", `${where} has unknown stop field "${key}" (allowed: color, at).`);
+      }
+    }
+    const { color, at } = stop as GradientStopInput;
+    if (typeof color !== "string" || !color) {
+      throw new RefractError("REFRACT_E_EFFECTS", `${where}.color must be a colour token path ("colors.amber.100") or "transparent".`);
+    }
+    if (color !== GRADIENT_TRANSPARENT && !color.startsWith("colors.")) {
+      throw new RefractError(
+        "REFRACT_E_EFFECTS",
+        `${where}.color must be a colour token path ("colors.amber.100") or "transparent", received ${JSON.stringify(color)} — make a literal colour a colour token and point at it.`,
+      );
+    }
+    const out: GradientStop = { color };
+    if (at !== undefined) {
+      out.at = percentField(at, `${where}.at`);
+      if (out.at < last) {
+        throw new RefractError("REFRACT_E_EFFECTS", `${where}.at (${out.at}) is before the previous stop (${last}) — stop positions can't go down.`);
+      }
+      last = out.at;
+    }
+    return out;
+  });
+  return out;
+};
+
+/**
+ * Coerce an authored gradient value into its canonical Model form: a flat gradient becomes a
+ * one-element `GradientLayer[]`, an array a multi-layer one (first on top), `"none"` stays.
+ */
+export const coerceGradientValue = (input: GradientInput, label = "effects.gradient"): GradientCanonical => {
+  if (typeof input === "string") {
+    if (input === "none") return "none";
+    throw new RefractError(
+      "REFRACT_E_EFFECTS",
+      `${label} must be a structured gradient ({ type?, angle?, stops: [{ color, at? }, …] }) or "none" — raw CSS strings are not accepted (received ${JSON.stringify(input)}).`,
+    );
+  }
+  if (Array.isArray(input)) {
+    if (!input.length) throw new RefractError("REFRACT_E_EFFECTS", `${label} is an empty gradient-layer array.`);
+    return input.map((layer, i) => coerceGradientLayer(layer, `${label}[${i}]`));
+  }
+  return [coerceGradientLayer(input, label)];
+};
+
+/**
+ * Layer an authored gradient delta onto its source gradient (§27): keys merge one by one, `stops`
+ * replaces the whole list, and a delta that switches `type` keeps only the source's stops (the old
+ * type's geometry doesn't carry over). With no single-gradient source, the delta stands alone.
+ */
+export const mergeGradientDelta = (
+  source: Record<string, unknown> | undefined,
+  delta: Record<string, unknown>,
+): Record<string, unknown> => {
+  if (!source) return delta;
+  const switched = delta.type !== undefined && delta.type !== (source.type ?? "linear");
+  const inherited: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(source)) {
+    if (switched && key !== "stops") continue;
+    inherited[key] = value;
+  }
+  return { ...inherited, ...delta };
 };

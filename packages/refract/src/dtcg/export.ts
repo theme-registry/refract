@@ -1,5 +1,6 @@
 import type { Theme } from "../core";
-import type { Literal, ShadowDimension, ShadowLayer, TransitionPart } from "../core";
+import type { GradientLayer, Literal, ShadowDimension, ShadowLayer, TransitionPart } from "../core";
+import { gradientStopPositions } from "./values";
 import type { ThemeModel, RuleSetGroup, Keyframe, ContainerModel, PropertyModel } from "../core";
 import type { DTCGDocument, DTCGTokenType } from "./types";
 import { REFRACT_DTCG_EXTENSION, REFRACT_DTCG_EXTENSION_VERSION } from "./types";
@@ -185,6 +186,19 @@ const toPlainDTCG = (theme: Theme, options?: ToDTCGOptions): DTCGDocument => {
       // §15: a structured shadow/transition token composes to a CSS string at the DTCG boundary
       // (its `colors.*` color ref resolved to a literal) — consistent with how a string-authored
       // shadow already exports. A fully-structured DTCG composite round-trip is a future enhancement.
+      // §27: a gradient is a DTCG `gradient` (its stops only — DTCG has no type or angle; the refract
+      // extension keeps the rest). `"none"` and layered gradients have no DTCG form and are left out.
+      if (propName === "gradient") {
+        const write = (value: Literal | undefined): unknown =>
+          Array.isArray(value) && value.length === 1 ? dtcgGradient((value as GradientLayer[])[0], resolveColor) : undefined;
+        const root = write(prop.base);
+        if (root !== undefined) group.$root = { $value: root };
+        for (const [variant, value] of Object.entries(prop.members)) {
+          const v = write(value);
+          if (v !== undefined) group[variant] = { $value: v };
+        }
+        continue;
+      }
       if (prop.base !== undefined) {
         group.$root = { $value: formatEffectsValue(propName, prop.base, resolveColor, prop.baseUnit) };
       }
@@ -391,6 +405,7 @@ const getEffectsGroupInfo = (propName: string): { groupName: string; type: DTCGT
   switch (propName) {
     case "shadow": return { groupName: "shadow", type: "shadow" };
     case "transitions": return { groupName: "transition", type: "transition" };
+    case "gradient": return { groupName: "gradient", type: "gradient" };
     case "blur": return { groupName: propName, type: "dimension" };
     case "opacity":
     case "zIndex": return { groupName: propName, type: "number" };
@@ -436,6 +451,15 @@ const dtcgShadow = (layers: ShadowLayer[], resolveColor: (path: string) => strin
     };
   });
   return out.length === 1 ? out[0] : out;
+};
+
+/** One structured gradient (§27) → a DTCG 2025.10 gradient value (stops with resolved colours). */
+const dtcgGradient = (layer: GradientLayer, resolveColor: (path: string) => string): unknown => {
+  const positions = gradientStopPositions(layer.stops);
+  return layer.stops.map((stop, i) => ({
+    color: stop.color === "transparent" ? { colorSpace: "srgb", components: [0, 0, 0], alpha: 0 } : colorValue(resolveColor(stop.color)),
+    position: positions[i],
+  }));
 };
 
 const CSS_EASINGS: Record<string, number[]> = {
