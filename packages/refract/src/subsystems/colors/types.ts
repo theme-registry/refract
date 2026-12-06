@@ -126,5 +126,11 @@ export type PaletteRecipeProps = {
  */
 export interface ColorsRaw {
   recipes?: RecipeBlock<PaletteRecipeProps>;
-  [palette: string]: PalettePropertyValue | RecipeBlock<PaletteRecipeProps> | undefined;
+  /**
+   * The lightness range numeric `steps` map into, for every palette: `[hi, lo]`, label 0 → `hi`,
+   * 1000 → `lo`, linear between (`0 ≤ lo < hi ≤ 100`). Unset: `L = (1000 − label) / 10`, clamped to
+   * 5–98. Theme-wide so the same label keeps the same lightness in every palette.
+   */
+  lightness?: readonly [number, number];
+  [palette: string]: PalettePropertyValue | RecipeBlock<PaletteRecipeProps> | readonly [number, number] | undefined;
 }

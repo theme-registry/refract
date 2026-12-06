@@ -500,6 +500,8 @@ export type SubsystemModelInput = {
    * property nor rule-set; attached to {@link SubsystemModel.keyframes} verbatim.
    */
   keyframes?: Record<string, Keyframe>;
+  /** Subsystem-wide root settings, carried onto {@link SubsystemModel.settings} verbatim. */
+  settings?: Readonly<Record<string, unknown>>;
 };
 
 /** Everything `buildThemeModel` needs — read from `createTheme`'s live caches/sources. */
@@ -542,6 +544,7 @@ export const buildSubsystemModel = (
   }
   if (hasEntries(slice.ruleSetGroups)) model.ruleSets = slice.ruleSetGroups;
   if (hasEntries(slice.keyframes)) model.keyframes = slice.keyframes;
+  if (hasEntries(slice.settings)) model.settings = slice.settings;
   return Object.keys(model).length ? model : undefined;
 };
 

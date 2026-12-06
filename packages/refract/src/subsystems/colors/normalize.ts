@@ -150,6 +150,7 @@ export const finalizePaletteNormalization = (
   name: string,
   normalized0: NormalizedPaletteValue,
   derivationSpecs: Record<string, PaletteDerivationSpec> = {},
+  range?: LightnessRange,
 ): NormalizedPaletteValue => {
   // `text` is a colour value too — run it through the same input gate as the base (core doesn't
   // coerce extras). hex / tuple / oklch() / hsl() / rgb() / keyword all normalize to canonical rgb;
@@ -197,7 +198,7 @@ export const finalizePaletteNormalization = (
     );
   }
 
-  const autoVariants = baseParseable ? generateAutoVariants(normalized, name) : {};
+  const autoVariants = baseParseable ? generateAutoVariants(normalized, name, range) : {};
   const harmonyVariants = baseParseable ? generateHarmonyVariants(normalized, name) : {};
   const plainVariants = normalized.variants ?? {};
   const known = { ...autoVariants, ...harmonyVariants, ...plainVariants };
@@ -372,10 +373,11 @@ const bakeDerivedModes = (
 const generateAutoVariants = (
   palette: NormalizedPaletteValue,
   propertyName: string,
+  range?: LightnessRange,
 ): Record<string, PaletteVariant> => {
   if (palette.tones === false) return {};
   if (palette.steps && palette.steps.length) {
-    return generateNumericSteps(palette, propertyName);
+    return generateNumericSteps(palette, propertyName, range);
   }
   return generateDefaultVariants(palette, propertyName);
 };
@@ -507,15 +509,36 @@ const generateDefaultVariants = (
   return result;
 };
 
+/** The theme-wide label → lightness range (`colors.lightness: [hi, lo]`): label 0 → `hi`, 1000 → `lo`. */
+export type LightnessRange = readonly [number, number];
+
 /**
  * Map a numeric ladder label to an absolute OKLCH lightness (§20.2): `L = (1000 − label) / 10`, so
  * low labels are light and high labels dark. `0` / `1000` are reserved for pure white / black; every
- * other label clamps to `[5, 98]` so a mid-ladder rung never collapses to pure white or black.
+ * other label clamps to `[5, 98]` so a mid-ladder rung never collapses to pure white or black. With a
+ * theme-wide `range`, the label maps linearly into it instead (`L = hi − label / 1000 × (hi − lo)`),
+ * unclamped; still a function of the label alone, so the same label has the same L in every palette.
  */
-const labelToL = (label: number): number => {
+const labelToL = (label: number, range?: LightnessRange): number => {
   if (label <= 0) return 100;
   if (label >= 1000) return 0;
+  if (range) return Math.round((range[0] - (label / 1000) * (range[0] - range[1])) * 100) / 100;
   return Math.min(98, Math.max(5, (1000 - label) / 10));
+};
+
+/** Validate `colors.lightness`: `[hi, lo]` with `0 ≤ lo < hi ≤ 100`. `undefined` when unset. */
+export const readLightnessRange = (value: unknown): LightnessRange | undefined => {
+  if (value === undefined) return undefined;
+  const ok =
+    Array.isArray(value) && value.length === 2 && value.every(n => typeof n === "number" && isFinite(n)) &&
+    value[1] >= 0 && value[0] > value[1] && value[0] <= 100;
+  if (!ok) {
+    throw new RefractError(
+      "REFRACT_E_STEPS",
+      `colors.lightness must be [hi, lo] with 0 ≤ lo < hi ≤ 100 (label 0 → hi, 1000 → lo, e.g. [98, 12]); got ${JSON.stringify(value)}.`,
+    );
+  }
+  return value as unknown as LightnessRange;
 };
 
 /**
@@ -531,6 +554,7 @@ const labelToL = (label: number): number => {
 const generateNumericSteps = (
   palette: NormalizedPaletteValue,
   propertyName: string,
+  range?: LightnessRange,
 ): Record<string, PaletteVariant> => {
   const steps = palette.steps ?? [];
   const bad = steps.find(s => typeof s !== "number" || isNaN(s) || s < 0 || s > 1000);
@@ -547,7 +571,7 @@ const generateNumericSteps = (
   for (const step of steps) {
     const label = step.toString();
     if (existingVariants[label]) continue; // an author-declared variant wins over the generated rung.
-    const L = labelToL(step);
+    const L = labelToL(step, range);
     result[label] = {
       base: setL(palette.base, L),
       derive: { ref: `colors.${propertyName}`, fn: "setL", arg: L },

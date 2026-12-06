@@ -195,7 +195,20 @@ the variants you write. A DTCG import sets it, so an imported palette comes out 
 
 Numeric `steps` are an **absolute-lightness ladder** — each label sits at `L = (1000 − label)/10`
 (`500`→L50, `900`→L10), so the same label reads at the same lightness in every palette (the exact
-authored colour stays at the unnumbered token). Named steps stay relative, compounding
+authored colour stays at the unnumbered token). The fixed range wastes the dark end (`800`, `900`
+and `950` all read near-black), so a theme can set its own range once for every palette:
+
+```ts
+colors: {
+  lightness: [98, 12],   // label 0 → L98, label 1000 → L12, linear between: 900 → L20.6, 950 → L16.3
+  neutral: { base: "#868e96", steps: [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] },
+}
+```
+
+`[hi, lo]` with `0 ≤ lo < hi ≤ 100`; unset keeps today's mapping, byte-identical. It's theme-wide, never
+per palette, so the same label still has the same lightness everywhere. `0` / `1000` stay pure white /
+black, an authored step (or `adjust: { l }`) still wins, and `override()` children inherit the range
+(set it on the root theme; an override that sets it fails). The DTCG profile carries it. Named steps stay relative, compounding
 `lightenBy` / `darkenBy` as OKLCH ΔL points (default 10). Derived steps are stored as
 **derivations** (`{ ref, fn, arg }`), not baked values, so an `override` of the base re-derives
 them automatically.
