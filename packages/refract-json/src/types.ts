@@ -81,6 +81,8 @@ export type JsonRuleSet = {
   /** layout columns: a rule for the direct children of rule-set `of` (`class`: the child's own class;
    *  absent: every direct child, at zero specificity). */
   child?: { of: string; class?: string };
+  /** components: modes the item fixes for its own subtree (`{ tone: "neutral", size: "sm" }`). */
+  fixedModes?: Record<string, string>;
   declarations: Record<string, JsonLeaf>;
   overrides: JsonOverride[];
   /** `kind:"globals"` only (§9): named delta-only element variants, kept as data. */

@@ -286,6 +286,12 @@ export type RuleSet = {
    * (`.df-columns > .md-8`, `:where(.df-columns > *)`).
    */
   child?: { of: string; class?: string };
+  /**
+   * components: modes this item fixes for its own subtree (`{ tone: "neutral", size: "sm" }`), as if
+   * its element carried `data-tone="neutral" data-size="sm"`: the tokens re-value for it and its
+   * descendants. Non-theme modes only; validated against the `modes` registry.
+   */
+  fixedModes?: Record<string, string>;
   declarations: Record<string, Ref>;
   overrides: RuleSetOverride[];
   variants?: Record<string, GlobalsVariant>;

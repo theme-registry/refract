@@ -417,6 +417,23 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
       // A var declared on `:root` from another var is fixed there: re-declare it under every mode
       // block that re-values what it points at, so it follows the mode on a subtree.
       followModes(Object.values(lowered).map(sub => sub.variableNodes));
+      // A component item that fixes modes joins those modes' blocks: `[data-size="sm"], .…-header`
+      // gives it (and its subtree) exactly what the attribute would, dependents and breakpoints included.
+      const joins = new Map<string, string[]>();
+      for (const [group, ruleSetGroup] of Object.entries(model.subsystems.components?.ruleSets ?? {})) {
+        for (const [item, ruleSet] of Object.entries(ruleSetGroup)) {
+          for (const [mode, value] of Object.entries(ruleSet.fixedModes ?? {})) {
+            const attr = `[${modeAttribute(mode, modes)}="${value}"]`;
+            joins.set(attr, [...(joins.get(attr) ?? []), `.${namer.className("recipe", "components", group, item)}`]);
+          }
+        }
+      }
+      for (const sub of Object.values(lowered)) {
+        for (const node of sub.variableNodes) {
+          const extra = joins.get(node.selector);
+          if (extra) node.selector = [node.selector, ...extra].join(", ");
+        }
+      }
 
       const collectNodes = (): CssNode[] => {
         const nodes: CssNode[] = [];

@@ -178,6 +178,14 @@ export function collectModeIssues(
     return mode;
   };
 
+  // Every mode value a token reacts to: an item can only fix one of these.
+  const tokenValues = new Set<string>();
+  for (const sub of Object.values(model.subsystems)) {
+    for (const pm of Object.values(sub.properties ?? {})) {
+      for (const { mode } of [...(pm.modes ?? []), ...(pm.responsive ?? [])]) if (typeof mode === "string") tokenValues.add(mode);
+    }
+  }
+
   for (const [subKey, sub] of Object.entries(model.subsystems)) {
     // Tokens: one mode value per entry; every entry of a token belongs to one mode (ADR 0003).
     for (const [propName, pm] of Object.entries(sub.properties ?? {})) {
@@ -197,7 +205,22 @@ export function collectModeIssues(
       for (const [item, ruleSet] of Object.entries(ruleSets)) {
         const path = `${subKey}.recipes.${group}.${item}`;
         checkOverrides(path, ruleSet.overrides ?? []);
+        if (ruleSet.fixedModes !== undefined) checkFixed(path, ruleSet.fixedModes);
         for (const [variant, gv] of Object.entries(ruleSet.variants ?? {})) checkOverrides(`${path}.${variant}`, gv.overrides ?? []);
+      }
+    }
+  }
+
+  /** An item's fixed modes: `{ <mode>: "<value>" }`, non-theme, known to the registry. */
+  function checkFixed(path: string, fixed: unknown): void {
+    const entries = fixed && typeof fixed === "object" && !Array.isArray(fixed) ? Object.entries(fixed) : [];
+    if (!entries.length || entries.some(([, v]) => typeof v !== "string")) {
+      return void errors.push(`${path}: \`modes\` takes { <mode>: "<value>" }, e.g. { size: "sm" }`);
+    }
+    for (const [name, value] of entries as [string, string][]) {
+      if (name === THEME_MODE) errors.push(`${path}: an item can't fix the theme mode; set the theme attribute in markup (a theme island)`);
+      else if (check(path, `${name}.${value}`) && !tokenValues.has(`${name}.${value}`)) {
+        errors.push(`${path}: no token reacts to '${name}.${value}', so fixing it changes nothing`);
       }
     }
   }

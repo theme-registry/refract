@@ -25,6 +25,12 @@ export type ComponentsRecipeProps = {
   effects?: string;
   borders?: string;
   css?: Record<string, CssDeltaValue>;
+  /**
+   * Modes this item fixes for its own subtree, as if its element carried the attributes:
+   * `{ tone: "neutral", size: "sm" }` re-values the tokens of `tone.neutral` and `size.sm` there.
+   * Non-theme modes only (a theme island is set in markup).
+   */
+  modes?: Record<string, string>;
   [subsystem: string]: string | Record<string, CssDeltaValue> | undefined;
 };
 

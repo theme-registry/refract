@@ -153,7 +153,13 @@ function buildSubsystemRuleSets(
       if (subsystem.extractReferences) {
         const references = subsystem.extractReferences(normalized[variantName]?.base ?? {});
         group[variantName] = buildComponentRuleSetFromInterpreted(interpretedVariant, references);
-        if (variantOf.has(variantName)) group[variantName].variantOf = variantOf.get(variantName);
+        const parent = variantOf.get(variantName);
+        if (parent) group[variantName].variantOf = parent;
+        // Fixed modes; a variant sibling that only inherits its recipe's adds nothing (the recipe's class is on the element too).
+        const fixed = (normalized[variantName]?.base as { modes?: unknown } | undefined)?.modes;
+        if (fixed !== undefined && !(parent && JSON.stringify(fixed) === JSON.stringify((normalized[parent]?.base as { modes?: unknown } | undefined)?.modes))) {
+          group[variantName].fixedModes = fixed as Record<string, string>;
+        }
       } else {
         group[variantName] = buildRuleSetFromInterpreted(interpretedVariant);
       }
