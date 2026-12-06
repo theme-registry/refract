@@ -1156,6 +1156,9 @@ export type LowerRecipeGroupOptions<TBreakpoint extends string = string> = {
   containers?: ContainerDescriptors;
   /** The adapter's mode-attribute prefix (`modePrefix`) for recipe mode rules. */
   modes?: ModeSelectorOptions;
+  /** components: another component's `within` (`components:rating.root`) → the selectors of that
+   *  recipe and each of its variants; `undefined` when it names no recipe. */
+  crossWithin?: (within: string) => string[] | undefined;
 };
 
 /**
@@ -1187,7 +1190,7 @@ export const lowerRecipeGroup = <TBreakpoint extends string = string>(
   group: RuleSetGroup,
   options: LowerRecipeGroupOptions<TBreakpoint>,
 ): LowerRecipeGroupResult => {
-  const { media, selectorBuilder, pathToVar, modes } = options;
+  const { media, selectorBuilder, pathToVar, modes, crossWithin } = options;
   const nodes: CssRuleNode[] = [];
   const variants: Record<string, string> = {};
 
@@ -1224,7 +1227,10 @@ export const lowerRecipeGroup = <TBreakpoint extends string = string>(
   for (const [name, ruleSet] of Object.entries(group)) {
     const within = ruleSet.overrides.filter(o => isStateCondition(o) && o.within);
     for (const override of orderStateOverrides(within)) {
-      if (!(override.within! in group))
+      // Same component: core already expanded the root's variants. Another component's
+      // (`components:rating.root`): its recipe and each variant, as one selector list.
+      const owners = override.within! in group ? [selectorBuilder(override.within!)] : crossWithin?.(override.within!);
+      if (!owners)
         throw new Error(
           `css adapter: recipe "${name}": a state is within "${override.within}", which is not a recipe of the same group.`,
         );
@@ -1245,7 +1251,7 @@ export const lowerRecipeGroup = <TBreakpoint extends string = string>(
       for (const pseudo of pseudoSuffixes(override.pseudo) ?? []) {
         const node: CssRuleNode = {
           kind: "rule",
-          selector: `${selectorBuilder(override.within!)}${condition} ${selectorBuilder(part)}${pseudo}`,
+          selector: owners.map(owner => `${owner}${condition} ${selectorBuilder(part)}${pseudo}`).join(", "),
           declarations,
         };
         if (mediaQuery) node.media = mediaQuery;

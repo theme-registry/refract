@@ -75,6 +75,9 @@ export type JsonRuleSet = {
   kind?: "recipe" | "utility" | "reset" | "globals";
   selector?: string;
   references?: string[];
+  /** components: the recipe this variant sibling belongs to (`root-lg` → `root`), so another component's
+   *  `within: "components:<group>.root"` can be expanded to every class a root may carry. */
+  variantOf?: string;
   declarations: Record<string, JsonLeaf>;
   overrides: JsonOverride[];
   /** `kind:"globals"` only (§9): named delta-only element variants, kept as data. */
