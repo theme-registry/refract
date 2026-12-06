@@ -594,4 +594,9 @@ const readDocumentLevel = (docExt: Json, raw: Json): void => {
       sliceOf("layout")[key] = layoutStructure(value);
     }
   }
+  if (docExt.colors !== undefined) {
+    if (!isObject(docExt.colors)) fail("colors must be an object");
+    for (const key of Object.keys(docExt.colors as Json)) if (key !== "lightness") fail(`colors.${key}: the document level takes lightness`);
+    sliceOf("colors").lightness = (docExt.colors as Json).lightness;
+  }
 };

@@ -22,7 +22,7 @@ import type {
   PalettePropertyExtras,
   PaletteRecipeProps,
 } from "./types";
-import { finalizePaletteNormalization } from "./normalize";
+import { finalizePaletteNormalization, readLightnessRange } from "./normalize";
 import { interpretPaletteRecipeVariant } from "./recipes";
 import type { AdjustDials } from "./utils";
 import { lighten, darken, alpha, setL, rotateHue, adjust } from "./utils";
@@ -30,7 +30,7 @@ import { coerceColorInput } from "./colorInput";
 import { RefractError } from "../../core/errors";
 
 /** Sub-keys of `raw.colors` that are not palette properties. */
-const RESERVED_KEYS: ReadonlySet<string> = new Set(["recipes"]);
+const RESERVED_KEYS: ReadonlySet<string> = new Set(["recipes", "lightness"]);
 
 /** dec.2 — a `{ ref?, modifiers }` variant spec — must be split out before core normalize (no `base`). */
 const isDerivationSpec = (value: unknown): value is PaletteDerivationSpec =>
@@ -103,6 +103,7 @@ const splitDerivationVariants = (
 
 export const colorsSubsystem: Subsystem = {
   key: "colors",
+  settingsKeys: ["lightness"],
   // The derivation fns colors records on its synthesized variants (`light`/`dark`/`ghost`/…). The
   // resolver hands each `(literal, arg)`; adapt to the colour-math `(value, percent)` signature.
   derivations: {
@@ -116,6 +117,7 @@ export const colorsSubsystem: Subsystem = {
   normalizeProperties(rawSlice, ctx): NormalizedProperties {
     const out: NormalizedProperties = {};
     if (!rawSlice) return out;
+    const range = readLightnessRange(ctx.settings?.lightness);
 
     for (const [name, value] of Object.entries(rawSlice)) {
       if (RESERVED_KEYS.has(name)) continue;
@@ -136,6 +138,7 @@ export const colorsSubsystem: Subsystem = {
         name,
         normalized as NormalizedPaletteValue,
         specs,
+        range,
       );
       validateNormalizedResponsiveRefs(finalized as NormalizedPropertyValue<unknown>, {
         propertyPath: `colors.${name}`,

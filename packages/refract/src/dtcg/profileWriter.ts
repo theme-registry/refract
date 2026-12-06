@@ -379,6 +379,7 @@ const writeDocumentLevel = (raw: Json, theme: Theme): Json => {
   if (isObject(raw.layout)) {
     out.layout = Object.fromEntries(Object.entries(raw.layout).filter(([k]) => STRUCTURE.has(k)));
   }
+  if (isObject(raw.colors) && raw.colors.lightness !== undefined) out.colors = { lightness: raw.colors.lightness };
   return out;
 };
 

@@ -320,6 +320,8 @@ export type SubsystemModel = {
   ruleSets?: Record<string, RuleSetGroup>;
   /** Named keyframe definitions (§10.2) — `name → {@link Keyframe}`. Present only for the animation subsystem. */
   keyframes?: Record<string, Keyframe>;
+  /** Subsystem-wide root settings (`Subsystem.settingsKeys`, e.g. colors `lightness`), inherited by children. */
+  settings?: Readonly<Record<string, unknown>>;
 };
 
 /** One named query container (§10.5) — its `container-type` + `sizeName → px` threshold scale. */
