@@ -1,5 +1,15 @@
 # @theme-registry/refract-css
 
+## 0.1.28
+
+### Patch Changes
+
+- b1280c1: Add `colors.lightness: [hi, lo]`, a theme-wide range numeric colour `steps` map into (label 0 → hi, 1000 → lo, linear between). Unset keeps the existing mapping. `override()` children inherit it and may not set it; the DTCG profile carries it.
+- 611e589: A recipe state's `within` can name another component's recipe in the full form: `within: "components:rating.root"` (or `"components:rating.root.lg"` for one variant). The CSS adapter writes the rule for that recipe and each of its variants; an unknown component or recipe fails the build. Component variant rule-sets now carry `variantOf` in the Model and the JSON output.
+- Updated dependencies [b1280c1]
+- Updated dependencies [611e589]
+  - @theme-registry/refract@0.1.28
+
 ## 0.1.27
 
 ### Patch Changes
