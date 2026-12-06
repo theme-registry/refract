@@ -20,6 +20,7 @@ import {
   buildColorsPathToVar,
   buildAllPathToVar,
   inlineAliasRefs,
+  followModes,
   deriveTypographyVariableNodes,
   buildTypographyPathToVar,
   deriveEffectsVariableNodes,
@@ -413,6 +414,10 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
       // ── Aggregate node collection (reset first, then container-context classes, then variables +
       //    recipes per subsystem, in Model order). Reset's specificity-0 `:where()` rules lead so they
       //    never fight recipe classes. ──
+      // A var declared on `:root` from another var is fixed there: re-declare it under every mode
+      // block that re-values what it points at, so it follows the mode on a subtree.
+      followModes(Object.values(lowered).map(sub => sub.variableNodes));
+
       const collectNodes = (): CssNode[] => {
         const nodes: CssNode[] = [];
         if (lowered.globals) nodes.push(...lowered.globals.recipeNodes);

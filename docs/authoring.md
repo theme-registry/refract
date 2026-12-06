@@ -613,6 +613,15 @@ leave out isn't written: `gap: { y: "compact" }` is a row gap only. The older `g
 builds with the same output (the column gap only, `--…-columns-gutter`), with a `REFRACT_W_DEPRECATED`
 warning; it's removed at 1.0. `gap` and `gutter` together fail.
 
+To switch the row gap on a subtree (none, double), give the row gap its own `gutters` step and a
+mode on that step; the column gap follows the mode where the attribute is set:
+
+```ts
+gutters: { base: "16px", variants: { lg: "24px", rows: { base: "24px" } },
+           modes: [{ mode: "rows.none", target: "rows", base: "0" }, { mode: "rows.double", target: "rows", base: "48px" }] },
+columns: { size: 12, gap: { x: "lg", y: "rows" } },   // <div class="df-columns" data-rows="none">
+```
+
 Only the parent carries the theme prefix (`<prefix>-columns`, renamable with a `naming.className`
 override, `kind: "columns"`); the child classes are short because every rule is scoped `> .md-8` under
 it, so two themes can't clash and nothing outside the grid is touched. Offsets run `0`…`size − 1`
@@ -1048,10 +1057,16 @@ directions:
 ```
 
 `<html data-theme="light">` stays light on a dark OS, and a `data-theme="light"` section inside a
-dark page gets the light values back. One limit comes from CSS itself: a custom property's `var()`
-resolves where it is declared, so an alias declared on `:root` (`--dt-colors-highlight:
-var(--dt-colors-accent)`) keeps the page's value inside an island. Give the alias its own `modes`
-entry if it has to flip inside islands.
+dark page gets the light values back.
+
+A custom property's `var()` resolves where it's declared, so a token declared on `:root` from another
+token (`--dt-colors-highlight: var(--dt-colors-accent)`, a column gap from a gutter step) would keep
+the page's value on a subtree. The CSS adapter writes such a token again under every mode block that
+re-values what it points at (any mode, not only the theme), with its breakpoint values, so it follows
+the mode in an island or a `data-*` subtree. A token that has its own value in another mode keeps it
+inside the island too: `[data-tone="danger"] [data-theme="dark"]` holds the danger tone. CSS can't
+see which ancestor is nearer, so with a `data-tone="default"` between the two, the outer danger still
+wins inside the island.
 
 ## Build to disk
 
