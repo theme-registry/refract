@@ -42,6 +42,8 @@ export interface ThemeData {
    * A theme-moded token a toned value refers to is variable-backed too, with its theme blocks here.
    */
   readonly modeCss: string;
+  /** `"<mode>.<value>"` → the variables its block sets (`--dt-colors-fill: …`): what an item that fixes the mode copies onto itself. */
+  readonly modeVars: Record<string, Record<string, ThemeLiteral>>;
 }
 
 /** What {@link buildThemeData} needs to name and realize variable-backed tokens. */
@@ -200,8 +202,9 @@ export const buildThemeData = (
     }
   }
 
-  const modeCss = toned.length ? variableBacking(toned, { tree, modes, modeNames, locations, aliases, modeOverridePaths }, options) : "";
-  return { tree, modes, modeNames, tokenPaths, modeOverridePaths, modeCss };
+  const modeVars: Record<string, Record<string, ThemeLiteral>> = {};
+  const modeCss = toned.length ? variableBacking(toned, { tree, modes, modeNames, locations, aliases, modeOverridePaths, modeVars }, options) : "";
+  return { tree, modes, modeNames, tokenPaths, modeOverridePaths, modeCss, modeVars };
 };
 
 /**
@@ -220,6 +223,7 @@ const variableBacking = (
     locations: Map<string, { subsystem: string; key: string }>;
     aliases: Array<{ subsystem: string; key: string; path: string; target: string }>;
     modeOverridePaths: Record<string, Set<string>>;
+    modeVars: Record<string, Record<string, ThemeLiteral>>;
   },
   options: ThemeDataOptions,
 ): string => {
@@ -315,6 +319,7 @@ const variableBacking = (
   for (const [mode, vars] of byMode) {
     const { mode: m, value } = splitMode(mode);
     out.push(block(attr(m, value), vars));
+    data.modeVars[mode] = vars;
   }
   return out.filter(Boolean).join("\n\n");
 };

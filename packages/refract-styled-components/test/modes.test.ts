@@ -110,4 +110,13 @@ describe("recipe mode rules", () => {
     expect(globalStyle(await themeTs(toned, { scheme: "both", modePrefix: "df" }))).toContain('[data-df-tone="danger"] {');
     expect(() => createStyledComponentsAdapter({ modePrefix: "-x" })).toThrow(/modePrefix "-x" must be lowercase/);
   });
+
+  it("a component item that fixes modes carries those modes' variables, before its own css", async () => {
+    const src = await themeTs({
+      colors: { accent: { base: "#e64980" }, neutral: { base: "#868e96" }, tone: { base: { ref: "colors.accent" }, modes: [{ mode: "tone.neutral", ref: "colors.neutral" }] } },
+      components: { recipes: { calendar: { header: { modes: { tone: "neutral" }, css: { display: "flex" } } } } },
+    }, { prefix: "df", modePrefix: "df" });
+    expect(src).toMatch(/componentsCalendarHeader = css`\s*--df-colors-tone: rgb\(134, 142, 150\);\s*display: flex;/);
+    expect(globalStyle(src)).toContain('[data-df-tone="neutral"]');
+  });
 });

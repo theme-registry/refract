@@ -97,6 +97,19 @@ const lazy = (obj: Record<string, unknown>, key: string, compute: () => unknown)
   });
 };
 
+/**
+ * A component item that fixes modes (`fixedModes`) gets those modes' variables as its own first
+ * declarations, so it and its subtree read the values the attribute would give. Its own `css` wins.
+ */
+const withFixedModes = (ruleSet: ModelRuleSet, modeVars: Record<string, Record<string, unknown>>): ModelRuleSet => {
+  if (!ruleSet.fixedModes) return ruleSet;
+  const declarations: ModelRuleSet["declarations"] = {};
+  for (const [mode, value] of Object.entries(ruleSet.fixedModes)) {
+    for (const [name, literal] of Object.entries(modeVars[`${mode}.${value}`] ?? {})) declarations[name] = { value: literal as string };
+  }
+  return { ...ruleSet, declarations: { ...declarations, ...ruleSet.declarations } };
+};
+
 export const createStyledComponentsAdapter = (
   options: StyledComponentsAdapterOptions = {},
 ): ThemeAdapter<StyledComponentsUnit> => {
@@ -136,7 +149,7 @@ export const createStyledComponentsAdapter = (
           for (const [variant, ruleSet] of Object.entries(ruleSetGroup)) {
             if (ruleSet.child) continue; // layout columns: nested in its parent's recipe below
             registry.set(addressKey(subsystem, group, variant), [
-              ...buildRecipeIR(ruleSet, recipeCtx),
+              ...buildRecipeIR(withFixedModes(ruleSet, data.modeVars), recipeCtx),
               ...childBlocks(ruleSetGroup, variant, recipeCtx),
             ]);
             recipeAddresses.push({ subsystem, group, variant });

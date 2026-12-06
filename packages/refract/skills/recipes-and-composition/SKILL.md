@@ -53,6 +53,10 @@ State names: a CSS state (`hover`, `focus-visible`, `checked`, `read-only`, `dis
 - `mode: "size.sm"` (or a list, all applying) — a mode attribute on the element itself:
   `.x[data-size="sm"]`; combine with `state` for `.x[data-size="sm"]:hover`. Not the theme mode (dark
   lives in tokens). See **theme-foundations** → Other modes.
+- A component item's `modes: { tone: "neutral", size: "sm" }` (next to `css`, not in `states`) fixes
+  those modes for the part and its subtree, as if it carried `data-tone="neutral" data-size="sm"`:
+  its tokens re-value (CSS: the part's class joins the mode's blocks). Non-theme modes only; the value
+  must be in the registry and used by some token. Recipe `mode` conditions still read the attribute.
 - `within: "<recipe>"` — the condition belongs to a sibling recipe of the same component (usually
   `root`, and each of its variants): `{ has: "checked", within: "root" }` on `tick` →
   `.root:has(:checked) .tick`. `within: "root.sm"` names one variant; with no `state` / `has`, the
