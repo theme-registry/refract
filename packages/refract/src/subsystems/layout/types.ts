@@ -28,7 +28,17 @@ export type LayoutScaleExtras = {
 
 // --- Columns ---
 
-export type ColumnsConfig = { size: number; gutter?: string; inset?: string };
+export type ColumnsConfig = {
+  size: number;
+  /**
+   * The space between columns and rows, a `gutters` step: a string sets both (`column-gap` + `row-gap`),
+   * `{ x, y }` sets each (`x` = between columns, `y` = between rows); a side left out isn't written.
+   */
+  gap?: string | { x?: string; y?: string };
+  /** @deprecated Use `gap: { x }`. The column gap only, a `gutters` step; same output as before. Removed at 1.0. */
+  gutter?: string;
+  inset?: string;
+};
 export type ColumnsValue = number | ColumnsConfig;
 
 // --- Grids ---

@@ -41,14 +41,15 @@ always expose a forced `none` (`0`). A `responsive` entry carrying `ratio` / `st
 Each key drives a generator that emits layout primitives; declarations reference the length-scale
 tokens by name.
 
-- **`columns`** — `number` or `{ size, gutter?, inset? }`. One grid class for the parent,
-  `<prefix>-columns` (`display: grid`, `size` tracks, gutter as `column-gap`, inset as
-  `padding-inline`), and short child classes scoped under it: every direct child takes the full row
+- **`columns`** — `number` or `{ size, gap?, inset? }`. One grid class for the parent,
+  `<prefix>-columns` (`display: grid`, `size` tracks, `gap`, inset as `padding-inline`). `gap` is a
+  `gutters` step: a string sets column + row gap, `{ x?, y? }` each (`{ y: "compact" }` = rows only).
+  `gutter` (column gap only) is deprecated: same output, `REFRACT_W_DEPRECATED` warning, removed at 1.0; and short child classes scoped under it: every direct child takes the full row
   by default (`:where(.df-columns > *)`); `span-N` / `offset-N` at every width; `<bp>-N` /
   `<bp>-offset-N` from each breakpoint up (`.df-columns > .md-8`). Offsets `0…size−1`. Markup:
   `<div class="df-columns"><main class="md-8">…</main><aside class="md-4">…</aside></div>`.
   A width-0 breakpoint adds no classes; a breakpoint named `span` / `offset` fails. Plus
-  `columns--size/gutter/inset` config tokens.
+  `columns--size` / `gap-x` / `gap-y` (or `gutter`) / `inset` config tokens.
 - **`grids`** — `{ <name>: { templateColumns, templateRows, autoRows, autoColumns, justifyItems,
   alignItems, justifyContent, alignContent, gap, responsive } }`. Each emits a `grid-<name>` recipe
   (`display: grid` + template props; `gap` resolves to a `spacing` ref).

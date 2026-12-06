@@ -631,8 +631,22 @@ export function createTheme(
   return assembleTheme(
     model,
     { adapter, derivationRegistry, allowedStates, allowedPseudos, mediaConfig, unitConfig, modeRegistry },
-    modeIssues.warnings,
+    [...modeIssues.warnings, ...deprecationWarnings(raw)],
   );
+}
+
+/** Authored forms that still build but are on their way out (removed at 1.0). */
+function deprecationWarnings(raw: Record<string, unknown>): RefractWarning[] {
+  const columns = (raw.layout as { columns?: unknown } | undefined)?.columns;
+  if (columns && typeof columns === "object" && (columns as { gutter?: unknown }).gutter !== undefined) {
+    const step = JSON.stringify((columns as { gutter: unknown }).gutter);
+    return [{
+      code: "REFRACT_W_DEPRECATED",
+      path: "layout.columns.gutter",
+      message: `layout.columns.gutter is deprecated (removed at 1.0): write gap: { x: ${step} }.`,
+    }];
+  }
+  return [];
 }
 
 /**
@@ -986,5 +1000,5 @@ function overrideTheme(
       errors,
     );
   }
-  return assembleTheme(aliased, engine, modeIssues.warnings);
+  return assembleTheme(aliased, engine, [...modeIssues.warnings, ...deprecationWarnings(partial)]);
 }

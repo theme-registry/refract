@@ -39,7 +39,7 @@ export type ModeRegistry = {
 
 /** A non-error finding (`theme.warnings`): something that builds but probably isn't what was meant. */
 export type RefractWarning = {
-  readonly code: "REFRACT_W_MODE_NEAR_DUPLICATE" | "REFRACT_W_MODE_ARIA" | "REFRACT_W_MODE_OVERLAP";
+  readonly code: "REFRACT_W_MODE_NEAR_DUPLICATE" | "REFRACT_W_MODE_ARIA" | "REFRACT_W_MODE_OVERLAP" | "REFRACT_W_DEPRECATED";
   /** Where: a token (`colors.fill`), a recipe (`components.recipes.step.root`) or `modes`. */
   readonly path: string;
   readonly message: string;
