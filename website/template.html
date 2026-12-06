@@ -3100,7 +3100,7 @@ sizes:       { base: <span class="s">"40rem"</span>, variants: { sm: <span class
               <table class="doc-table">
                 <thead><tr><th>Generator</th><th>Authored as</th><th>Emits</th></tr></thead>
                 <tbody>
-                  <tr><td class="prop">columns</td><td class="ty">{ size, gutter?, inset? }</td><td class="def">.dt-columns (the grid) · children: span-N · offset-N · &lt;bp&gt;-N · &lt;bp&gt;-offset-N</td></tr>
+                  <tr><td class="prop">columns</td><td class="ty">{ size, gap?, inset? }</td><td class="def">.dt-columns (the grid) · children: span-N · offset-N · &lt;bp&gt;-N · &lt;bp&gt;-offset-N</td></tr>
                   <tr><td class="prop">grids</td><td class="ty">{ &lt;name&gt;: GridDefinition }</td><td class="def">.dt-layout-grids-grid-&lt;name&gt; (display: grid)</td></tr>
                   <tr><td class="prop">stacks</td><td class="ty">{ &lt;name&gt;: StackDefinition }</td><td class="def">.dt-layout-stacks-stack-&lt;name&gt; (flex / inline-flex)</td></tr>
                   <tr><td class="prop">container</td><td class="ty">mode string | config + variants</td><td class="def">.dt-layout-container-container · .dt-layout-container-container-&lt;variant&gt;</td></tr>
@@ -3115,19 +3115,21 @@ sizes:       { base: <span class="s">"40rem"</span>, variants: { sm: <span class
                 <thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
                 <tbody>
                   <tr><td class="prop">size</td><td class="ty">number</td><td><span class="req-yes">Required</span></td><td>The column count (e.g. 12).</td></tr>
-                  <tr><td class="prop">gutter</td><td class="ty">string</td><td><span class="req-no">Optional</span></td><td>Names a <code>gutters</code> variant → <code>--dt-layout-columns-gutter</code>.</td></tr>
+                  <tr><td class="prop">gap</td><td class="ty">string | { x?, y? }</td><td><span class="req-no">Optional</span></td><td>Names a <code>gutters</code> variant. A string sets the column and row gap (<code>--dt-layout-columns-gap-x</code> / <code>-gap-y</code>); <code>{ x, y }</code> sets each, and a side left out isn't written (<code>{ y: "compact" }</code> = rows only).</td></tr>
+                  <tr><td class="prop">gutter</td><td class="ty">string</td><td><span class="req-no">Deprecated</span></td><td>The column gap only (<code>--dt-layout-columns-gutter</code>), same output as before, with a <code>REFRACT_W_DEPRECATED</code> warning. Use <code>gap: { x }</code>; removed at 1.0.</td></tr>
                   <tr><td class="prop">inset</td><td class="ty">string</td><td><span class="req-no">Optional</span></td><td>Names a <code>spacing</code> variant → <code>--dt-layout-columns-inset</code>.</td></tr>
                 </tbody>
               </table>
             </div>
             <div class="codeblock">
               <div class="cb-head"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-file">columns · authored</span><button class="cb-copy" data-copy>Copy</button></div>
-              <pre>layout.columns: { size: <span class="n">12</span>, gutter: <span class="s">"compact"</span>, inset: <span class="s">"sm"</span> }</pre>
+              <pre>layout.columns: { size: <span class="n">12</span>, gap: <span class="s">"compact"</span>, inset: <span class="s">"sm"</span> }</pre>
             </div>
             <div class="codeblock">
               <div class="cb-head"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-file">emitted</span><button class="cb-copy" data-copy>Copy</button></div>
               <pre><span class="n">.dt-columns</span> { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr));
-  column-gap: <span class="k">var</span>(--dt-layout-columns-gutter); padding-inline: <span class="k">var</span>(--dt-layout-columns-inset); }
+  column-gap: <span class="k">var</span>(--dt-layout-columns-gap-x); row-gap: <span class="k">var</span>(--dt-layout-columns-gap-y);
+  padding-inline: <span class="k">var</span>(--dt-layout-columns-inset); }
 <span class="n">:where(.dt-columns &gt; *)</span> { grid-column-end: span 12; }   <span class="c">/* full row by default */</span>
 <span class="n">.dt-columns &gt; .span-6</span>   { grid-column-end: span 6; }    <span class="c">/* … span-1 to span-12 */</span>
 <span class="n">.dt-columns &gt; .offset-2</span> { grid-column-start: 3; }
@@ -5055,14 +5057,14 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
           <div class="note"><b>What the lineage proves — and doesn't.</b> The <b>design</b> (author → override → runtime-or-prebuilt, foundations included) is battle-tested across real multi-brand estates: a flagship + ~130 regional sites on one shared infrastructure; a multi-brand media group with per-brand child overrides side by side; a pan-European NGO federation, override-per-member at federation scale; and a multi-identity civic institution, distinct identities on one platform without forking. <b>The idea has the better part of a decade of production behind it; the published package is new</b> — a clean, standardized rewrite that earns its own miles. Client names are withheld — the credibility is in the shapes, not the logos.</div>
 
           <h3>Tested &amp; gated</h3>
-          <p>Beta doesn't mean untested. refract ships with a real safety net: <b data-q="testcases">1131</b> tests across <b data-q="testfiles">106</b> files (unit · golden-output · integration), and <b>every push to <code>main</code> runs five gates in CI</b> — a green run is a precondition for merge and for the docs deploy. The counts and budgets on this page are <b>drift-gated against a live compile</b>, so they can't quietly go stale.</p>
+          <p>Beta doesn't mean untested. refract ships with a real safety net: <b data-q="testcases">1135</b> tests across <b data-q="testfiles">106</b> files (unit · golden-output · integration), and <b>every push to <code>main</code> runs five gates in CI</b> — a green run is a precondition for merge and for the docs deploy. The counts and budgets on this page are <b>drift-gated against a live compile</b>, so they can't quietly go stale.</p>
           <div class="tbl-wrap">
             <table class="doc-table">
               <thead><tr><th>CI gate</th><th>What every push must pass</th></tr></thead>
               <tbody>
                 <tr><td class="prop">Build</td><td><code>pnpm -r build</code> — every package compiles</td></tr>
                 <tr><td class="prop">Typecheck</td><td><code>pnpm -r typecheck</code> — no <code>tsc</code> errors across the monorepo</td></tr>
-                <tr><td class="prop">Test</td><td><code>pnpm -r test</code> — the full <b data-q="testcases">1131</b>-case suite</td></tr>
+                <tr><td class="prop">Test</td><td><code>pnpm -r test</code> — the full <b data-q="testcases">1135</b>-case suite</td></tr>
                 <tr><td class="prop">Docs drift</td><td><code>docs:validate</code> — every documented error message, emitted name, perf figure, and the counts above are checked against the live library</td></tr>
                 <tr><td class="prop">Size budget</td><td><code>pnpm run size</code> — the gzip footprint stays under a committed ceiling (below)</td></tr>
               </tbody>
@@ -5075,7 +5077,7 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
             <table class="doc-table">
               <thead><tr><th>Package</th><th>Budget (gzip)</th></tr></thead>
               <tbody>
-                <tr data-pkg="@theme-registry/refract"><td class="prop">@theme-registry/refract <span class="st-sub">runtime core</span></td><td><b>≤&nbsp;38&nbsp;KB</b></td></tr>
+                <tr data-pkg="@theme-registry/refract"><td class="prop">@theme-registry/refract <span class="st-sub">runtime core</span></td><td><b>≤&nbsp;39&nbsp;KB</b></td></tr>
                 <tr data-pkg="@theme-registry/refract-css"><td class="prop">@theme-registry/refract-css</td><td><b>≤&nbsp;11&nbsp;KB</b></td></tr>
                 <tr data-pkg="@theme-registry/refract-styled-components"><td class="prop">@theme-registry/refract-styled-components</td><td><b>≤&nbsp;8&nbsp;KB</b></td></tr>
                 <tr data-pkg="@theme-registry/refract/dtcg"><td class="prop">@theme-registry/refract/dtcg <span class="st-sub">interop subpath</span></td><td><b>≤&nbsp;20&nbsp;KB</b></td></tr>

@@ -578,7 +578,7 @@ that also produce rule-sets:
 
 ```ts
 layout: {
-  columns: { size: 12, gutter: "compact", inset: "sm" },          // .df-columns grid + span-N / md-N child classes
+  columns: { size: 12, gap: "compact", inset: "sm" },             // .df-columns grid + span-N / md-N child classes
   grids:   { cards: { templateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: "xl" } },
   stacks:  { toolbar: { direction: "row", gap: "sm", responsive: [{ breakpoint: "sm", query: "max", direction: "column" }] } },
   container: { base: "fixed", inset: "lg", variants: { fluid: { base: "fluid", maxWidth: 1600 } } },
@@ -586,8 +586,8 @@ layout: {
 ```
 
 **Columns.** `columns` writes one grid class for the parent and short classes for its children,
-scoped under it. The parent sets up the grid (one track per column, the gutter as `column-gap`, the
-inset as `padding-inline`); every direct child takes the full row by default; `span-N` / `offset-N`
+scoped under it. The parent sets up the grid (one track per column, the `gap`, the inset as
+`padding-inline`); every direct child takes the full row by default; `span-N` / `offset-N`
 apply at every width and `<bp>-N` / `<bp>-offset-N` from each breakpoint up:
 
 ```html
@@ -600,11 +600,18 @@ apply at every width and `<bp>-N` / `<bp>-offset-N` from each breakpoint up:
 ```
 ```css
 .df-columns { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr));
-              column-gap: var(--df-layout-columns-gutter); padding-inline: var(--df-layout-columns-inset); }
+              column-gap: var(--df-layout-columns-gap-x); row-gap: var(--df-layout-columns-gap-y);
+              padding-inline: var(--df-layout-columns-inset); }
 :where(.df-columns > *) { grid-column-end: span 12; }   /* zero specificity: any class of yours wins */
 .df-columns > .span-8 { grid-column-end: span 8; }
 @media (min-width: 768px) { .df-columns > .md-8 { grid-column-end: span 8; } }
 ```
+
+`gap` takes a `gutters` step (unlike a grid's or stack's `gap`, which takes a `spacing` step): a
+string sets both directions, `{ x, y }` each (`x` between columns, `y` between rows), and a side you
+leave out isn't written: `gap: { y: "compact" }` is a row gap only. The older `gutter: "compact"` still
+builds with the same output (the column gap only, `--…-columns-gutter`), with a `REFRACT_W_DEPRECATED`
+warning; it's removed at 1.0. `gap` and `gutter` together fail.
 
 Only the parent carries the theme prefix (`<prefix>-columns`, renamable with a `naming.className`
 override, `kind: "columns"`); the child classes are short because every rule is scoped `> .md-8` under
@@ -756,6 +763,7 @@ Some problems aren't errors. They land in `theme.warnings` (and `refract build` 
 | `REFRACT_W_MODE_OVERLAP` | two recipe modes set the same property and no combination entry says which wins |
 | `REFRACT_W_MODE_NEAR_DUPLICATE` | two mode names or values differ by a typo (`compact` / `compcat`) |
 | `REFRACT_W_MODE_ARIA` | a mode named like an ARIA state; use a `state` |
+| `REFRACT_W_DEPRECATED` | an authored form that still builds but goes at 1.0 (`layout.columns.gutter` → `gap: { x }`) |
 
 ### Attributes and adapters
 
