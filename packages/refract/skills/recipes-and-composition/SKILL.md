@@ -58,6 +58,10 @@ State names: a CSS state (`hover`, `focus-visible`, `checked`, `read-only`, `dis
   `.root:has(:checked) .tick`. `within: "root.sm"` names one variant; with no `state` / `has`, the
   part follows it: `{ within: "root.sm", css: { width: "12px" } }` → `.root-sm .icon`. CSS adapter only
   for now.
+- **Another component** takes the full form: `within: "components:rating.root"` (and
+  `"components:rating.root.lg"`) on `star.icon` → `.rating-root:hover .star-icon,
+  .rating-root-lg:hover .star-icon`. Only `components:`; an unknown component / recipe fails the build.
+  A bare `"rating.root"` is read as a recipe of your own component, and fails.
 
 ## Pseudo-elements — a `pseudo` block next to `states`
 
@@ -115,7 +119,8 @@ The emitted class joins with `-` (`primary-sm`). A desugared name that collides 
 sibling throws. Variants are a flat axis — no nesting.
 
 **Naming a variant in a reference** — a dot between every level, like a token path, read relative to
-where it's written: `colors: "solid.primary.sm"`, `variant: "primary.sm"`, `within: "root.sm"`. The
+where it's written: `colors: "solid.primary.sm"`, `variant: "primary.sm"`, `within: "root.sm"`.
+Leaving your scope takes the full form (`within: "components:rating.root"`). The
 dash form (`"solid.primary-sm"`) is still accepted.
 
 ## Composition — the `components` subsystem

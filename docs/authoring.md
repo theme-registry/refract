@@ -395,8 +395,25 @@ components: { recipes: { checkbox: {
 // .t-components-checkbox-root-compact:hover .t-components-checkbox-tick { color: var(--t-colors-primary); }
 ```
 
-- `within` must name a recipe of the same component, or the build fails. Another component's part is
-  not supported yet; it will take the full form (`within: "components:button.root"`).
+- `within` must name a recipe of the same component, or the build fails.
+- **Another component.** Leaving your component takes the full form, `within:
+  "components:<component>.<recipe>"`, so a part can follow a component it sits inside without being
+  one of its recipes:
+
+  ```ts
+  star: { icon: { css: { width: "16px" }, states: [
+    { state: "hover", within: "components:rating.root", css: { color: ref("colors.warning") } },
+    { within: "components:rating.root.lg", css: { width: "24px" } },
+  ] } }
+  // .t-components-rating-root:hover .t-components-star-icon,
+  // .t-components-rating-root-lg:hover .t-components-star-icon { color: var(--t-colors-warning); }
+  // .t-components-rating-root-lg .t-components-star-icon { width: 24px; }
+  ```
+
+  Only `components:` is accepted (other subsystems' recipes don't hold parts). An unknown component
+  or recipe fails the build with the other validation errors. The reference stays in the full form
+  in the Model and the JSON output; the root's variants are added when the CSS is written (each
+  variant rule-set carries `variantOf`), so a child theme that adds a variant to `rating` is covered.
 - **Following the root's variant.** `within: "<recipe>.<variant>"` names one variant of the root. An
   entry with `within` needs no `state` or `has` of its own: the part then follows that variant
   whenever it's set.
@@ -551,8 +568,9 @@ same as a token path (`colors.brand.dark`), and is read relative to where it's w
 | A composition field | `colors: "solid.primary"` | `colors: "solid.primary.sm"` |
 | A responsive `variant:` / `target:` | `variant: "primary"` | `variant: "primary.sm"` |
 | A state's `within` | `within: "root"` | `within: "root.sm"` |
+| Another component's, in `within` | `within: "components:rating.root"` | `within: "components:rating.root.lg"` |
 
-The emitted class keeps the dash (`.t-colors-solid-primary-sm`), and the dash form
+Leaving your scope takes the full `subsystem:` form; only `within` does that today. The emitted class keeps the dash (`.t-colors-solid-primary-sm`), and the dash form
 (`"solid.primary-sm"`) is still accepted in a reference.
 
 **Layout structural generators.** Beyond `spacing`/`gutters`, layout has four generators

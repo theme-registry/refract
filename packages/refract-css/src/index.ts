@@ -356,6 +356,15 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
           const { nodes, variants } = lowerRecipeGroup(inlineKeyframeRefs(ruleSetGroup, keyframeNames), {
             media,
             selectorBuilder: variant => `.${namer.className("recipe", "components", group, variant)}`,
+            crossWithin: within => {
+              const rest = within.slice("components:".length);
+              const dot = rest.indexOf(".");
+              const [owner, recipe] = [rest.slice(0, dot), rest.slice(dot + 1)];
+              const members = components.ruleSets?.[owner];
+              if (!within.startsWith("components:") || !members?.[recipe]) return undefined;
+              const names = [recipe, ...Object.keys(members).filter(n => members[n].variantOf === recipe)];
+              return names.map(n => `.${namer.className("recipe", "components", owner, n)}`);
+            },
             pathToVar: globalPathToVar,
             containers: ctx.containers,
             modes,
