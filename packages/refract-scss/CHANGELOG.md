@@ -1,5 +1,13 @@
 # @theme-registry/refract-scss
 
+## 0.1.30
+
+### Patch Changes
+
+- f4b13d7: `layout.columns.gap` sets the space between columns and rows (a `gutters` step): `gap: "compact"` writes `column-gap` and `row-gap`, `gap: { x, y }` each, and a side left out isn't written (`gap: { y: "compact" }` is a row gap only). `gutter` is deprecated: it still builds with the same output (the column gap only) and adds a `REFRACT_W_DEPRECATED` warning to `theme.warnings`; it's removed at 1.0. `gap` and `gutter` together fail.
+- Updated dependencies [f4b13d7]
+  - @theme-registry/refract@0.1.30
+
 ## 0.1.29
 
 ### Patch Changes
