@@ -303,7 +303,8 @@ const followOnce = (lists: CssVariablesNode[][]): boolean => {
   const home = new Map<string, CssVariablesNode[]>();
   const users = new Map<string, Set<string>>();
   const link = (name: string, value: string): void => {
-    for (const [, used] of value.matchAll(/var\((--[\w-]+)/g)) {
+    for (const found of value.match(/var\(--[\w-]+/g) ?? []) {
+      const used = found.slice(4);
       let set = users.get(used);
       if (!set) users.set(used, (set = new Set()));
       set.add(name);
