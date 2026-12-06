@@ -1190,13 +1190,22 @@ export const lowerRecipeGroup = <TBreakpoint extends string = string>(
   group: RuleSetGroup,
   options: LowerRecipeGroupOptions<TBreakpoint>,
 ): LowerRecipeGroupResult => {
-  const { media, selectorBuilder, pathToVar, modes, crossWithin } = options;
+  const { media, selectorBuilder: ownSelector, pathToVar, modes, crossWithin } = options;
   const nodes: CssRuleNode[] = [];
   const variants: Record<string, string> = {};
+  // A child rule-set (layout columns) is written under its parent: `<parent> > .<class>`, or every
+  // direct child at zero specificity (`:where(<parent> > *)`). Its class map entry is the bare class.
+  const selectorBuilder = (name: string): string => {
+    const child = group[name]?.child;
+    if (!child) return ownSelector(name);
+    const parent = ownSelector(child.of);
+    return child.class ? `${parent} > .${child.class}` : `:where(${parent} > *)`;
+  };
 
   for (const [name, ruleSet] of Object.entries(group)) {
     const selector = selectorBuilder(name);
-    variants[name] = selector;
+    if (!ruleSet.child) variants[name] = selector;
+    else if (ruleSet.child.class) variants[name] = `.${ruleSet.child.class}`;
 
     const baseDeclarations = declarationsFromRefs(ruleSet.declarations, pathToVar);
     if (baseDeclarations.length) nodes.push({ kind: "rule", selector, declarations: baseDeclarations });

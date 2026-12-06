@@ -527,7 +527,7 @@
   .dd-note code, .dd-h code { font-family: var(--rf-mono); font-size: .92em; }
   .dd-ramp { display: flex; gap: 2px; border-radius: 8px; overflow: hidden; border: 1px solid rgba(128,128,128,.24); }
   .dd-ramp .step { flex: 1; height: 40px; display: grid; place-items: end center; font-family: var(--rf-mono); font-size: 7.5px; padding-bottom: 2px; }
-  .dd-cols { display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px; }
+  .dd-cols { row-gap: 5px; }
   .dd-cols .cell { height: 26px; background: rgba(128,128,128,.16); border: 1px solid rgba(128,128,128,.28); border-radius: 4px; display: grid; place-items: center; font-family: var(--rf-mono); font-size: 8px; opacity: .85; }
   .dd-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
   .dd-conts { display: flex; flex-direction: column; gap: 6px; }
@@ -3100,7 +3100,7 @@ sizes:       { base: <span class="s">"40rem"</span>, variants: { sm: <span class
               <table class="doc-table">
                 <thead><tr><th>Generator</th><th>Authored as</th><th>Emits</th></tr></thead>
                 <tbody>
-                  <tr><td class="prop">columns</td><td class="ty">{ size, gutter?, inset? }</td><td class="def">.dt-layout-columns-col-&lt;bp&gt;-&lt;1…size&gt; · .dt-layout-columns-offset-&lt;bp&gt;-&lt;n&gt;</td></tr>
+                  <tr><td class="prop">columns</td><td class="ty">{ size, gutter?, inset? }</td><td class="def">.dt-columns (the grid) · children: span-N · offset-N · &lt;bp&gt;-N · &lt;bp&gt;-offset-N</td></tr>
                   <tr><td class="prop">grids</td><td class="ty">{ &lt;name&gt;: GridDefinition }</td><td class="def">.dt-layout-grids-grid-&lt;name&gt; (display: grid)</td></tr>
                   <tr><td class="prop">stacks</td><td class="ty">{ &lt;name&gt;: StackDefinition }</td><td class="def">.dt-layout-stacks-stack-&lt;name&gt; (flex / inline-flex)</td></tr>
                   <tr><td class="prop">container</td><td class="ty">mode string | config + variants</td><td class="def">.dt-layout-container-container · .dt-layout-container-container-&lt;variant&gt;</td></tr>
@@ -3109,7 +3109,7 @@ sizes:       { base: <span class="s">"40rem"</span>, variants: { sm: <span class
             </div>
 
             <h3 style="margin-top:32px">columns — the grid system</h3>
-            <p>A responsive column system. <code>size</code> sets the column count; the generator emits a <b>span</b> class and an <b>offset</b> class for every count <code>1…size</code>, at every breakpoint (the <code>sm</code>+ classes are wrapped in <code>@media (min-width: …)</code>). Children carry <code>.dt-layout-columns-col-&lt;bp&gt;-N</code> inside a CSS grid you establish (or a grid recipe). <code>gutter</code> / <code>inset</code> name gutter / spacing variants, exposed as config vars.</p>
+            <p>A responsive column system: one grid class for the parent and short classes for its children, scoped under it. <code>.dt-columns</code> sets up the grid (<code>size</code> tracks, the gutter as <code>column-gap</code>, the inset as <code>padding-inline</code>). Every direct child takes the full row by default, at zero specificity. <code>span-N</code> / <code>offset-N</code> apply at every width, <code>&lt;bp&gt;-N</code> / <code>&lt;bp&gt;-offset-N</code> from each breakpoint up. Only the parent carries the prefix: every child rule is written <code>.dt-columns &gt; .md-8</code>, so nothing outside the grid is touched. Offsets run <code>0…size − 1</code>; a breakpoint at width 0 adds no classes.</p>
             <div class="tbl-wrap">
               <table class="doc-table">
                 <thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
@@ -3126,12 +3126,17 @@ sizes:       { base: <span class="s">"40rem"</span>, variants: { sm: <span class
             </div>
             <div class="codeblock">
               <div class="cb-head"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-file">emitted</span><button class="cb-copy" data-copy>Copy</button></div>
-              <pre><span class="n">.dt-layout-columns-col-xs-1</span>  { grid-column-end: span 1; }
-<span class="n">.dt-layout-columns-col-xs-6</span>  { grid-column-end: span 6; }   <span class="c">/* … through span 12 */</span>
-<span class="n">.dt-layout-columns-offset-xs-2</span> { grid-column-start: 3; }
+              <pre><span class="n">.dt-columns</span> { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: <span class="k">var</span>(--dt-layout-columns-gutter); padding-inline: <span class="k">var</span>(--dt-layout-columns-inset); }
+<span class="n">:where(.dt-columns &gt; *)</span> { grid-column-end: span 12; }   <span class="c">/* full row by default */</span>
+<span class="n">.dt-columns &gt; .span-6</span>   { grid-column-end: span 6; }    <span class="c">/* … span-1 to span-12 */</span>
+<span class="n">.dt-columns &gt; .offset-2</span> { grid-column-start: 3; }
 <span class="c">@media (min-width: 576px)</span> {
-  <span class="n">.dt-layout-columns-col-sm-6</span> { grid-column-end: span 6; }  <span class="c">/* the sm breakpoint set */</span>
-}</pre>
+  <span class="n">.dt-columns &gt; .sm-6</span> { grid-column-end: span 6; }   <span class="c">/* the sm breakpoint set */</span>
+}
+
+<span class="c">&lt;!-- markup --&gt;</span>
+&lt;div class="dt-columns"&gt;&lt;main class="sm-8"&gt;…&lt;/main&gt;&lt;aside class="sm-4"&gt;…&lt;/aside&gt;&lt;/div&gt;</pre>
             </div>
 
             <h3 style="margin-top:32px">grids — named CSS grid templates</h3>
@@ -3284,7 +3289,7 @@ sizes:       { base: <span class="s">"40rem"</span>, variants: { sm: <span class
               <div class="cb-head"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-file">dist/theme.css  ·  emitted</span><button class="cb-copy" data-copy>Copy</button></div>
               <pre><span class="p">:root</span> { <span class="n">--dt-layout-spacing-lg</span>: <span class="s">18px</span>; <span class="n">--dt-layout-gutters-compact</span>: <span class="s">10px</span>; }
 
-<span class="n">.dt-layout-columns-col-xs-6</span> { grid-column-end: span 6; }
+<span class="n">.dt-columns &gt; .span-6</span> { grid-column-end: span 6; }
 <span class="n">.dt-layout-grids-grid-cards</span> {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   align-items: start; gap: <span class="k">var</span>(--dt-layout-spacing-lg);
@@ -4932,7 +4937,7 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
           <div class="eyebrow">Reference <b>/ Performance</b></div>
           <h2>Performance &amp; footprint</h2>
           <p class="lead">refract compiles a realistic theme in about <b>a millisecond</b> and the core + CSS adapter weigh <b>~36&nbsp;KB gzipped</b> — or nothing at all if you emit CSS at build time. The numbers below are <b>measured and reproducible</b>; treat them as order-of-magnitude, since they scale with your theme's size and your hardware.</p>
-          <div class="note"><b>Method — reproduce it yourself.</b> <code>npm run bench</code> times <code>createTheme</code> + <code>theme.css</code> and <code>override()</code> (median of 400 runs in V8 / Node) against this site's richest preset — <b>177 recipe classes</b>, <b>112 <code>@media</code> rules</b>. <code>npm run size</code> reports the gzip footprint against a committed budget (gated in CI). Both live in <code>scripts/</code>. A typical app theme is smaller and faster.</div>
+          <div class="note"><b>Method — reproduce it yourself.</b> <code>npm run bench</code> times <code>createTheme</code> + <code>theme.css</code> and <code>override()</code> (median of 400 runs in V8 / Node) against this site's richest preset — <b>178 recipe classes</b>, <b>112 <code>@media</code> rules</b>. <code>npm run size</code> reports the gzip footprint against a committed budget (gated in CI). Both live in <code>scripts/</code>. A typical app theme is smaller and faster.</div>
 
           <h3>Runtime footprint</h3>
           <p>The browser bundle is core + the CSS adapter (the runtime graph the showcase itself loads):</p>
@@ -4966,7 +4971,7 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
               <thead><tr><th>Metric</th><th>Value</th></tr></thead>
               <tbody>
                 <tr><td class="prop">theme.css</td><td>~27&nbsp;KB raw · <b>~3.8&nbsp;KB gzip</b></td></tr>
-                <tr><td class="prop">contents</td><td>177 recipe classes · 112 <code>@media</code> rules</td></tr>
+                <tr><td class="prop">contents</td><td>178 recipe classes · 112 <code>@media</code> rules</td></tr>
               </tbody>
             </table>
           </div>
@@ -5050,14 +5055,14 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
           <div class="note"><b>What the lineage proves — and doesn't.</b> The <b>design</b> (author → override → runtime-or-prebuilt, foundations included) is battle-tested across real multi-brand estates: a flagship + ~130 regional sites on one shared infrastructure; a multi-brand media group with per-brand child overrides side by side; a pan-European NGO federation, override-per-member at federation scale; and a multi-identity civic institution, distinct identities on one platform without forking. <b>The idea has the better part of a decade of production behind it; the published package is new</b> — a clean, standardized rewrite that earns its own miles. Client names are withheld — the credibility is in the shapes, not the logos.</div>
 
           <h3>Tested &amp; gated</h3>
-          <p>Beta doesn't mean untested. refract ships with a real safety net: <b data-q="testcases">1121</b> tests across <b data-q="testfiles">105</b> files (unit · golden-output · integration), and <b>every push to <code>main</code> runs five gates in CI</b> — a green run is a precondition for merge and for the docs deploy. The counts and budgets on this page are <b>drift-gated against a live compile</b>, so they can't quietly go stale.</p>
+          <p>Beta doesn't mean untested. refract ships with a real safety net: <b data-q="testcases">1131</b> tests across <b data-q="testfiles">106</b> files (unit · golden-output · integration), and <b>every push to <code>main</code> runs five gates in CI</b> — a green run is a precondition for merge and for the docs deploy. The counts and budgets on this page are <b>drift-gated against a live compile</b>, so they can't quietly go stale.</p>
           <div class="tbl-wrap">
             <table class="doc-table">
               <thead><tr><th>CI gate</th><th>What every push must pass</th></tr></thead>
               <tbody>
                 <tr><td class="prop">Build</td><td><code>pnpm -r build</code> — every package compiles</td></tr>
                 <tr><td class="prop">Typecheck</td><td><code>pnpm -r typecheck</code> — no <code>tsc</code> errors across the monorepo</td></tr>
-                <tr><td class="prop">Test</td><td><code>pnpm -r test</code> — the full <b data-q="testcases">1121</b>-case suite</td></tr>
+                <tr><td class="prop">Test</td><td><code>pnpm -r test</code> — the full <b data-q="testcases">1131</b>-case suite</td></tr>
                 <tr><td class="prop">Docs drift</td><td><code>docs:validate</code> — every documented error message, emitted name, perf figure, and the counts above are checked against the live library</td></tr>
                 <tr><td class="prop">Size budget</td><td><code>pnpm run size</code> — the gzip footprint stays under a committed ceiling (below)</td></tr>
               </tbody>
@@ -5071,10 +5076,10 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
               <thead><tr><th>Package</th><th>Budget (gzip)</th></tr></thead>
               <tbody>
                 <tr data-pkg="@theme-registry/refract"><td class="prop">@theme-registry/refract <span class="st-sub">runtime core</span></td><td><b>≤&nbsp;38&nbsp;KB</b></td></tr>
-                <tr data-pkg="@theme-registry/refract-css"><td class="prop">@theme-registry/refract-css</td><td><b>≤&nbsp;10.5&nbsp;KB</b></td></tr>
+                <tr data-pkg="@theme-registry/refract-css"><td class="prop">@theme-registry/refract-css</td><td><b>≤&nbsp;11&nbsp;KB</b></td></tr>
                 <tr data-pkg="@theme-registry/refract-styled-components"><td class="prop">@theme-registry/refract-styled-components</td><td><b>≤&nbsp;8&nbsp;KB</b></td></tr>
                 <tr data-pkg="@theme-registry/refract/dtcg"><td class="prop">@theme-registry/refract/dtcg <span class="st-sub">interop subpath</span></td><td><b>≤&nbsp;20&nbsp;KB</b></td></tr>
-                <tr data-pkg="@theme-registry/refract-scss"><td class="prop">@theme-registry/refract-scss</td><td><b>≤&nbsp;4&nbsp;KB</b></td></tr>
+                <tr data-pkg="@theme-registry/refract-scss"><td class="prop">@theme-registry/refract-scss</td><td><b>≤&nbsp;4.5&nbsp;KB</b></td></tr>
                 <tr data-pkg="@theme-registry/refract-json"><td class="prop">@theme-registry/refract-json</td><td><b>≤&nbsp;3&nbsp;KB</b></td></tr>
               </tbody>
             </table>
@@ -5448,10 +5453,10 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
   }
 
   function ddLayout(t) {
-    var cell = function (span, label) { return '<div class="cell dt-layout-columns-col-xs-' + span + '">' + (label || span) + '</div>'; };
+    var cell = function (span, label) { return '<div class="cell span-' + span + '">' + (label || span) + '</div>'; };
     var cols = cell(6) + cell(6) + cell(4) + cell(4) + cell(4) + cell(12, "12");
-    return grp("12-column grid", "dt-layout-columns-col-xs-* span classes", [],
-        '<div class="dd-cols">' + cols + '</div>') +
+    return grp("12-column grid", "dt-columns + span-* child classes", [],
+        '<div class="dd-cols dt-columns">' + cols + '</div>') +
       grp("Stacks", "row · column · inline-wrap", [],
         '<div class="dt-layout-stacks-stack-toolbar dd-surface" style="min-height:0">' +
           '<span style="font-family:var(--rf-mono);font-size:11px">stack.toolbar</span>' +
