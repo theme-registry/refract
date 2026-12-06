@@ -24,6 +24,9 @@ export type NormalizedProperties = Record<
 export interface SubsystemNormalizeContext {
   /** The theme's breakpoint keys — responsive references are validated against these. */
   readonly allowedBreakpoints: string[];
+  /** The subsystem's {@link Subsystem.settingsKeys} values: from the raw slice on a root build, the
+   *  parent's on `override()`. */
+  readonly settings?: Readonly<Record<string, unknown>>;
 }
 
 /** Context threaded into a subsystem's `buildStructural` hook by the spine. */
@@ -108,6 +111,12 @@ export interface Subsystem {
     rawSlice: Record<string, unknown> | undefined,
     ctx: SubsystemNormalizeContext,
   ): NormalizedProperties;
+  /**
+   * Subsystem-wide settings in the raw slice that aren't properties (colors: `lightness`). Kept on the
+   * Model so `override()` children inherit them; a child may not set them (a root-theme setting).
+   * The subsystem must also skip these keys when it walks its properties.
+   */
+  readonly settingsKeys?: readonly string[];
   /**
    * Interpret one normalized recipe variant into declaration {@link InterpretedRecipeVariant}
    * refs. Required for a subsystem with recipes; the generic recipe path (in `createTheme`)

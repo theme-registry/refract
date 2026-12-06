@@ -250,6 +250,8 @@ interface SubsystemBuildContext {
    * against the inherited palette). Absent on the initial build (a subsystem's own props suffice).
    */
   readonly inheritedProperties?: NormalizedProperties;
+  /** `override()` only: the parent's subsystem settings (a child inherits them, may not set them). */
+  readonly inheritedSettings?: Readonly<Record<string, unknown>>;
 }
 
 /**
@@ -258,6 +260,23 @@ interface SubsystemBuildContext {
  * drive the generic recipe path (interpret against the inherited⊕own properties), and run the
  * structural generator hook. No spine control flow — a subsystem is data.
  */
+/** A subsystem's root settings: read from the raw slice, or on `override()` the parent's (setting one fails). */
+function subsystemSettings(
+  subsystem: Subsystem,
+  rawSlice: Record<string, unknown> | undefined,
+  inherited: Readonly<Record<string, unknown>> | undefined,
+): Readonly<Record<string, unknown>> {
+  const keys = (subsystem.settingsKeys ?? []).filter(k => rawSlice?.[k] !== undefined);
+  if (!inherited) return Object.fromEntries(keys.map(k => [k, rawSlice![k]]));
+  if (keys.length) {
+    throw new RefractError(
+      "REFRACT_E_STEPS",
+      `${subsystem.key}.${keys[0]} is a root-theme setting: set it on the theme override() is called on, not in the override (children inherit it).`,
+    );
+  }
+  return inherited;
+}
+
 function buildSubsystemInput(
   subsystem: Subsystem,
   rawSlice: Record<string, unknown> | undefined,
@@ -266,8 +285,10 @@ function buildSubsystemInput(
   // §W6b — external-token properties are pulled out of the slice so the subsystem never coerces or
   // synthesizes a `var(…)` passthrough; they re-join as normalized properties carrying `external`.
   const { clean, externals } = extractExternals(rawSlice, ctx.extendsPrefix);
+  const settings = subsystemSettings(subsystem, rawSlice, ctx.inheritedSettings);
   const properties = subsystem.normalizeProperties(clean, {
     allowedBreakpoints: ctx.allowedBreakpoints,
+    settings,
   });
   Object.assign(properties, externals);
   // Recipe interpretation resolves refs against the subsystem's properties. On override the parent's
@@ -322,6 +343,7 @@ function buildSubsystemInput(
   if (Object.keys(ruleSetGroups).length) input.ruleSetGroups = ruleSetGroups;
   if (extraProperties) input.extraProperties = extraProperties;
   if (keyframes) input.keyframes = keyframes;
+  if (Object.keys(settings).length) input.settings = settings;
   return input;
 }
 
@@ -911,6 +933,7 @@ function overrideTheme(
       allowedPseudos: engine.allowedPseudos,
       allowedContainers,
       inheritedProperties,
+      inheritedSettings: currentModel.subsystems[subsystem.key]?.settings ?? {},
     });
     const partialSubModel = buildSubsystemModel(partialInput);
     if (!partialSubModel) continue; // the delta contributed nothing to this subsystem

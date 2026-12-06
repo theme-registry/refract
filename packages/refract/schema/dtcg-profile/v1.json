@@ -362,6 +362,30 @@
               }
             }
           }
+        },
+        "colors": {
+          "description": "Theme-wide colour settings. lightness: the [hi, lo] range numeric steps map into (label 0 \u2192 hi, 1000 \u2192 lo). Added after v1's first release; files without it read as before.",
+          "type": "object",
+          "properties": {
+            "lightness": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": [

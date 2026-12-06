@@ -361,7 +361,8 @@ function mastheadColor(leaves: readonly TokenLeaf[]): { bg: string; fg: string }
 /**
  * Which rung the family's `base` LANDS on — never which rung it *is*.
  *
- * A numeric ladder is an absolute lightness scale (`L = (1000 − label) / 10`) and refract
+ * A numeric ladder is an absolute lightness scale (`L = (1000 − label) / 10`, or the theme's
+ * `colors.lightness` range) and refract
  * deliberately **does not snap** the seed onto it: `refract create` reports where a seed falls
  * (`#4c6ef5` → L 59.1% ≈ 400) rather than moving it. So the base almost never equals a rung, and
  * testing for equality marks nothing. Report the nearest rung by lightness instead — true, and the
@@ -370,9 +371,11 @@ function mastheadColor(leaves: readonly TokenLeaf[]): { bg: string; fg: string }
 function baseLandsOn(base: string | undefined, rungs: ReadonlyArray<[string, string]>): string | undefined {
   const baseL = base === undefined ? undefined : lightnessOf(base);
   if (baseL === undefined || rungs.length === 0) return undefined;
-  const nominalL = (step: string): number => (1000 - Number(step)) / 10;
+  // The rung's own lightness, so a theme-wide `colors.lightness` range is honoured; the default
+  // mapping is the fallback for a rung that isn't a readable colour.
+  const rungL = new Map(rungs.map(([step, value]) => [step, lightnessOf(value) ?? (1000 - Number(step)) / 10]));
   return rungs.reduce(
-    (best, [step]) => (Math.abs(nominalL(step) - baseL) < Math.abs(nominalL(best) - baseL) ? step : best),
+    (best, [step]) => (Math.abs(rungL.get(step)! - baseL) < Math.abs(rungL.get(best)! - baseL) ? step : best),
     rungs[0][0],
   );
 }
