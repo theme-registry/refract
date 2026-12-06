@@ -143,10 +143,17 @@ function buildSubsystemRuleSets(
     // a plain structural copy. Per-variant so the reference extraction reads the normalized base.
     const interpreted = resolver.resolveAll();
     const group: RuleSetGroup = {};
+    // Desugared variant sibling → its recipe (`root-lg` → `root`), so another component's
+    // `within: "components:<group>.root"` can reach every class a root element may carry.
+    const variantOf = new Map<string, string>();
+    for (const [name, def] of Object.entries(groupDef as Record<string, Record<string, unknown>>)) {
+      for (const v of Object.keys((def?.variants as object | undefined) ?? {})) variantOf.set(`${name}-${v}`, name);
+    }
     for (const [variantName, interpretedVariant] of Object.entries(interpreted)) {
       if (subsystem.extractReferences) {
         const references = subsystem.extractReferences(normalized[variantName]?.base ?? {});
         group[variantName] = buildComponentRuleSetFromInterpreted(interpretedVariant, references);
+        if (variantOf.has(variantName)) group[variantName].variantOf = variantOf.get(variantName);
       } else {
         group[variantName] = buildRuleSetFromInterpreted(interpretedVariant);
       }
@@ -641,6 +648,17 @@ function collectComponentReferenceErrors(model: ThemeModel): string[] {
   const errors: string[] = [];
   for (const [group, ruleSetGroup] of Object.entries(ruleSets)) {
     for (const [variant, ruleSet] of Object.entries(ruleSetGroup)) {
+      // Another component's `within` (`components:rating.root`): the recipe must exist.
+      for (const { within } of ruleSet.overrides ?? []) {
+        if (!within?.startsWith("components:")) continue;
+        const [refGroup, refRecipe] = splitWithin(within);
+        if (!ruleSets[refGroup]?.[refRecipe]) {
+          errors.push(
+            `components.${group}.${variant}: \`within: "${within}"\` names no recipe — components:${refGroup} ` +
+              (ruleSets[refGroup] ? `has no "${refRecipe}".` : `doesn't exist.`),
+          );
+        }
+      }
       for (const reference of ruleSet.references ?? []) {
         const [subsystem, rest = ""] = reference.split(":");
         const dot = rest.indexOf(".");
@@ -658,6 +676,13 @@ function collectComponentReferenceErrors(model: ThemeModel): string[] {
   }
   return errors;
 }
+
+/** `components:rating.root-lg` → `["rating", "root-lg"]`. */
+const splitWithin = (within: string): [string, string] => {
+  const rest = within.slice("components:".length);
+  const dot = rest.indexOf(".");
+  return [rest.slice(0, dot), rest.slice(dot + 1)];
+};
 
 /**
  * The token map plus every keyframe path (`animation.keyframes.<name>`) — keyframes aren't tokens, but
