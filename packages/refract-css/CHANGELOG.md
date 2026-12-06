@@ -1,5 +1,13 @@
 # @theme-registry/refract-css
 
+## 0.1.32
+
+### Patch Changes
+
+- 12698e8: A component item can fix modes for its own subtree: `header: { modes: { tone: "neutral", size: "sm" }, css: {…} }` gives the part what `data-tone="neutral" data-size="sm"` would, without that markup. CSS adds the part's class to each mode's variable blocks (dependents and breakpoint values included). styled-components writes the mode's variables first in the part's styles. JSON keeps `fixedModes` on the rule-set. SCSS has no token modes and ignores it. Non-theme modes only; the value must be known to the `modes` registry and used by some token.
+- Updated dependencies [12698e8]
+  - @theme-registry/refract@0.1.32
+
 ## 0.1.31
 
 ### Patch Changes
