@@ -750,6 +750,33 @@ components: {
 - **States and modes:** an ARIA state (`selected`, `expanded`, `pressed`, …) is a `state`, not a mode.
   A mode named like one gets a warning.
 
+### A component part fixes a mode
+
+Some parts always use one mode value, whatever the component around them uses: a calendar header is
+Tone Neutral × Size SM. `modes` on the item fixes them for the part and its subtree, as if its
+element carried `data-tone="neutral" data-size="sm"`, without that markup:
+
+```ts
+calendar: {
+  root:   { colors: "surface.base", css: { display: "grid" } },
+  header: { modes: { tone: "neutral", size: "sm" }, css: { display: "flex" } },
+}
+```
+
+```css
+[data-tone="neutral"], .dt-components-calendar-header { --dt-colors-tone: var(--dt-colors-neutral); }
+[data-size="sm"],      .dt-components-calendar-header { --dt-layout-spacing: 4px; /* … */ }
+```
+
+- **The tokens re-value, recipe conditions don't:** the part gets exactly what the attribute gives
+  its tokens (breakpoint values and tokens built from them included), and a `data-*` attribute deeper
+  inside overrides it as usual. A recipe `mode` condition still reads the attribute on its element.
+- **Checked:** non-theme modes only (a theme island is set in markup), the value must be known to the
+  `modes` registry, and some token must react to it.
+- **Adapters:** CSS adds the part's class to the mode's blocks; styled-components writes the mode's
+  variables first in the part's styles; JSON keeps `fixedModes` on the rule-set; SCSS has no token
+  modes and ignores it.
+
 ### Declaring modes
 
 A theme needs no declaration: modes are known by use. The optional top-level `modes` registry catches
