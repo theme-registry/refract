@@ -279,6 +279,13 @@ export type RuleSet = {
   references?: string[];
   /** components: the recipe this desugared variant sibling belongs to (`root-lg` → `root`). */
   variantOf?: string;
+  /**
+   * A rule for the direct children of another rule-set in the same group (`of`), written under that
+   * parent's selector. `class`: the child's own class, used as is (no prefix — the parent scopes it);
+   * absent: every direct child, written with zero specificity so any author class wins. Layout columns
+   * (`.df-columns > .md-8`, `:where(.df-columns > *)`).
+   */
+  child?: { of: string; class?: string };
   declarations: Record<string, Ref>;
   overrides: RuleSetOverride[];
   variants?: Record<string, GlobalsVariant>;

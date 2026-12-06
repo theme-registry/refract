@@ -155,7 +155,8 @@ const fail = (msg) => { console.log("  ✗", msg); failures++; };
       windowShim, documentShim, globalThis.IntersectionObserver, globalThis.getComputedStyle,
     );
     const out = byId["refract-out"]._text || "";
-    if (/:where/.test(out)) fail("dom — globals :where() rules leaked into the global inject");
+    // The column grid's every-child default (`:where(.dt-columns > *)`) is scoped, not a globals reset.
+    if (/:where(?!\(\.dt-columns > \*\))/.test(out)) fail("dom — globals :where() rules leaked into the global inject");
     else if (!/^\s*:root/.test(out)) fail("dom — globals block (bare element rules) not stripped: inject must start at :root");
     else if (!/dt-comp/.test(out)) fail("dom — global inject missing :root vars or component classes");
     else if (!/^✓ raw theme → \d+ DTCG file/.test(byId.trStatus._text || "")) fail(`dom — translate page didn't translate its example: ${byId.trStatus._text}`);
@@ -371,7 +372,8 @@ const fail = (msg) => { console.log("  ✗", msg); failures++; };
     const css = roots[id].css;
     if (!richest || css.length > richest.len) richest = { id, css, len: css.length };
   }
-  const liveClasses = (richest.css.match(/\.dt-[a-z0-9-]+\s*\{/g) || []).length;
+  // A class rule, or a column child rule scoped under the grid (`.dt-columns > .md-8 {`).
+  const liveClasses = (richest.css.match(/\.dt-[a-z0-9-]+(?:\s*>\s*\.[a-z0-9-]+)?\s*\{/g) || []).length;
   const liveMedia = (richest.css.match(/@media/g) || []).length;
   const pairs = [...tpl.matchAll(/(\d+)\s+recipe classes[\s\S]{0,40}?(\d+)\s*<code>@media/g)];
   let bad = 0;

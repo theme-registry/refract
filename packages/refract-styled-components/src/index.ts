@@ -29,6 +29,7 @@ import { createIdentifiers } from "./identifiers";
 import { buildThemeData, buildRuntimeThemeObject, serializeThemeObject } from "./theme-object";
 import {
   buildRecipeIR,
+  childBlocks,
   buildGlobalsIR,
   recipeSource,
   recipePlainCss,
@@ -133,7 +134,11 @@ export const createStyledComponentsAdapter = (
         if (subsystem === "globals") continue;
         for (const [group, ruleSetGroup] of Object.entries(sub.ruleSets ?? {})) {
           for (const [variant, ruleSet] of Object.entries(ruleSetGroup)) {
-            registry.set(addressKey(subsystem, group, variant), buildRecipeIR(ruleSet, recipeCtx));
+            if (ruleSet.child) continue; // layout columns: nested in its parent's recipe below
+            registry.set(addressKey(subsystem, group, variant), [
+              ...buildRecipeIR(ruleSet, recipeCtx),
+              ...childBlocks(ruleSetGroup, variant, recipeCtx),
+            ]);
             recipeAddresses.push({ subsystem, group, variant });
           }
         }
