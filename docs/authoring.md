@@ -578,12 +578,41 @@ that also produce rule-sets:
 
 ```ts
 layout: {
-  columns: { size: 12, gutter: "compact", inset: "sm" },          // col-1…12 utility classes
+  columns: { size: 12, gutter: "compact", inset: "sm" },          // .df-columns grid + span-N / md-N child classes
   grids:   { cards: { templateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: "xl" } },
   stacks:  { toolbar: { direction: "row", gap: "sm", responsive: [{ breakpoint: "sm", query: "max", direction: "column" }] } },
   container: { base: "fixed", inset: "lg", variants: { fluid: { base: "fluid", maxWidth: 1600 } } },
 }
 ```
+
+**Columns.** `columns` writes one grid class for the parent and short classes for its children,
+scoped under it. The parent sets up the grid (one track per column, the gutter as `column-gap`, the
+inset as `padding-inline`); every direct child takes the full row by default; `span-N` / `offset-N`
+apply at every width and `<bp>-N` / `<bp>-offset-N` from each breakpoint up:
+
+```html
+<div class="df-columns">
+  <header>…</header>                       <!-- full row -->
+  <main  class="md-8">…</main>             <!-- full row, 8 of 12 from md -->
+  <aside class="md-4">…</aside>
+  <div class="span-6 lg-4 lg-offset-2">…</div>
+</div>
+```
+```css
+.df-columns { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr));
+              column-gap: var(--df-layout-columns-gutter); padding-inline: var(--df-layout-columns-inset); }
+:where(.df-columns > *) { grid-column-end: span 12; }   /* zero specificity: any class of yours wins */
+.df-columns > .span-8 { grid-column-end: span 8; }
+@media (min-width: 768px) { .df-columns > .md-8 { grid-column-end: span 8; } }
+```
+
+Only the parent carries the theme prefix (`<prefix>-columns`, renamable with a `naming.className`
+override, `kind: "columns"`); the child classes are short because every rule is scoped `> .md-8` under
+it, so two themes can't clash and nothing outside the grid is touched. Offsets run `0`…`size − 1`
+(`md-offset-0` resets a smaller breakpoint's offset). A breakpoint at width 0 adds no classes (the base
+ones already apply), and a breakpoint can't be named `span` or `offset`. The child classes are in
+`theme.classes.layout.columns` (`grid` → `df-columns`, `md-8` → `md-8`). styled-components nests them
+in the `recipes.layout.columns.grid` block (`& > .md-8`).
 
 A `fixed` container steps its `max-width` through the breakpoints; `maxWidth` caps the steps — a
 number (px: `maxWidth: 1280` never steps wider than 1280px) or a breakpoint name (stop at that

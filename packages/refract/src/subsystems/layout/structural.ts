@@ -66,9 +66,19 @@ const sortByWidth = (breakpoints: Record<string, number>): string[] =>
   Object.keys(breakpoints).sort((a, b) => breakpoints[a] - breakpoints[b]);
 
 // ---------------------------------------------------------------------------
-// Columns — `kind: "utility"`, one rule-set per (span × breakpoint)
+// Columns — one grid class (`grid`) + short child classes scoped under it
 // ---------------------------------------------------------------------------
 
+/** Child class names the base spans / offsets use — a breakpoint can't take these names. */
+const COLUMN_WORDS = new Set(["span", "offset"]);
+
+/**
+ * The column grid: a `grid` rule-set (display, one track per column, the gutter as `column-gap`, the
+ * inset as `padding-inline`), an `all` child rule giving every direct child the full row, and short
+ * child classes scoped under the grid: `span-N` / `offset-N` at every width, `<bp>-N` /
+ * `<bp>-offset-N` from each breakpoint up (`min`). A breakpoint at width 0 adds nothing: the base
+ * classes already apply there. `offset-0` resets a smaller breakpoint's offset.
+ */
 export const buildColumns = (
   input: ColumnsValue | undefined,
   breakpoints: Record<string, number>,
@@ -77,6 +87,13 @@ export const buildColumns = (
   if (!input) return undefined;
   const config = typeof input === "number" ? { size: input } : input;
   const size = config.size;
+  const clash = Object.keys(breakpoints).find(key => COLUMN_WORDS.has(key));
+  if (clash) {
+    throw new RefractError(
+      "REFRACT_E_LAYOUT",
+      `layout.columns: a breakpoint can't be named "${clash}" — the column classes use it (span-8, offset-2). Rename the breakpoint.`,
+    );
+  }
 
   const configProperties: Record<string, PropertyModel> = {
     "columns--size": { base: literal(String(size)) },
@@ -84,31 +101,34 @@ export const buildColumns = (
     "columns--inset": { base: defaultedRef(config.inset, "none", scales.spacing, spacingRef) },
   };
 
-  const group: RuleSetGroup = {};
+  const group: RuleSetGroup = {
+    grid: {
+      kind: "utility",
+      declarations: {
+        display: literal("grid"),
+        "grid-template-columns": literal(`repeat(${size}, minmax(0, 1fr))`),
+        "column-gap": configRef("columns--gutter"),
+        "padding-inline": configRef("columns--inset"),
+      },
+      overrides: [],
+    },
+    all: { kind: "utility", child: { of: "grid" }, declarations: { "grid-column-end": literal(`span ${size}`) }, overrides: [] },
+  };
   const spans = Array.from({ length: size }, (_, i) => i + 1);
+  const offsets = Array.from({ length: size }, (_, i) => i);
+  const span = (n: number): Record<string, Ref> => ({ "grid-column-end": literal(`span ${n}`) });
+  const offset = (n: number): Record<string, Ref> => ({ "grid-column-start": literal(n === 0 ? "auto" : String(n + 1)) });
+  const add = (cls: string, decls: Record<string, Ref>, breakpoint?: string): void => {
+    group[cls] = breakpoint
+      ? { kind: "utility", child: { of: "grid", class: cls }, declarations: {}, overrides: [{ breakpoint, query: "min", declarations: decls }] }
+      : { kind: "utility", child: { of: "grid", class: cls }, declarations: decls, overrides: [] };
+  };
+  for (const n of spans) add(`span-${n}`, span(n));
+  for (const n of offsets) add(`offset-${n}`, offset(n));
   for (const key of sortByWidth(breakpoints)) {
-    for (const span of spans) {
-      const colVariant = `col-${key}-${span}`;
-      const offsetVariant = `offset-${key}-${span}`;
-      const colDecl: Record<string, Ref> = { "grid-column-end": literal(`span ${span}`) };
-      const offsetDecl: Record<string, Ref> = { "grid-column-start": literal(String(span + 1)) };
-
-      if (breakpoints[key] === 0) {
-        group[colVariant] = { kind: "utility", declarations: colDecl, overrides: [] };
-        group[offsetVariant] = { kind: "utility", declarations: offsetDecl, overrides: [] };
-      } else {
-        group[colVariant] = {
-          kind: "utility",
-          declarations: {},
-          overrides: [{ breakpoint: key, query: "min", declarations: colDecl }],
-        };
-        group[offsetVariant] = {
-          kind: "utility",
-          declarations: {},
-          overrides: [{ breakpoint: key, query: "min", declarations: offsetDecl }],
-        };
-      }
-    }
+    if (breakpoints[key] === 0) continue;
+    for (const n of spans) add(`${key}-${n}`, span(n), key);
+    for (const n of offsets) add(`${key}-offset-${n}`, offset(n), key);
   }
 
   return { ruleSetGroups: { columns: group }, configProperties };

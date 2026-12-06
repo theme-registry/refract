@@ -41,9 +41,14 @@ always expose a forced `none` (`0`). A `responsive` entry carrying `ratio` / `st
 Each key drives a generator that emits layout primitives; declarations reference the length-scale
 tokens by name.
 
-- **`columns`** — `number` or `{ size, gutter?, inset? }`. Generates per-span × per-breakpoint
-  utilities: `col-<bp>-<n>` (`grid-column-end: span n`) and `offset-<bp>-<n>` (`grid-column-start`),
-  plus `columns--size/gutter/inset` config tokens.
+- **`columns`** — `number` or `{ size, gutter?, inset? }`. One grid class for the parent,
+  `<prefix>-columns` (`display: grid`, `size` tracks, gutter as `column-gap`, inset as
+  `padding-inline`), and short child classes scoped under it: every direct child takes the full row
+  by default (`:where(.df-columns > *)`); `span-N` / `offset-N` at every width; `<bp>-N` /
+  `<bp>-offset-N` from each breakpoint up (`.df-columns > .md-8`). Offsets `0…size−1`. Markup:
+  `<div class="df-columns"><main class="md-8">…</main><aside class="md-4">…</aside></div>`.
+  A width-0 breakpoint adds no classes; a breakpoint named `span` / `offset` fails. Plus
+  `columns--size/gutter/inset` config tokens.
 - **`grids`** — `{ <name>: { templateColumns, templateRows, autoRows, autoColumns, justifyItems,
   alignItems, justifyContent, alignContent, gap, responsive } }`. Each emits a `grid-<name>` recipe
   (`display: grid` + template props; `gap` resolves to a `spacing` ref).

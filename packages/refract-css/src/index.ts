@@ -289,8 +289,11 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
         for (const [group, ruleSetGroup] of Object.entries(layout.ruleSets ?? {})) {
           // Structural groups (columns/grids/stacks/container) + padding recipes all take the uniform
           // recipe class `.<ct>-layout-<group>-<variant>` (§17).
+          // The column grid takes its own short name (`.<ct>-columns`); its children are scoped under it.
           const selectorBuilder = (variant: string) =>
-            `.${namer.className("recipe", "layout", group, variant)}`;
+            group === "columns" && variant === "grid"
+              ? `.${namer.className("columns", "layout", group, variant)}`
+              : `.${namer.className("recipe", "layout", group, variant)}`;
           const lower = group === "container" ? lowerContainerGroup : lowerRecipeGroup;
           const { nodes, variants } = lower(ruleSetGroup, { media, selectorBuilder, pathToVar, containers: ctx.containers, modes });
           recipeNodes.push(...nodes);

@@ -43,675 +43,686 @@ exports[`golden output — current-behavior baseline > layout > css 1`] = `
   --dt-layout-container-full-gutter: var(--dt-layout-gutters);
 }
 
-.dt-layout-columns-col-xs-1 {
-  grid-column-end: span 1;
+.dt-columns {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--dt-layout-columns-gutter);
+  padding-inline: var(--dt-layout-columns-inset);
 }
 
-.dt-layout-columns-offset-xs-1 {
-  grid-column-start: 2;
-}
-
-.dt-layout-columns-col-xs-2 {
-  grid-column-end: span 2;
-}
-
-.dt-layout-columns-offset-xs-2 {
-  grid-column-start: 3;
-}
-
-.dt-layout-columns-col-xs-3 {
-  grid-column-end: span 3;
-}
-
-.dt-layout-columns-offset-xs-3 {
-  grid-column-start: 4;
-}
-
-.dt-layout-columns-col-xs-4 {
-  grid-column-end: span 4;
-}
-
-.dt-layout-columns-offset-xs-4 {
-  grid-column-start: 5;
-}
-
-.dt-layout-columns-col-xs-5 {
-  grid-column-end: span 5;
-}
-
-.dt-layout-columns-offset-xs-5 {
-  grid-column-start: 6;
-}
-
-.dt-layout-columns-col-xs-6 {
-  grid-column-end: span 6;
-}
-
-.dt-layout-columns-offset-xs-6 {
-  grid-column-start: 7;
-}
-
-.dt-layout-columns-col-xs-7 {
-  grid-column-end: span 7;
-}
-
-.dt-layout-columns-offset-xs-7 {
-  grid-column-start: 8;
-}
-
-.dt-layout-columns-col-xs-8 {
-  grid-column-end: span 8;
-}
-
-.dt-layout-columns-offset-xs-8 {
-  grid-column-start: 9;
-}
-
-.dt-layout-columns-col-xs-9 {
-  grid-column-end: span 9;
-}
-
-.dt-layout-columns-offset-xs-9 {
-  grid-column-start: 10;
-}
-
-.dt-layout-columns-col-xs-10 {
-  grid-column-end: span 10;
-}
-
-.dt-layout-columns-offset-xs-10 {
-  grid-column-start: 11;
-}
-
-.dt-layout-columns-col-xs-11 {
-  grid-column-end: span 11;
-}
-
-.dt-layout-columns-offset-xs-11 {
-  grid-column-start: 12;
-}
-
-.dt-layout-columns-col-xs-12 {
+:where(.dt-columns > *) {
   grid-column-end: span 12;
 }
 
-.dt-layout-columns-offset-xs-12 {
-  grid-column-start: 13;
+.dt-columns > .span-1 {
+  grid-column-end: span 1;
+}
+
+.dt-columns > .span-2 {
+  grid-column-end: span 2;
+}
+
+.dt-columns > .span-3 {
+  grid-column-end: span 3;
+}
+
+.dt-columns > .span-4 {
+  grid-column-end: span 4;
+}
+
+.dt-columns > .span-5 {
+  grid-column-end: span 5;
+}
+
+.dt-columns > .span-6 {
+  grid-column-end: span 6;
+}
+
+.dt-columns > .span-7 {
+  grid-column-end: span 7;
+}
+
+.dt-columns > .span-8 {
+  grid-column-end: span 8;
+}
+
+.dt-columns > .span-9 {
+  grid-column-end: span 9;
+}
+
+.dt-columns > .span-10 {
+  grid-column-end: span 10;
+}
+
+.dt-columns > .span-11 {
+  grid-column-end: span 11;
+}
+
+.dt-columns > .span-12 {
+  grid-column-end: span 12;
+}
+
+.dt-columns > .offset-0 {
+  grid-column-start: auto;
+}
+
+.dt-columns > .offset-1 {
+  grid-column-start: 2;
+}
+
+.dt-columns > .offset-2 {
+  grid-column-start: 3;
+}
+
+.dt-columns > .offset-3 {
+  grid-column-start: 4;
+}
+
+.dt-columns > .offset-4 {
+  grid-column-start: 5;
+}
+
+.dt-columns > .offset-5 {
+  grid-column-start: 6;
+}
+
+.dt-columns > .offset-6 {
+  grid-column-start: 7;
+}
+
+.dt-columns > .offset-7 {
+  grid-column-start: 8;
+}
+
+.dt-columns > .offset-8 {
+  grid-column-start: 9;
+}
+
+.dt-columns > .offset-9 {
+  grid-column-start: 10;
+}
+
+.dt-columns > .offset-10 {
+  grid-column-start: 11;
+}
+
+.dt-columns > .offset-11 {
+  grid-column-start: 12;
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-col-sm-1 {
+  .dt-columns > .sm-1 {
     grid-column-end: span 1;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-1 {
-    grid-column-start: 2;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-2 {
+  .dt-columns > .sm-2 {
     grid-column-end: span 2;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-2 {
-    grid-column-start: 3;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-3 {
+  .dt-columns > .sm-3 {
     grid-column-end: span 3;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-3 {
-    grid-column-start: 4;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-4 {
+  .dt-columns > .sm-4 {
     grid-column-end: span 4;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-4 {
-    grid-column-start: 5;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-5 {
+  .dt-columns > .sm-5 {
     grid-column-end: span 5;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-5 {
-    grid-column-start: 6;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-6 {
+  .dt-columns > .sm-6 {
     grid-column-end: span 6;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-6 {
-    grid-column-start: 7;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-7 {
+  .dt-columns > .sm-7 {
     grid-column-end: span 7;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-7 {
-    grid-column-start: 8;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-8 {
+  .dt-columns > .sm-8 {
     grid-column-end: span 8;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-8 {
-    grid-column-start: 9;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-9 {
+  .dt-columns > .sm-9 {
     grid-column-end: span 9;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-9 {
-    grid-column-start: 10;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-10 {
+  .dt-columns > .sm-10 {
     grid-column-end: span 10;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-10 {
-    grid-column-start: 11;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-11 {
+  .dt-columns > .sm-11 {
     grid-column-end: span 11;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-11 {
-    grid-column-start: 12;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-12 {
+  .dt-columns > .sm-12 {
     grid-column-end: span 12;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-12 {
-    grid-column-start: 13;
+  .dt-columns > .sm-offset-0 {
+    grid-column-start: auto;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-1 {
+    grid-column-start: 2;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-2 {
+    grid-column-start: 3;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-3 {
+    grid-column-start: 4;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-4 {
+    grid-column-start: 5;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-5 {
+    grid-column-start: 6;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-6 {
+    grid-column-start: 7;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-7 {
+    grid-column-start: 8;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-8 {
+    grid-column-start: 9;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-9 {
+    grid-column-start: 10;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-10 {
+    grid-column-start: 11;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-11 {
+    grid-column-start: 12;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-col-md-1 {
+  .dt-columns > .md-1 {
     grid-column-end: span 1;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-1 {
-    grid-column-start: 2;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-2 {
+  .dt-columns > .md-2 {
     grid-column-end: span 2;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-2 {
-    grid-column-start: 3;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-3 {
+  .dt-columns > .md-3 {
     grid-column-end: span 3;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-3 {
-    grid-column-start: 4;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-4 {
+  .dt-columns > .md-4 {
     grid-column-end: span 4;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-4 {
-    grid-column-start: 5;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-5 {
+  .dt-columns > .md-5 {
     grid-column-end: span 5;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-5 {
-    grid-column-start: 6;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-6 {
+  .dt-columns > .md-6 {
     grid-column-end: span 6;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-6 {
-    grid-column-start: 7;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-7 {
+  .dt-columns > .md-7 {
     grid-column-end: span 7;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-7 {
-    grid-column-start: 8;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-8 {
+  .dt-columns > .md-8 {
     grid-column-end: span 8;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-8 {
-    grid-column-start: 9;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-9 {
+  .dt-columns > .md-9 {
     grid-column-end: span 9;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-9 {
-    grid-column-start: 10;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-10 {
+  .dt-columns > .md-10 {
     grid-column-end: span 10;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-10 {
-    grid-column-start: 11;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-11 {
+  .dt-columns > .md-11 {
     grid-column-end: span 11;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-11 {
-    grid-column-start: 12;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-12 {
+  .dt-columns > .md-12 {
     grid-column-end: span 12;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-12 {
-    grid-column-start: 13;
+  .dt-columns > .md-offset-0 {
+    grid-column-start: auto;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-1 {
+    grid-column-start: 2;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-2 {
+    grid-column-start: 3;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-3 {
+    grid-column-start: 4;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-4 {
+    grid-column-start: 5;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-5 {
+    grid-column-start: 6;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-6 {
+    grid-column-start: 7;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-7 {
+    grid-column-start: 8;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-8 {
+    grid-column-start: 9;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-9 {
+    grid-column-start: 10;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-10 {
+    grid-column-start: 11;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-11 {
+    grid-column-start: 12;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-1 {
+  .dt-columns > .lg-1 {
     grid-column-end: span 1;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-1 {
-    grid-column-start: 2;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-2 {
+  .dt-columns > .lg-2 {
     grid-column-end: span 2;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-2 {
-    grid-column-start: 3;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-3 {
+  .dt-columns > .lg-3 {
     grid-column-end: span 3;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-3 {
-    grid-column-start: 4;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-4 {
+  .dt-columns > .lg-4 {
     grid-column-end: span 4;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-4 {
-    grid-column-start: 5;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-5 {
+  .dt-columns > .lg-5 {
     grid-column-end: span 5;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-5 {
-    grid-column-start: 6;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-6 {
+  .dt-columns > .lg-6 {
     grid-column-end: span 6;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-6 {
-    grid-column-start: 7;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-7 {
+  .dt-columns > .lg-7 {
     grid-column-end: span 7;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-7 {
-    grid-column-start: 8;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-8 {
+  .dt-columns > .lg-8 {
     grid-column-end: span 8;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-8 {
-    grid-column-start: 9;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-9 {
+  .dt-columns > .lg-9 {
     grid-column-end: span 9;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-9 {
-    grid-column-start: 10;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-10 {
+  .dt-columns > .lg-10 {
     grid-column-end: span 10;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-10 {
-    grid-column-start: 11;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-11 {
+  .dt-columns > .lg-11 {
     grid-column-end: span 11;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-11 {
-    grid-column-start: 12;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-12 {
+  .dt-columns > .lg-12 {
     grid-column-end: span 12;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-12 {
-    grid-column-start: 13;
+  .dt-columns > .lg-offset-0 {
+    grid-column-start: auto;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-1 {
+    grid-column-start: 2;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-2 {
+    grid-column-start: 3;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-3 {
+    grid-column-start: 4;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-4 {
+    grid-column-start: 5;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-5 {
+    grid-column-start: 6;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-6 {
+    grid-column-start: 7;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-7 {
+    grid-column-start: 8;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-8 {
+    grid-column-start: 9;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-9 {
+    grid-column-start: 10;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-10 {
+    grid-column-start: 11;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-11 {
+    grid-column-start: 12;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-1 {
+  .dt-columns > .xl-1 {
     grid-column-end: span 1;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-1 {
-    grid-column-start: 2;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-2 {
+  .dt-columns > .xl-2 {
     grid-column-end: span 2;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-2 {
-    grid-column-start: 3;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-3 {
+  .dt-columns > .xl-3 {
     grid-column-end: span 3;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-3 {
-    grid-column-start: 4;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-4 {
+  .dt-columns > .xl-4 {
     grid-column-end: span 4;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-4 {
-    grid-column-start: 5;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-5 {
+  .dt-columns > .xl-5 {
     grid-column-end: span 5;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-5 {
-    grid-column-start: 6;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-6 {
+  .dt-columns > .xl-6 {
     grid-column-end: span 6;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-6 {
-    grid-column-start: 7;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-7 {
+  .dt-columns > .xl-7 {
     grid-column-end: span 7;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-7 {
-    grid-column-start: 8;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-8 {
+  .dt-columns > .xl-8 {
     grid-column-end: span 8;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-8 {
-    grid-column-start: 9;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-9 {
+  .dt-columns > .xl-9 {
     grid-column-end: span 9;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-9 {
-    grid-column-start: 10;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-10 {
+  .dt-columns > .xl-10 {
     grid-column-end: span 10;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-10 {
-    grid-column-start: 11;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-11 {
+  .dt-columns > .xl-11 {
     grid-column-end: span 11;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-11 {
-    grid-column-start: 12;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-12 {
+  .dt-columns > .xl-12 {
     grid-column-end: span 12;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-12 {
-    grid-column-start: 13;
+  .dt-columns > .xl-offset-0 {
+    grid-column-start: auto;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-1 {
+    grid-column-start: 2;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-2 {
+    grid-column-start: 3;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-3 {
+    grid-column-start: 4;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-4 {
+    grid-column-start: 5;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-5 {
+    grid-column-start: 6;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-6 {
+    grid-column-start: 7;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-7 {
+    grid-column-start: 8;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-8 {
+    grid-column-start: 9;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-9 {
+    grid-column-start: 10;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-10 {
+    grid-column-start: 11;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-11 {
+    grid-column-start: 12;
   }
 }
 
@@ -881,675 +892,686 @@ exports[`golden output — current-behavior baseline > layout > css 1`] = `
 `;
 
 exports[`golden output — current-behavior baseline > layout > css · inline 1`] = `
-".dt-layout-columns-col-xs-1 {
-  grid-column-end: span 1;
+".dt-columns {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 16px;
+  padding-inline: 0px;
 }
 
-.dt-layout-columns-offset-xs-1 {
-  grid-column-start: 2;
-}
-
-.dt-layout-columns-col-xs-2 {
-  grid-column-end: span 2;
-}
-
-.dt-layout-columns-offset-xs-2 {
-  grid-column-start: 3;
-}
-
-.dt-layout-columns-col-xs-3 {
-  grid-column-end: span 3;
-}
-
-.dt-layout-columns-offset-xs-3 {
-  grid-column-start: 4;
-}
-
-.dt-layout-columns-col-xs-4 {
-  grid-column-end: span 4;
-}
-
-.dt-layout-columns-offset-xs-4 {
-  grid-column-start: 5;
-}
-
-.dt-layout-columns-col-xs-5 {
-  grid-column-end: span 5;
-}
-
-.dt-layout-columns-offset-xs-5 {
-  grid-column-start: 6;
-}
-
-.dt-layout-columns-col-xs-6 {
-  grid-column-end: span 6;
-}
-
-.dt-layout-columns-offset-xs-6 {
-  grid-column-start: 7;
-}
-
-.dt-layout-columns-col-xs-7 {
-  grid-column-end: span 7;
-}
-
-.dt-layout-columns-offset-xs-7 {
-  grid-column-start: 8;
-}
-
-.dt-layout-columns-col-xs-8 {
-  grid-column-end: span 8;
-}
-
-.dt-layout-columns-offset-xs-8 {
-  grid-column-start: 9;
-}
-
-.dt-layout-columns-col-xs-9 {
-  grid-column-end: span 9;
-}
-
-.dt-layout-columns-offset-xs-9 {
-  grid-column-start: 10;
-}
-
-.dt-layout-columns-col-xs-10 {
-  grid-column-end: span 10;
-}
-
-.dt-layout-columns-offset-xs-10 {
-  grid-column-start: 11;
-}
-
-.dt-layout-columns-col-xs-11 {
-  grid-column-end: span 11;
-}
-
-.dt-layout-columns-offset-xs-11 {
-  grid-column-start: 12;
-}
-
-.dt-layout-columns-col-xs-12 {
+:where(.dt-columns > *) {
   grid-column-end: span 12;
 }
 
-.dt-layout-columns-offset-xs-12 {
-  grid-column-start: 13;
+.dt-columns > .span-1 {
+  grid-column-end: span 1;
+}
+
+.dt-columns > .span-2 {
+  grid-column-end: span 2;
+}
+
+.dt-columns > .span-3 {
+  grid-column-end: span 3;
+}
+
+.dt-columns > .span-4 {
+  grid-column-end: span 4;
+}
+
+.dt-columns > .span-5 {
+  grid-column-end: span 5;
+}
+
+.dt-columns > .span-6 {
+  grid-column-end: span 6;
+}
+
+.dt-columns > .span-7 {
+  grid-column-end: span 7;
+}
+
+.dt-columns > .span-8 {
+  grid-column-end: span 8;
+}
+
+.dt-columns > .span-9 {
+  grid-column-end: span 9;
+}
+
+.dt-columns > .span-10 {
+  grid-column-end: span 10;
+}
+
+.dt-columns > .span-11 {
+  grid-column-end: span 11;
+}
+
+.dt-columns > .span-12 {
+  grid-column-end: span 12;
+}
+
+.dt-columns > .offset-0 {
+  grid-column-start: auto;
+}
+
+.dt-columns > .offset-1 {
+  grid-column-start: 2;
+}
+
+.dt-columns > .offset-2 {
+  grid-column-start: 3;
+}
+
+.dt-columns > .offset-3 {
+  grid-column-start: 4;
+}
+
+.dt-columns > .offset-4 {
+  grid-column-start: 5;
+}
+
+.dt-columns > .offset-5 {
+  grid-column-start: 6;
+}
+
+.dt-columns > .offset-6 {
+  grid-column-start: 7;
+}
+
+.dt-columns > .offset-7 {
+  grid-column-start: 8;
+}
+
+.dt-columns > .offset-8 {
+  grid-column-start: 9;
+}
+
+.dt-columns > .offset-9 {
+  grid-column-start: 10;
+}
+
+.dt-columns > .offset-10 {
+  grid-column-start: 11;
+}
+
+.dt-columns > .offset-11 {
+  grid-column-start: 12;
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-col-sm-1 {
+  .dt-columns > .sm-1 {
     grid-column-end: span 1;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-1 {
-    grid-column-start: 2;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-2 {
+  .dt-columns > .sm-2 {
     grid-column-end: span 2;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-2 {
-    grid-column-start: 3;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-3 {
+  .dt-columns > .sm-3 {
     grid-column-end: span 3;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-3 {
-    grid-column-start: 4;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-4 {
+  .dt-columns > .sm-4 {
     grid-column-end: span 4;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-4 {
-    grid-column-start: 5;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-5 {
+  .dt-columns > .sm-5 {
     grid-column-end: span 5;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-5 {
-    grid-column-start: 6;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-6 {
+  .dt-columns > .sm-6 {
     grid-column-end: span 6;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-6 {
-    grid-column-start: 7;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-7 {
+  .dt-columns > .sm-7 {
     grid-column-end: span 7;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-7 {
-    grid-column-start: 8;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-8 {
+  .dt-columns > .sm-8 {
     grid-column-end: span 8;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-8 {
-    grid-column-start: 9;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-9 {
+  .dt-columns > .sm-9 {
     grid-column-end: span 9;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-9 {
-    grid-column-start: 10;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-10 {
+  .dt-columns > .sm-10 {
     grid-column-end: span 10;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-10 {
-    grid-column-start: 11;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-11 {
+  .dt-columns > .sm-11 {
     grid-column-end: span 11;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-11 {
-    grid-column-start: 12;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-12 {
+  .dt-columns > .sm-12 {
     grid-column-end: span 12;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-12 {
-    grid-column-start: 13;
+  .dt-columns > .sm-offset-0 {
+    grid-column-start: auto;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-1 {
+    grid-column-start: 2;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-2 {
+    grid-column-start: 3;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-3 {
+    grid-column-start: 4;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-4 {
+    grid-column-start: 5;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-5 {
+    grid-column-start: 6;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-6 {
+    grid-column-start: 7;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-7 {
+    grid-column-start: 8;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-8 {
+    grid-column-start: 9;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-9 {
+    grid-column-start: 10;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-10 {
+    grid-column-start: 11;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-11 {
+    grid-column-start: 12;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-col-md-1 {
+  .dt-columns > .md-1 {
     grid-column-end: span 1;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-1 {
-    grid-column-start: 2;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-2 {
+  .dt-columns > .md-2 {
     grid-column-end: span 2;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-2 {
-    grid-column-start: 3;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-3 {
+  .dt-columns > .md-3 {
     grid-column-end: span 3;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-3 {
-    grid-column-start: 4;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-4 {
+  .dt-columns > .md-4 {
     grid-column-end: span 4;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-4 {
-    grid-column-start: 5;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-5 {
+  .dt-columns > .md-5 {
     grid-column-end: span 5;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-5 {
-    grid-column-start: 6;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-6 {
+  .dt-columns > .md-6 {
     grid-column-end: span 6;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-6 {
-    grid-column-start: 7;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-7 {
+  .dt-columns > .md-7 {
     grid-column-end: span 7;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-7 {
-    grid-column-start: 8;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-8 {
+  .dt-columns > .md-8 {
     grid-column-end: span 8;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-8 {
-    grid-column-start: 9;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-9 {
+  .dt-columns > .md-9 {
     grid-column-end: span 9;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-9 {
-    grid-column-start: 10;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-10 {
+  .dt-columns > .md-10 {
     grid-column-end: span 10;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-10 {
-    grid-column-start: 11;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-11 {
+  .dt-columns > .md-11 {
     grid-column-end: span 11;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-11 {
-    grid-column-start: 12;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-12 {
+  .dt-columns > .md-12 {
     grid-column-end: span 12;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-12 {
-    grid-column-start: 13;
+  .dt-columns > .md-offset-0 {
+    grid-column-start: auto;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-1 {
+    grid-column-start: 2;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-2 {
+    grid-column-start: 3;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-3 {
+    grid-column-start: 4;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-4 {
+    grid-column-start: 5;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-5 {
+    grid-column-start: 6;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-6 {
+    grid-column-start: 7;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-7 {
+    grid-column-start: 8;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-8 {
+    grid-column-start: 9;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-9 {
+    grid-column-start: 10;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-10 {
+    grid-column-start: 11;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-11 {
+    grid-column-start: 12;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-1 {
+  .dt-columns > .lg-1 {
     grid-column-end: span 1;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-1 {
-    grid-column-start: 2;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-2 {
+  .dt-columns > .lg-2 {
     grid-column-end: span 2;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-2 {
-    grid-column-start: 3;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-3 {
+  .dt-columns > .lg-3 {
     grid-column-end: span 3;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-3 {
-    grid-column-start: 4;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-4 {
+  .dt-columns > .lg-4 {
     grid-column-end: span 4;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-4 {
-    grid-column-start: 5;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-5 {
+  .dt-columns > .lg-5 {
     grid-column-end: span 5;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-5 {
-    grid-column-start: 6;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-6 {
+  .dt-columns > .lg-6 {
     grid-column-end: span 6;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-6 {
-    grid-column-start: 7;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-7 {
+  .dt-columns > .lg-7 {
     grid-column-end: span 7;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-7 {
-    grid-column-start: 8;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-8 {
+  .dt-columns > .lg-8 {
     grid-column-end: span 8;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-8 {
-    grid-column-start: 9;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-9 {
+  .dt-columns > .lg-9 {
     grid-column-end: span 9;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-9 {
-    grid-column-start: 10;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-10 {
+  .dt-columns > .lg-10 {
     grid-column-end: span 10;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-10 {
-    grid-column-start: 11;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-11 {
+  .dt-columns > .lg-11 {
     grid-column-end: span 11;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-11 {
-    grid-column-start: 12;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-12 {
+  .dt-columns > .lg-12 {
     grid-column-end: span 12;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-12 {
-    grid-column-start: 13;
+  .dt-columns > .lg-offset-0 {
+    grid-column-start: auto;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-1 {
+    grid-column-start: 2;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-2 {
+    grid-column-start: 3;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-3 {
+    grid-column-start: 4;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-4 {
+    grid-column-start: 5;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-5 {
+    grid-column-start: 6;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-6 {
+    grid-column-start: 7;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-7 {
+    grid-column-start: 8;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-8 {
+    grid-column-start: 9;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-9 {
+    grid-column-start: 10;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-10 {
+    grid-column-start: 11;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-11 {
+    grid-column-start: 12;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-1 {
+  .dt-columns > .xl-1 {
     grid-column-end: span 1;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-1 {
-    grid-column-start: 2;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-2 {
+  .dt-columns > .xl-2 {
     grid-column-end: span 2;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-2 {
-    grid-column-start: 3;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-3 {
+  .dt-columns > .xl-3 {
     grid-column-end: span 3;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-3 {
-    grid-column-start: 4;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-4 {
+  .dt-columns > .xl-4 {
     grid-column-end: span 4;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-4 {
-    grid-column-start: 5;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-5 {
+  .dt-columns > .xl-5 {
     grid-column-end: span 5;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-5 {
-    grid-column-start: 6;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-6 {
+  .dt-columns > .xl-6 {
     grid-column-end: span 6;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-6 {
-    grid-column-start: 7;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-7 {
+  .dt-columns > .xl-7 {
     grid-column-end: span 7;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-7 {
-    grid-column-start: 8;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-8 {
+  .dt-columns > .xl-8 {
     grid-column-end: span 8;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-8 {
-    grid-column-start: 9;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-9 {
+  .dt-columns > .xl-9 {
     grid-column-end: span 9;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-9 {
-    grid-column-start: 10;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-10 {
+  .dt-columns > .xl-10 {
     grid-column-end: span 10;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-10 {
-    grid-column-start: 11;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-11 {
+  .dt-columns > .xl-11 {
     grid-column-end: span 11;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-11 {
-    grid-column-start: 12;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-12 {
+  .dt-columns > .xl-12 {
     grid-column-end: span 12;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-12 {
-    grid-column-start: 13;
+  .dt-columns > .xl-offset-0 {
+    grid-column-start: auto;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-1 {
+    grid-column-start: 2;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-2 {
+    grid-column-start: 3;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-3 {
+    grid-column-start: 4;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-4 {
+    grid-column-start: 5;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-5 {
+    grid-column-start: 6;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-6 {
+    grid-column-start: 7;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-7 {
+    grid-column-start: 8;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-8 {
+    grid-column-start: 9;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-9 {
+    grid-column-start: 10;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-10 {
+    grid-column-start: 11;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-11 {
+    grid-column-start: 12;
   }
 }
 
@@ -1761,675 +1783,686 @@ exports[`golden output — current-behavior baseline > layout > css · prefixed 
   --mfe-layout-container-full-gutter: var(--mfe-layout-gutters);
 }
 
-.mfe-layout-columns-col-xs-1 {
-  grid-column-end: span 1;
+.mfe-columns {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--mfe-layout-columns-gutter);
+  padding-inline: var(--mfe-layout-columns-inset);
 }
 
-.mfe-layout-columns-offset-xs-1 {
-  grid-column-start: 2;
-}
-
-.mfe-layout-columns-col-xs-2 {
-  grid-column-end: span 2;
-}
-
-.mfe-layout-columns-offset-xs-2 {
-  grid-column-start: 3;
-}
-
-.mfe-layout-columns-col-xs-3 {
-  grid-column-end: span 3;
-}
-
-.mfe-layout-columns-offset-xs-3 {
-  grid-column-start: 4;
-}
-
-.mfe-layout-columns-col-xs-4 {
-  grid-column-end: span 4;
-}
-
-.mfe-layout-columns-offset-xs-4 {
-  grid-column-start: 5;
-}
-
-.mfe-layout-columns-col-xs-5 {
-  grid-column-end: span 5;
-}
-
-.mfe-layout-columns-offset-xs-5 {
-  grid-column-start: 6;
-}
-
-.mfe-layout-columns-col-xs-6 {
-  grid-column-end: span 6;
-}
-
-.mfe-layout-columns-offset-xs-6 {
-  grid-column-start: 7;
-}
-
-.mfe-layout-columns-col-xs-7 {
-  grid-column-end: span 7;
-}
-
-.mfe-layout-columns-offset-xs-7 {
-  grid-column-start: 8;
-}
-
-.mfe-layout-columns-col-xs-8 {
-  grid-column-end: span 8;
-}
-
-.mfe-layout-columns-offset-xs-8 {
-  grid-column-start: 9;
-}
-
-.mfe-layout-columns-col-xs-9 {
-  grid-column-end: span 9;
-}
-
-.mfe-layout-columns-offset-xs-9 {
-  grid-column-start: 10;
-}
-
-.mfe-layout-columns-col-xs-10 {
-  grid-column-end: span 10;
-}
-
-.mfe-layout-columns-offset-xs-10 {
-  grid-column-start: 11;
-}
-
-.mfe-layout-columns-col-xs-11 {
-  grid-column-end: span 11;
-}
-
-.mfe-layout-columns-offset-xs-11 {
-  grid-column-start: 12;
-}
-
-.mfe-layout-columns-col-xs-12 {
+:where(.mfe-columns > *) {
   grid-column-end: span 12;
 }
 
-.mfe-layout-columns-offset-xs-12 {
-  grid-column-start: 13;
+.mfe-columns > .span-1 {
+  grid-column-end: span 1;
+}
+
+.mfe-columns > .span-2 {
+  grid-column-end: span 2;
+}
+
+.mfe-columns > .span-3 {
+  grid-column-end: span 3;
+}
+
+.mfe-columns > .span-4 {
+  grid-column-end: span 4;
+}
+
+.mfe-columns > .span-5 {
+  grid-column-end: span 5;
+}
+
+.mfe-columns > .span-6 {
+  grid-column-end: span 6;
+}
+
+.mfe-columns > .span-7 {
+  grid-column-end: span 7;
+}
+
+.mfe-columns > .span-8 {
+  grid-column-end: span 8;
+}
+
+.mfe-columns > .span-9 {
+  grid-column-end: span 9;
+}
+
+.mfe-columns > .span-10 {
+  grid-column-end: span 10;
+}
+
+.mfe-columns > .span-11 {
+  grid-column-end: span 11;
+}
+
+.mfe-columns > .span-12 {
+  grid-column-end: span 12;
+}
+
+.mfe-columns > .offset-0 {
+  grid-column-start: auto;
+}
+
+.mfe-columns > .offset-1 {
+  grid-column-start: 2;
+}
+
+.mfe-columns > .offset-2 {
+  grid-column-start: 3;
+}
+
+.mfe-columns > .offset-3 {
+  grid-column-start: 4;
+}
+
+.mfe-columns > .offset-4 {
+  grid-column-start: 5;
+}
+
+.mfe-columns > .offset-5 {
+  grid-column-start: 6;
+}
+
+.mfe-columns > .offset-6 {
+  grid-column-start: 7;
+}
+
+.mfe-columns > .offset-7 {
+  grid-column-start: 8;
+}
+
+.mfe-columns > .offset-8 {
+  grid-column-start: 9;
+}
+
+.mfe-columns > .offset-9 {
+  grid-column-start: 10;
+}
+
+.mfe-columns > .offset-10 {
+  grid-column-start: 11;
+}
+
+.mfe-columns > .offset-11 {
+  grid-column-start: 12;
 }
 
 @media (min-width: 576px) {
-  .mfe-layout-columns-col-sm-1 {
+  .mfe-columns > .sm-1 {
     grid-column-end: span 1;
   }
 }
 
 @media (min-width: 576px) {
-  .mfe-layout-columns-offset-sm-1 {
-    grid-column-start: 2;
-  }
-}
-
-@media (min-width: 576px) {
-  .mfe-layout-columns-col-sm-2 {
+  .mfe-columns > .sm-2 {
     grid-column-end: span 2;
   }
 }
 
 @media (min-width: 576px) {
-  .mfe-layout-columns-offset-sm-2 {
-    grid-column-start: 3;
-  }
-}
-
-@media (min-width: 576px) {
-  .mfe-layout-columns-col-sm-3 {
+  .mfe-columns > .sm-3 {
     grid-column-end: span 3;
   }
 }
 
 @media (min-width: 576px) {
-  .mfe-layout-columns-offset-sm-3 {
-    grid-column-start: 4;
-  }
-}
-
-@media (min-width: 576px) {
-  .mfe-layout-columns-col-sm-4 {
+  .mfe-columns > .sm-4 {
     grid-column-end: span 4;
   }
 }
 
 @media (min-width: 576px) {
-  .mfe-layout-columns-offset-sm-4 {
-    grid-column-start: 5;
-  }
-}
-
-@media (min-width: 576px) {
-  .mfe-layout-columns-col-sm-5 {
+  .mfe-columns > .sm-5 {
     grid-column-end: span 5;
   }
 }
 
 @media (min-width: 576px) {
-  .mfe-layout-columns-offset-sm-5 {
-    grid-column-start: 6;
-  }
-}
-
-@media (min-width: 576px) {
-  .mfe-layout-columns-col-sm-6 {
+  .mfe-columns > .sm-6 {
     grid-column-end: span 6;
   }
 }
 
 @media (min-width: 576px) {
-  .mfe-layout-columns-offset-sm-6 {
-    grid-column-start: 7;
-  }
-}
-
-@media (min-width: 576px) {
-  .mfe-layout-columns-col-sm-7 {
+  .mfe-columns > .sm-7 {
     grid-column-end: span 7;
   }
 }
 
 @media (min-width: 576px) {
-  .mfe-layout-columns-offset-sm-7 {
-    grid-column-start: 8;
-  }
-}
-
-@media (min-width: 576px) {
-  .mfe-layout-columns-col-sm-8 {
+  .mfe-columns > .sm-8 {
     grid-column-end: span 8;
   }
 }
 
 @media (min-width: 576px) {
-  .mfe-layout-columns-offset-sm-8 {
-    grid-column-start: 9;
-  }
-}
-
-@media (min-width: 576px) {
-  .mfe-layout-columns-col-sm-9 {
+  .mfe-columns > .sm-9 {
     grid-column-end: span 9;
   }
 }
 
 @media (min-width: 576px) {
-  .mfe-layout-columns-offset-sm-9 {
-    grid-column-start: 10;
-  }
-}
-
-@media (min-width: 576px) {
-  .mfe-layout-columns-col-sm-10 {
+  .mfe-columns > .sm-10 {
     grid-column-end: span 10;
   }
 }
 
 @media (min-width: 576px) {
-  .mfe-layout-columns-offset-sm-10 {
-    grid-column-start: 11;
-  }
-}
-
-@media (min-width: 576px) {
-  .mfe-layout-columns-col-sm-11 {
+  .mfe-columns > .sm-11 {
     grid-column-end: span 11;
   }
 }
 
 @media (min-width: 576px) {
-  .mfe-layout-columns-offset-sm-11 {
-    grid-column-start: 12;
-  }
-}
-
-@media (min-width: 576px) {
-  .mfe-layout-columns-col-sm-12 {
+  .mfe-columns > .sm-12 {
     grid-column-end: span 12;
   }
 }
 
 @media (min-width: 576px) {
-  .mfe-layout-columns-offset-sm-12 {
-    grid-column-start: 13;
+  .mfe-columns > .sm-offset-0 {
+    grid-column-start: auto;
+  }
+}
+
+@media (min-width: 576px) {
+  .mfe-columns > .sm-offset-1 {
+    grid-column-start: 2;
+  }
+}
+
+@media (min-width: 576px) {
+  .mfe-columns > .sm-offset-2 {
+    grid-column-start: 3;
+  }
+}
+
+@media (min-width: 576px) {
+  .mfe-columns > .sm-offset-3 {
+    grid-column-start: 4;
+  }
+}
+
+@media (min-width: 576px) {
+  .mfe-columns > .sm-offset-4 {
+    grid-column-start: 5;
+  }
+}
+
+@media (min-width: 576px) {
+  .mfe-columns > .sm-offset-5 {
+    grid-column-start: 6;
+  }
+}
+
+@media (min-width: 576px) {
+  .mfe-columns > .sm-offset-6 {
+    grid-column-start: 7;
+  }
+}
+
+@media (min-width: 576px) {
+  .mfe-columns > .sm-offset-7 {
+    grid-column-start: 8;
+  }
+}
+
+@media (min-width: 576px) {
+  .mfe-columns > .sm-offset-8 {
+    grid-column-start: 9;
+  }
+}
+
+@media (min-width: 576px) {
+  .mfe-columns > .sm-offset-9 {
+    grid-column-start: 10;
+  }
+}
+
+@media (min-width: 576px) {
+  .mfe-columns > .sm-offset-10 {
+    grid-column-start: 11;
+  }
+}
+
+@media (min-width: 576px) {
+  .mfe-columns > .sm-offset-11 {
+    grid-column-start: 12;
   }
 }
 
 @media (min-width: 768px) {
-  .mfe-layout-columns-col-md-1 {
+  .mfe-columns > .md-1 {
     grid-column-end: span 1;
   }
 }
 
 @media (min-width: 768px) {
-  .mfe-layout-columns-offset-md-1 {
-    grid-column-start: 2;
-  }
-}
-
-@media (min-width: 768px) {
-  .mfe-layout-columns-col-md-2 {
+  .mfe-columns > .md-2 {
     grid-column-end: span 2;
   }
 }
 
 @media (min-width: 768px) {
-  .mfe-layout-columns-offset-md-2 {
-    grid-column-start: 3;
-  }
-}
-
-@media (min-width: 768px) {
-  .mfe-layout-columns-col-md-3 {
+  .mfe-columns > .md-3 {
     grid-column-end: span 3;
   }
 }
 
 @media (min-width: 768px) {
-  .mfe-layout-columns-offset-md-3 {
-    grid-column-start: 4;
-  }
-}
-
-@media (min-width: 768px) {
-  .mfe-layout-columns-col-md-4 {
+  .mfe-columns > .md-4 {
     grid-column-end: span 4;
   }
 }
 
 @media (min-width: 768px) {
-  .mfe-layout-columns-offset-md-4 {
-    grid-column-start: 5;
-  }
-}
-
-@media (min-width: 768px) {
-  .mfe-layout-columns-col-md-5 {
+  .mfe-columns > .md-5 {
     grid-column-end: span 5;
   }
 }
 
 @media (min-width: 768px) {
-  .mfe-layout-columns-offset-md-5 {
-    grid-column-start: 6;
-  }
-}
-
-@media (min-width: 768px) {
-  .mfe-layout-columns-col-md-6 {
+  .mfe-columns > .md-6 {
     grid-column-end: span 6;
   }
 }
 
 @media (min-width: 768px) {
-  .mfe-layout-columns-offset-md-6 {
-    grid-column-start: 7;
-  }
-}
-
-@media (min-width: 768px) {
-  .mfe-layout-columns-col-md-7 {
+  .mfe-columns > .md-7 {
     grid-column-end: span 7;
   }
 }
 
 @media (min-width: 768px) {
-  .mfe-layout-columns-offset-md-7 {
-    grid-column-start: 8;
-  }
-}
-
-@media (min-width: 768px) {
-  .mfe-layout-columns-col-md-8 {
+  .mfe-columns > .md-8 {
     grid-column-end: span 8;
   }
 }
 
 @media (min-width: 768px) {
-  .mfe-layout-columns-offset-md-8 {
-    grid-column-start: 9;
-  }
-}
-
-@media (min-width: 768px) {
-  .mfe-layout-columns-col-md-9 {
+  .mfe-columns > .md-9 {
     grid-column-end: span 9;
   }
 }
 
 @media (min-width: 768px) {
-  .mfe-layout-columns-offset-md-9 {
-    grid-column-start: 10;
-  }
-}
-
-@media (min-width: 768px) {
-  .mfe-layout-columns-col-md-10 {
+  .mfe-columns > .md-10 {
     grid-column-end: span 10;
   }
 }
 
 @media (min-width: 768px) {
-  .mfe-layout-columns-offset-md-10 {
-    grid-column-start: 11;
-  }
-}
-
-@media (min-width: 768px) {
-  .mfe-layout-columns-col-md-11 {
+  .mfe-columns > .md-11 {
     grid-column-end: span 11;
   }
 }
 
 @media (min-width: 768px) {
-  .mfe-layout-columns-offset-md-11 {
-    grid-column-start: 12;
-  }
-}
-
-@media (min-width: 768px) {
-  .mfe-layout-columns-col-md-12 {
+  .mfe-columns > .md-12 {
     grid-column-end: span 12;
   }
 }
 
 @media (min-width: 768px) {
-  .mfe-layout-columns-offset-md-12 {
-    grid-column-start: 13;
+  .mfe-columns > .md-offset-0 {
+    grid-column-start: auto;
+  }
+}
+
+@media (min-width: 768px) {
+  .mfe-columns > .md-offset-1 {
+    grid-column-start: 2;
+  }
+}
+
+@media (min-width: 768px) {
+  .mfe-columns > .md-offset-2 {
+    grid-column-start: 3;
+  }
+}
+
+@media (min-width: 768px) {
+  .mfe-columns > .md-offset-3 {
+    grid-column-start: 4;
+  }
+}
+
+@media (min-width: 768px) {
+  .mfe-columns > .md-offset-4 {
+    grid-column-start: 5;
+  }
+}
+
+@media (min-width: 768px) {
+  .mfe-columns > .md-offset-5 {
+    grid-column-start: 6;
+  }
+}
+
+@media (min-width: 768px) {
+  .mfe-columns > .md-offset-6 {
+    grid-column-start: 7;
+  }
+}
+
+@media (min-width: 768px) {
+  .mfe-columns > .md-offset-7 {
+    grid-column-start: 8;
+  }
+}
+
+@media (min-width: 768px) {
+  .mfe-columns > .md-offset-8 {
+    grid-column-start: 9;
+  }
+}
+
+@media (min-width: 768px) {
+  .mfe-columns > .md-offset-9 {
+    grid-column-start: 10;
+  }
+}
+
+@media (min-width: 768px) {
+  .mfe-columns > .md-offset-10 {
+    grid-column-start: 11;
+  }
+}
+
+@media (min-width: 768px) {
+  .mfe-columns > .md-offset-11 {
+    grid-column-start: 12;
   }
 }
 
 @media (min-width: 1024px) {
-  .mfe-layout-columns-col-lg-1 {
+  .mfe-columns > .lg-1 {
     grid-column-end: span 1;
   }
 }
 
 @media (min-width: 1024px) {
-  .mfe-layout-columns-offset-lg-1 {
-    grid-column-start: 2;
-  }
-}
-
-@media (min-width: 1024px) {
-  .mfe-layout-columns-col-lg-2 {
+  .mfe-columns > .lg-2 {
     grid-column-end: span 2;
   }
 }
 
 @media (min-width: 1024px) {
-  .mfe-layout-columns-offset-lg-2 {
-    grid-column-start: 3;
-  }
-}
-
-@media (min-width: 1024px) {
-  .mfe-layout-columns-col-lg-3 {
+  .mfe-columns > .lg-3 {
     grid-column-end: span 3;
   }
 }
 
 @media (min-width: 1024px) {
-  .mfe-layout-columns-offset-lg-3 {
-    grid-column-start: 4;
-  }
-}
-
-@media (min-width: 1024px) {
-  .mfe-layout-columns-col-lg-4 {
+  .mfe-columns > .lg-4 {
     grid-column-end: span 4;
   }
 }
 
 @media (min-width: 1024px) {
-  .mfe-layout-columns-offset-lg-4 {
-    grid-column-start: 5;
-  }
-}
-
-@media (min-width: 1024px) {
-  .mfe-layout-columns-col-lg-5 {
+  .mfe-columns > .lg-5 {
     grid-column-end: span 5;
   }
 }
 
 @media (min-width: 1024px) {
-  .mfe-layout-columns-offset-lg-5 {
-    grid-column-start: 6;
-  }
-}
-
-@media (min-width: 1024px) {
-  .mfe-layout-columns-col-lg-6 {
+  .mfe-columns > .lg-6 {
     grid-column-end: span 6;
   }
 }
 
 @media (min-width: 1024px) {
-  .mfe-layout-columns-offset-lg-6 {
-    grid-column-start: 7;
-  }
-}
-
-@media (min-width: 1024px) {
-  .mfe-layout-columns-col-lg-7 {
+  .mfe-columns > .lg-7 {
     grid-column-end: span 7;
   }
 }
 
 @media (min-width: 1024px) {
-  .mfe-layout-columns-offset-lg-7 {
-    grid-column-start: 8;
-  }
-}
-
-@media (min-width: 1024px) {
-  .mfe-layout-columns-col-lg-8 {
+  .mfe-columns > .lg-8 {
     grid-column-end: span 8;
   }
 }
 
 @media (min-width: 1024px) {
-  .mfe-layout-columns-offset-lg-8 {
-    grid-column-start: 9;
-  }
-}
-
-@media (min-width: 1024px) {
-  .mfe-layout-columns-col-lg-9 {
+  .mfe-columns > .lg-9 {
     grid-column-end: span 9;
   }
 }
 
 @media (min-width: 1024px) {
-  .mfe-layout-columns-offset-lg-9 {
-    grid-column-start: 10;
-  }
-}
-
-@media (min-width: 1024px) {
-  .mfe-layout-columns-col-lg-10 {
+  .mfe-columns > .lg-10 {
     grid-column-end: span 10;
   }
 }
 
 @media (min-width: 1024px) {
-  .mfe-layout-columns-offset-lg-10 {
-    grid-column-start: 11;
-  }
-}
-
-@media (min-width: 1024px) {
-  .mfe-layout-columns-col-lg-11 {
+  .mfe-columns > .lg-11 {
     grid-column-end: span 11;
   }
 }
 
 @media (min-width: 1024px) {
-  .mfe-layout-columns-offset-lg-11 {
-    grid-column-start: 12;
-  }
-}
-
-@media (min-width: 1024px) {
-  .mfe-layout-columns-col-lg-12 {
+  .mfe-columns > .lg-12 {
     grid-column-end: span 12;
   }
 }
 
 @media (min-width: 1024px) {
-  .mfe-layout-columns-offset-lg-12 {
-    grid-column-start: 13;
+  .mfe-columns > .lg-offset-0 {
+    grid-column-start: auto;
+  }
+}
+
+@media (min-width: 1024px) {
+  .mfe-columns > .lg-offset-1 {
+    grid-column-start: 2;
+  }
+}
+
+@media (min-width: 1024px) {
+  .mfe-columns > .lg-offset-2 {
+    grid-column-start: 3;
+  }
+}
+
+@media (min-width: 1024px) {
+  .mfe-columns > .lg-offset-3 {
+    grid-column-start: 4;
+  }
+}
+
+@media (min-width: 1024px) {
+  .mfe-columns > .lg-offset-4 {
+    grid-column-start: 5;
+  }
+}
+
+@media (min-width: 1024px) {
+  .mfe-columns > .lg-offset-5 {
+    grid-column-start: 6;
+  }
+}
+
+@media (min-width: 1024px) {
+  .mfe-columns > .lg-offset-6 {
+    grid-column-start: 7;
+  }
+}
+
+@media (min-width: 1024px) {
+  .mfe-columns > .lg-offset-7 {
+    grid-column-start: 8;
+  }
+}
+
+@media (min-width: 1024px) {
+  .mfe-columns > .lg-offset-8 {
+    grid-column-start: 9;
+  }
+}
+
+@media (min-width: 1024px) {
+  .mfe-columns > .lg-offset-9 {
+    grid-column-start: 10;
+  }
+}
+
+@media (min-width: 1024px) {
+  .mfe-columns > .lg-offset-10 {
+    grid-column-start: 11;
+  }
+}
+
+@media (min-width: 1024px) {
+  .mfe-columns > .lg-offset-11 {
+    grid-column-start: 12;
   }
 }
 
 @media (min-width: 1280px) {
-  .mfe-layout-columns-col-xl-1 {
+  .mfe-columns > .xl-1 {
     grid-column-end: span 1;
   }
 }
 
 @media (min-width: 1280px) {
-  .mfe-layout-columns-offset-xl-1 {
-    grid-column-start: 2;
-  }
-}
-
-@media (min-width: 1280px) {
-  .mfe-layout-columns-col-xl-2 {
+  .mfe-columns > .xl-2 {
     grid-column-end: span 2;
   }
 }
 
 @media (min-width: 1280px) {
-  .mfe-layout-columns-offset-xl-2 {
-    grid-column-start: 3;
-  }
-}
-
-@media (min-width: 1280px) {
-  .mfe-layout-columns-col-xl-3 {
+  .mfe-columns > .xl-3 {
     grid-column-end: span 3;
   }
 }
 
 @media (min-width: 1280px) {
-  .mfe-layout-columns-offset-xl-3 {
-    grid-column-start: 4;
-  }
-}
-
-@media (min-width: 1280px) {
-  .mfe-layout-columns-col-xl-4 {
+  .mfe-columns > .xl-4 {
     grid-column-end: span 4;
   }
 }
 
 @media (min-width: 1280px) {
-  .mfe-layout-columns-offset-xl-4 {
-    grid-column-start: 5;
-  }
-}
-
-@media (min-width: 1280px) {
-  .mfe-layout-columns-col-xl-5 {
+  .mfe-columns > .xl-5 {
     grid-column-end: span 5;
   }
 }
 
 @media (min-width: 1280px) {
-  .mfe-layout-columns-offset-xl-5 {
-    grid-column-start: 6;
-  }
-}
-
-@media (min-width: 1280px) {
-  .mfe-layout-columns-col-xl-6 {
+  .mfe-columns > .xl-6 {
     grid-column-end: span 6;
   }
 }
 
 @media (min-width: 1280px) {
-  .mfe-layout-columns-offset-xl-6 {
-    grid-column-start: 7;
-  }
-}
-
-@media (min-width: 1280px) {
-  .mfe-layout-columns-col-xl-7 {
+  .mfe-columns > .xl-7 {
     grid-column-end: span 7;
   }
 }
 
 @media (min-width: 1280px) {
-  .mfe-layout-columns-offset-xl-7 {
-    grid-column-start: 8;
-  }
-}
-
-@media (min-width: 1280px) {
-  .mfe-layout-columns-col-xl-8 {
+  .mfe-columns > .xl-8 {
     grid-column-end: span 8;
   }
 }
 
 @media (min-width: 1280px) {
-  .mfe-layout-columns-offset-xl-8 {
-    grid-column-start: 9;
-  }
-}
-
-@media (min-width: 1280px) {
-  .mfe-layout-columns-col-xl-9 {
+  .mfe-columns > .xl-9 {
     grid-column-end: span 9;
   }
 }
 
 @media (min-width: 1280px) {
-  .mfe-layout-columns-offset-xl-9 {
-    grid-column-start: 10;
-  }
-}
-
-@media (min-width: 1280px) {
-  .mfe-layout-columns-col-xl-10 {
+  .mfe-columns > .xl-10 {
     grid-column-end: span 10;
   }
 }
 
 @media (min-width: 1280px) {
-  .mfe-layout-columns-offset-xl-10 {
-    grid-column-start: 11;
-  }
-}
-
-@media (min-width: 1280px) {
-  .mfe-layout-columns-col-xl-11 {
+  .mfe-columns > .xl-11 {
     grid-column-end: span 11;
   }
 }
 
 @media (min-width: 1280px) {
-  .mfe-layout-columns-offset-xl-11 {
-    grid-column-start: 12;
-  }
-}
-
-@media (min-width: 1280px) {
-  .mfe-layout-columns-col-xl-12 {
+  .mfe-columns > .xl-12 {
     grid-column-end: span 12;
   }
 }
 
 @media (min-width: 1280px) {
-  .mfe-layout-columns-offset-xl-12 {
-    grid-column-start: 13;
+  .mfe-columns > .xl-offset-0 {
+    grid-column-start: auto;
+  }
+}
+
+@media (min-width: 1280px) {
+  .mfe-columns > .xl-offset-1 {
+    grid-column-start: 2;
+  }
+}
+
+@media (min-width: 1280px) {
+  .mfe-columns > .xl-offset-2 {
+    grid-column-start: 3;
+  }
+}
+
+@media (min-width: 1280px) {
+  .mfe-columns > .xl-offset-3 {
+    grid-column-start: 4;
+  }
+}
+
+@media (min-width: 1280px) {
+  .mfe-columns > .xl-offset-4 {
+    grid-column-start: 5;
+  }
+}
+
+@media (min-width: 1280px) {
+  .mfe-columns > .xl-offset-5 {
+    grid-column-start: 6;
+  }
+}
+
+@media (min-width: 1280px) {
+  .mfe-columns > .xl-offset-6 {
+    grid-column-start: 7;
+  }
+}
+
+@media (min-width: 1280px) {
+  .mfe-columns > .xl-offset-7 {
+    grid-column-start: 8;
+  }
+}
+
+@media (min-width: 1280px) {
+  .mfe-columns > .xl-offset-8 {
+    grid-column-start: 9;
+  }
+}
+
+@media (min-width: 1280px) {
+  .mfe-columns > .xl-offset-9 {
+    grid-column-start: 10;
+  }
+}
+
+@media (min-width: 1280px) {
+  .mfe-columns > .xl-offset-10 {
+    grid-column-start: 11;
+  }
+}
+
+@media (min-width: 1280px) {
+  .mfe-columns > .xl-offset-11 {
+    grid-column-start: 12;
   }
 }
 
@@ -2661,222 +2694,28 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
   {
     "declarations": [
       {
-        "property": "grid-column-end",
-        "value": "span 1",
+        "property": "display",
+        "value": "grid",
       },
-    ],
-    "kind": "rule",
-    "selector": ".dt-layout-columns-col-xs-1",
-  },
-  {
-    "declarations": [
       {
-        "property": "grid-column-start",
-        "value": "2",
+        "property": "grid-template-columns",
+        "value": "repeat(12, minmax(0, 1fr))",
       },
-    ],
-    "kind": "rule",
-    "selector": ".dt-layout-columns-offset-xs-1",
-  },
-  {
-    "declarations": [
       {
-        "property": "grid-column-end",
-        "value": "span 2",
+        "property": "column-gap",
+        "ref": "--dt-layout-columns-gutter",
+        "resolved": "16px",
+        "value": "var(--dt-layout-columns-gutter)",
       },
-    ],
-    "kind": "rule",
-    "selector": ".dt-layout-columns-col-xs-2",
-  },
-  {
-    "declarations": [
       {
-        "property": "grid-column-start",
-        "value": "3",
+        "property": "padding-inline",
+        "ref": "--dt-layout-columns-inset",
+        "resolved": "0px",
+        "value": "var(--dt-layout-columns-inset)",
       },
     ],
     "kind": "rule",
-    "selector": ".dt-layout-columns-offset-xs-2",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-end",
-        "value": "span 3",
-      },
-    ],
-    "kind": "rule",
-    "selector": ".dt-layout-columns-col-xs-3",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "4",
-      },
-    ],
-    "kind": "rule",
-    "selector": ".dt-layout-columns-offset-xs-3",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-end",
-        "value": "span 4",
-      },
-    ],
-    "kind": "rule",
-    "selector": ".dt-layout-columns-col-xs-4",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "5",
-      },
-    ],
-    "kind": "rule",
-    "selector": ".dt-layout-columns-offset-xs-4",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-end",
-        "value": "span 5",
-      },
-    ],
-    "kind": "rule",
-    "selector": ".dt-layout-columns-col-xs-5",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "6",
-      },
-    ],
-    "kind": "rule",
-    "selector": ".dt-layout-columns-offset-xs-5",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-end",
-        "value": "span 6",
-      },
-    ],
-    "kind": "rule",
-    "selector": ".dt-layout-columns-col-xs-6",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "7",
-      },
-    ],
-    "kind": "rule",
-    "selector": ".dt-layout-columns-offset-xs-6",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-end",
-        "value": "span 7",
-      },
-    ],
-    "kind": "rule",
-    "selector": ".dt-layout-columns-col-xs-7",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "8",
-      },
-    ],
-    "kind": "rule",
-    "selector": ".dt-layout-columns-offset-xs-7",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-end",
-        "value": "span 8",
-      },
-    ],
-    "kind": "rule",
-    "selector": ".dt-layout-columns-col-xs-8",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "9",
-      },
-    ],
-    "kind": "rule",
-    "selector": ".dt-layout-columns-offset-xs-8",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-end",
-        "value": "span 9",
-      },
-    ],
-    "kind": "rule",
-    "selector": ".dt-layout-columns-col-xs-9",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "10",
-      },
-    ],
-    "kind": "rule",
-    "selector": ".dt-layout-columns-offset-xs-9",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-end",
-        "value": "span 10",
-      },
-    ],
-    "kind": "rule",
-    "selector": ".dt-layout-columns-col-xs-10",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "11",
-      },
-    ],
-    "kind": "rule",
-    "selector": ".dt-layout-columns-offset-xs-10",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-end",
-        "value": "span 11",
-      },
-    ],
-    "kind": "rule",
-    "selector": ".dt-layout-columns-col-xs-11",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "12",
-      },
-    ],
-    "kind": "rule",
-    "selector": ".dt-layout-columns-offset-xs-11",
+    "selector": ".dt-columns",
   },
   {
     "declarations": [
@@ -2886,17 +2725,247 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
       },
     ],
     "kind": "rule",
-    "selector": ".dt-layout-columns-col-xs-12",
+    "selector": ":where(.dt-columns > *)",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-end",
+        "value": "span 1",
+      },
+    ],
+    "kind": "rule",
+    "selector": ".dt-columns > .span-1",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-end",
+        "value": "span 2",
+      },
+    ],
+    "kind": "rule",
+    "selector": ".dt-columns > .span-2",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-end",
+        "value": "span 3",
+      },
+    ],
+    "kind": "rule",
+    "selector": ".dt-columns > .span-3",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-end",
+        "value": "span 4",
+      },
+    ],
+    "kind": "rule",
+    "selector": ".dt-columns > .span-4",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-end",
+        "value": "span 5",
+      },
+    ],
+    "kind": "rule",
+    "selector": ".dt-columns > .span-5",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-end",
+        "value": "span 6",
+      },
+    ],
+    "kind": "rule",
+    "selector": ".dt-columns > .span-6",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-end",
+        "value": "span 7",
+      },
+    ],
+    "kind": "rule",
+    "selector": ".dt-columns > .span-7",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-end",
+        "value": "span 8",
+      },
+    ],
+    "kind": "rule",
+    "selector": ".dt-columns > .span-8",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-end",
+        "value": "span 9",
+      },
+    ],
+    "kind": "rule",
+    "selector": ".dt-columns > .span-9",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-end",
+        "value": "span 10",
+      },
+    ],
+    "kind": "rule",
+    "selector": ".dt-columns > .span-10",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-end",
+        "value": "span 11",
+      },
+    ],
+    "kind": "rule",
+    "selector": ".dt-columns > .span-11",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-end",
+        "value": "span 12",
+      },
+    ],
+    "kind": "rule",
+    "selector": ".dt-columns > .span-12",
   },
   {
     "declarations": [
       {
         "property": "grid-column-start",
-        "value": "13",
+        "value": "auto",
       },
     ],
     "kind": "rule",
-    "selector": ".dt-layout-columns-offset-xs-12",
+    "selector": ".dt-columns > .offset-0",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "2",
+      },
+    ],
+    "kind": "rule",
+    "selector": ".dt-columns > .offset-1",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "3",
+      },
+    ],
+    "kind": "rule",
+    "selector": ".dt-columns > .offset-2",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "4",
+      },
+    ],
+    "kind": "rule",
+    "selector": ".dt-columns > .offset-3",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "5",
+      },
+    ],
+    "kind": "rule",
+    "selector": ".dt-columns > .offset-4",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "6",
+      },
+    ],
+    "kind": "rule",
+    "selector": ".dt-columns > .offset-5",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "7",
+      },
+    ],
+    "kind": "rule",
+    "selector": ".dt-columns > .offset-6",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "8",
+      },
+    ],
+    "kind": "rule",
+    "selector": ".dt-columns > .offset-7",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "9",
+      },
+    ],
+    "kind": "rule",
+    "selector": ".dt-columns > .offset-8",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "10",
+      },
+    ],
+    "kind": "rule",
+    "selector": ".dt-columns > .offset-9",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "11",
+      },
+    ],
+    "kind": "rule",
+    "selector": ".dt-columns > .offset-10",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "12",
+      },
+    ],
+    "kind": "rule",
+    "selector": ".dt-columns > .offset-11",
   },
   {
     "declarations": [
@@ -2907,18 +2976,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 576px)",
-    "selector": ".dt-layout-columns-col-sm-1",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "2",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 576px)",
-    "selector": ".dt-layout-columns-offset-sm-1",
+    "selector": ".dt-columns > .sm-1",
   },
   {
     "declarations": [
@@ -2929,18 +2987,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 576px)",
-    "selector": ".dt-layout-columns-col-sm-2",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "3",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 576px)",
-    "selector": ".dt-layout-columns-offset-sm-2",
+    "selector": ".dt-columns > .sm-2",
   },
   {
     "declarations": [
@@ -2951,18 +2998,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 576px)",
-    "selector": ".dt-layout-columns-col-sm-3",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "4",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 576px)",
-    "selector": ".dt-layout-columns-offset-sm-3",
+    "selector": ".dt-columns > .sm-3",
   },
   {
     "declarations": [
@@ -2973,18 +3009,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 576px)",
-    "selector": ".dt-layout-columns-col-sm-4",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "5",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 576px)",
-    "selector": ".dt-layout-columns-offset-sm-4",
+    "selector": ".dt-columns > .sm-4",
   },
   {
     "declarations": [
@@ -2995,18 +3020,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 576px)",
-    "selector": ".dt-layout-columns-col-sm-5",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "6",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 576px)",
-    "selector": ".dt-layout-columns-offset-sm-5",
+    "selector": ".dt-columns > .sm-5",
   },
   {
     "declarations": [
@@ -3017,18 +3031,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 576px)",
-    "selector": ".dt-layout-columns-col-sm-6",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "7",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 576px)",
-    "selector": ".dt-layout-columns-offset-sm-6",
+    "selector": ".dt-columns > .sm-6",
   },
   {
     "declarations": [
@@ -3039,18 +3042,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 576px)",
-    "selector": ".dt-layout-columns-col-sm-7",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "8",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 576px)",
-    "selector": ".dt-layout-columns-offset-sm-7",
+    "selector": ".dt-columns > .sm-7",
   },
   {
     "declarations": [
@@ -3061,18 +3053,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 576px)",
-    "selector": ".dt-layout-columns-col-sm-8",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "9",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 576px)",
-    "selector": ".dt-layout-columns-offset-sm-8",
+    "selector": ".dt-columns > .sm-8",
   },
   {
     "declarations": [
@@ -3083,18 +3064,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 576px)",
-    "selector": ".dt-layout-columns-col-sm-9",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "10",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 576px)",
-    "selector": ".dt-layout-columns-offset-sm-9",
+    "selector": ".dt-columns > .sm-9",
   },
   {
     "declarations": [
@@ -3105,18 +3075,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 576px)",
-    "selector": ".dt-layout-columns-col-sm-10",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "11",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 576px)",
-    "selector": ".dt-layout-columns-offset-sm-10",
+    "selector": ".dt-columns > .sm-10",
   },
   {
     "declarations": [
@@ -3127,18 +3086,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 576px)",
-    "selector": ".dt-layout-columns-col-sm-11",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "12",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 576px)",
-    "selector": ".dt-layout-columns-offset-sm-11",
+    "selector": ".dt-columns > .sm-11",
   },
   {
     "declarations": [
@@ -3149,18 +3097,139 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 576px)",
-    "selector": ".dt-layout-columns-col-sm-12",
+    "selector": ".dt-columns > .sm-12",
   },
   {
     "declarations": [
       {
         "property": "grid-column-start",
-        "value": "13",
+        "value": "auto",
       },
     ],
     "kind": "rule",
     "media": "@media (min-width: 576px)",
-    "selector": ".dt-layout-columns-offset-sm-12",
+    "selector": ".dt-columns > .sm-offset-0",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "2",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 576px)",
+    "selector": ".dt-columns > .sm-offset-1",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "3",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 576px)",
+    "selector": ".dt-columns > .sm-offset-2",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "4",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 576px)",
+    "selector": ".dt-columns > .sm-offset-3",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "5",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 576px)",
+    "selector": ".dt-columns > .sm-offset-4",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "6",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 576px)",
+    "selector": ".dt-columns > .sm-offset-5",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "7",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 576px)",
+    "selector": ".dt-columns > .sm-offset-6",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "8",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 576px)",
+    "selector": ".dt-columns > .sm-offset-7",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "9",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 576px)",
+    "selector": ".dt-columns > .sm-offset-8",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "10",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 576px)",
+    "selector": ".dt-columns > .sm-offset-9",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "11",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 576px)",
+    "selector": ".dt-columns > .sm-offset-10",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "12",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 576px)",
+    "selector": ".dt-columns > .sm-offset-11",
   },
   {
     "declarations": [
@@ -3171,18 +3240,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 768px)",
-    "selector": ".dt-layout-columns-col-md-1",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "2",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 768px)",
-    "selector": ".dt-layout-columns-offset-md-1",
+    "selector": ".dt-columns > .md-1",
   },
   {
     "declarations": [
@@ -3193,18 +3251,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 768px)",
-    "selector": ".dt-layout-columns-col-md-2",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "3",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 768px)",
-    "selector": ".dt-layout-columns-offset-md-2",
+    "selector": ".dt-columns > .md-2",
   },
   {
     "declarations": [
@@ -3215,18 +3262,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 768px)",
-    "selector": ".dt-layout-columns-col-md-3",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "4",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 768px)",
-    "selector": ".dt-layout-columns-offset-md-3",
+    "selector": ".dt-columns > .md-3",
   },
   {
     "declarations": [
@@ -3237,18 +3273,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 768px)",
-    "selector": ".dt-layout-columns-col-md-4",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "5",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 768px)",
-    "selector": ".dt-layout-columns-offset-md-4",
+    "selector": ".dt-columns > .md-4",
   },
   {
     "declarations": [
@@ -3259,18 +3284,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 768px)",
-    "selector": ".dt-layout-columns-col-md-5",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "6",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 768px)",
-    "selector": ".dt-layout-columns-offset-md-5",
+    "selector": ".dt-columns > .md-5",
   },
   {
     "declarations": [
@@ -3281,18 +3295,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 768px)",
-    "selector": ".dt-layout-columns-col-md-6",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "7",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 768px)",
-    "selector": ".dt-layout-columns-offset-md-6",
+    "selector": ".dt-columns > .md-6",
   },
   {
     "declarations": [
@@ -3303,18 +3306,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 768px)",
-    "selector": ".dt-layout-columns-col-md-7",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "8",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 768px)",
-    "selector": ".dt-layout-columns-offset-md-7",
+    "selector": ".dt-columns > .md-7",
   },
   {
     "declarations": [
@@ -3325,18 +3317,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 768px)",
-    "selector": ".dt-layout-columns-col-md-8",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "9",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 768px)",
-    "selector": ".dt-layout-columns-offset-md-8",
+    "selector": ".dt-columns > .md-8",
   },
   {
     "declarations": [
@@ -3347,18 +3328,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 768px)",
-    "selector": ".dt-layout-columns-col-md-9",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "10",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 768px)",
-    "selector": ".dt-layout-columns-offset-md-9",
+    "selector": ".dt-columns > .md-9",
   },
   {
     "declarations": [
@@ -3369,18 +3339,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 768px)",
-    "selector": ".dt-layout-columns-col-md-10",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "11",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 768px)",
-    "selector": ".dt-layout-columns-offset-md-10",
+    "selector": ".dt-columns > .md-10",
   },
   {
     "declarations": [
@@ -3391,18 +3350,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 768px)",
-    "selector": ".dt-layout-columns-col-md-11",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "12",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 768px)",
-    "selector": ".dt-layout-columns-offset-md-11",
+    "selector": ".dt-columns > .md-11",
   },
   {
     "declarations": [
@@ -3413,18 +3361,139 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 768px)",
-    "selector": ".dt-layout-columns-col-md-12",
+    "selector": ".dt-columns > .md-12",
   },
   {
     "declarations": [
       {
         "property": "grid-column-start",
-        "value": "13",
+        "value": "auto",
       },
     ],
     "kind": "rule",
     "media": "@media (min-width: 768px)",
-    "selector": ".dt-layout-columns-offset-md-12",
+    "selector": ".dt-columns > .md-offset-0",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "2",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 768px)",
+    "selector": ".dt-columns > .md-offset-1",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "3",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 768px)",
+    "selector": ".dt-columns > .md-offset-2",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "4",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 768px)",
+    "selector": ".dt-columns > .md-offset-3",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "5",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 768px)",
+    "selector": ".dt-columns > .md-offset-4",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "6",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 768px)",
+    "selector": ".dt-columns > .md-offset-5",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "7",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 768px)",
+    "selector": ".dt-columns > .md-offset-6",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "8",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 768px)",
+    "selector": ".dt-columns > .md-offset-7",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "9",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 768px)",
+    "selector": ".dt-columns > .md-offset-8",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "10",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 768px)",
+    "selector": ".dt-columns > .md-offset-9",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "11",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 768px)",
+    "selector": ".dt-columns > .md-offset-10",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "12",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 768px)",
+    "selector": ".dt-columns > .md-offset-11",
   },
   {
     "declarations": [
@@ -3435,18 +3504,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 1024px)",
-    "selector": ".dt-layout-columns-col-lg-1",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "2",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 1024px)",
-    "selector": ".dt-layout-columns-offset-lg-1",
+    "selector": ".dt-columns > .lg-1",
   },
   {
     "declarations": [
@@ -3457,18 +3515,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 1024px)",
-    "selector": ".dt-layout-columns-col-lg-2",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "3",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 1024px)",
-    "selector": ".dt-layout-columns-offset-lg-2",
+    "selector": ".dt-columns > .lg-2",
   },
   {
     "declarations": [
@@ -3479,18 +3526,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 1024px)",
-    "selector": ".dt-layout-columns-col-lg-3",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "4",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 1024px)",
-    "selector": ".dt-layout-columns-offset-lg-3",
+    "selector": ".dt-columns > .lg-3",
   },
   {
     "declarations": [
@@ -3501,18 +3537,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 1024px)",
-    "selector": ".dt-layout-columns-col-lg-4",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "5",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 1024px)",
-    "selector": ".dt-layout-columns-offset-lg-4",
+    "selector": ".dt-columns > .lg-4",
   },
   {
     "declarations": [
@@ -3523,18 +3548,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 1024px)",
-    "selector": ".dt-layout-columns-col-lg-5",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "6",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 1024px)",
-    "selector": ".dt-layout-columns-offset-lg-5",
+    "selector": ".dt-columns > .lg-5",
   },
   {
     "declarations": [
@@ -3545,18 +3559,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 1024px)",
-    "selector": ".dt-layout-columns-col-lg-6",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "7",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 1024px)",
-    "selector": ".dt-layout-columns-offset-lg-6",
+    "selector": ".dt-columns > .lg-6",
   },
   {
     "declarations": [
@@ -3567,18 +3570,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 1024px)",
-    "selector": ".dt-layout-columns-col-lg-7",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "8",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 1024px)",
-    "selector": ".dt-layout-columns-offset-lg-7",
+    "selector": ".dt-columns > .lg-7",
   },
   {
     "declarations": [
@@ -3589,18 +3581,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 1024px)",
-    "selector": ".dt-layout-columns-col-lg-8",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "9",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 1024px)",
-    "selector": ".dt-layout-columns-offset-lg-8",
+    "selector": ".dt-columns > .lg-8",
   },
   {
     "declarations": [
@@ -3611,18 +3592,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 1024px)",
-    "selector": ".dt-layout-columns-col-lg-9",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "10",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 1024px)",
-    "selector": ".dt-layout-columns-offset-lg-9",
+    "selector": ".dt-columns > .lg-9",
   },
   {
     "declarations": [
@@ -3633,18 +3603,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 1024px)",
-    "selector": ".dt-layout-columns-col-lg-10",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "11",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 1024px)",
-    "selector": ".dt-layout-columns-offset-lg-10",
+    "selector": ".dt-columns > .lg-10",
   },
   {
     "declarations": [
@@ -3655,18 +3614,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 1024px)",
-    "selector": ".dt-layout-columns-col-lg-11",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "12",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 1024px)",
-    "selector": ".dt-layout-columns-offset-lg-11",
+    "selector": ".dt-columns > .lg-11",
   },
   {
     "declarations": [
@@ -3677,18 +3625,139 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 1024px)",
-    "selector": ".dt-layout-columns-col-lg-12",
+    "selector": ".dt-columns > .lg-12",
   },
   {
     "declarations": [
       {
         "property": "grid-column-start",
-        "value": "13",
+        "value": "auto",
       },
     ],
     "kind": "rule",
     "media": "@media (min-width: 1024px)",
-    "selector": ".dt-layout-columns-offset-lg-12",
+    "selector": ".dt-columns > .lg-offset-0",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "2",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 1024px)",
+    "selector": ".dt-columns > .lg-offset-1",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "3",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 1024px)",
+    "selector": ".dt-columns > .lg-offset-2",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "4",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 1024px)",
+    "selector": ".dt-columns > .lg-offset-3",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "5",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 1024px)",
+    "selector": ".dt-columns > .lg-offset-4",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "6",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 1024px)",
+    "selector": ".dt-columns > .lg-offset-5",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "7",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 1024px)",
+    "selector": ".dt-columns > .lg-offset-6",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "8",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 1024px)",
+    "selector": ".dt-columns > .lg-offset-7",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "9",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 1024px)",
+    "selector": ".dt-columns > .lg-offset-8",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "10",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 1024px)",
+    "selector": ".dt-columns > .lg-offset-9",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "11",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 1024px)",
+    "selector": ".dt-columns > .lg-offset-10",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "12",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 1024px)",
+    "selector": ".dt-columns > .lg-offset-11",
   },
   {
     "declarations": [
@@ -3699,18 +3768,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 1280px)",
-    "selector": ".dt-layout-columns-col-xl-1",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "2",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 1280px)",
-    "selector": ".dt-layout-columns-offset-xl-1",
+    "selector": ".dt-columns > .xl-1",
   },
   {
     "declarations": [
@@ -3721,18 +3779,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 1280px)",
-    "selector": ".dt-layout-columns-col-xl-2",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "3",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 1280px)",
-    "selector": ".dt-layout-columns-offset-xl-2",
+    "selector": ".dt-columns > .xl-2",
   },
   {
     "declarations": [
@@ -3743,18 +3790,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 1280px)",
-    "selector": ".dt-layout-columns-col-xl-3",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "4",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 1280px)",
-    "selector": ".dt-layout-columns-offset-xl-3",
+    "selector": ".dt-columns > .xl-3",
   },
   {
     "declarations": [
@@ -3765,18 +3801,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 1280px)",
-    "selector": ".dt-layout-columns-col-xl-4",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "5",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 1280px)",
-    "selector": ".dt-layout-columns-offset-xl-4",
+    "selector": ".dt-columns > .xl-4",
   },
   {
     "declarations": [
@@ -3787,18 +3812,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 1280px)",
-    "selector": ".dt-layout-columns-col-xl-5",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "6",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 1280px)",
-    "selector": ".dt-layout-columns-offset-xl-5",
+    "selector": ".dt-columns > .xl-5",
   },
   {
     "declarations": [
@@ -3809,18 +3823,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 1280px)",
-    "selector": ".dt-layout-columns-col-xl-6",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "7",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 1280px)",
-    "selector": ".dt-layout-columns-offset-xl-6",
+    "selector": ".dt-columns > .xl-6",
   },
   {
     "declarations": [
@@ -3831,18 +3834,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 1280px)",
-    "selector": ".dt-layout-columns-col-xl-7",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "8",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 1280px)",
-    "selector": ".dt-layout-columns-offset-xl-7",
+    "selector": ".dt-columns > .xl-7",
   },
   {
     "declarations": [
@@ -3853,18 +3845,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 1280px)",
-    "selector": ".dt-layout-columns-col-xl-8",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "9",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 1280px)",
-    "selector": ".dt-layout-columns-offset-xl-8",
+    "selector": ".dt-columns > .xl-8",
   },
   {
     "declarations": [
@@ -3875,18 +3856,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 1280px)",
-    "selector": ".dt-layout-columns-col-xl-9",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "10",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 1280px)",
-    "selector": ".dt-layout-columns-offset-xl-9",
+    "selector": ".dt-columns > .xl-9",
   },
   {
     "declarations": [
@@ -3897,18 +3867,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 1280px)",
-    "selector": ".dt-layout-columns-col-xl-10",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "11",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 1280px)",
-    "selector": ".dt-layout-columns-offset-xl-10",
+    "selector": ".dt-columns > .xl-10",
   },
   {
     "declarations": [
@@ -3919,18 +3878,7 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 1280px)",
-    "selector": ".dt-layout-columns-col-xl-11",
-  },
-  {
-    "declarations": [
-      {
-        "property": "grid-column-start",
-        "value": "12",
-      },
-    ],
-    "kind": "rule",
-    "media": "@media (min-width: 1280px)",
-    "selector": ".dt-layout-columns-offset-xl-11",
+    "selector": ".dt-columns > .xl-11",
   },
   {
     "declarations": [
@@ -3941,18 +3889,139 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
     ],
     "kind": "rule",
     "media": "@media (min-width: 1280px)",
-    "selector": ".dt-layout-columns-col-xl-12",
+    "selector": ".dt-columns > .xl-12",
   },
   {
     "declarations": [
       {
         "property": "grid-column-start",
-        "value": "13",
+        "value": "auto",
       },
     ],
     "kind": "rule",
     "media": "@media (min-width: 1280px)",
-    "selector": ".dt-layout-columns-offset-xl-12",
+    "selector": ".dt-columns > .xl-offset-0",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "2",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 1280px)",
+    "selector": ".dt-columns > .xl-offset-1",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "3",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 1280px)",
+    "selector": ".dt-columns > .xl-offset-2",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "4",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 1280px)",
+    "selector": ".dt-columns > .xl-offset-3",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "5",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 1280px)",
+    "selector": ".dt-columns > .xl-offset-4",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "6",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 1280px)",
+    "selector": ".dt-columns > .xl-offset-5",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "7",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 1280px)",
+    "selector": ".dt-columns > .xl-offset-6",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "8",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 1280px)",
+    "selector": ".dt-columns > .xl-offset-7",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "9",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 1280px)",
+    "selector": ".dt-columns > .xl-offset-8",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "10",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 1280px)",
+    "selector": ".dt-columns > .xl-offset-9",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "11",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 1280px)",
+    "selector": ".dt-columns > .xl-offset-10",
+  },
+  {
+    "declarations": [
+      {
+        "property": "grid-column-start",
+        "value": "12",
+      },
+    ],
+    "kind": "rule",
+    "media": "@media (min-width: 1280px)",
+    "selector": ".dt-columns > .xl-offset-11",
   },
   {
     "declarations": [
@@ -4455,675 +4524,686 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
 `;
 
 exports[`golden output — current-behavior baseline > layout > recipesCss 1`] = `
-".dt-layout-columns-col-xs-1 {
-  grid-column-end: span 1;
+".dt-columns {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--dt-layout-columns-gutter);
+  padding-inline: var(--dt-layout-columns-inset);
 }
 
-.dt-layout-columns-offset-xs-1 {
-  grid-column-start: 2;
-}
-
-.dt-layout-columns-col-xs-2 {
-  grid-column-end: span 2;
-}
-
-.dt-layout-columns-offset-xs-2 {
-  grid-column-start: 3;
-}
-
-.dt-layout-columns-col-xs-3 {
-  grid-column-end: span 3;
-}
-
-.dt-layout-columns-offset-xs-3 {
-  grid-column-start: 4;
-}
-
-.dt-layout-columns-col-xs-4 {
-  grid-column-end: span 4;
-}
-
-.dt-layout-columns-offset-xs-4 {
-  grid-column-start: 5;
-}
-
-.dt-layout-columns-col-xs-5 {
-  grid-column-end: span 5;
-}
-
-.dt-layout-columns-offset-xs-5 {
-  grid-column-start: 6;
-}
-
-.dt-layout-columns-col-xs-6 {
-  grid-column-end: span 6;
-}
-
-.dt-layout-columns-offset-xs-6 {
-  grid-column-start: 7;
-}
-
-.dt-layout-columns-col-xs-7 {
-  grid-column-end: span 7;
-}
-
-.dt-layout-columns-offset-xs-7 {
-  grid-column-start: 8;
-}
-
-.dt-layout-columns-col-xs-8 {
-  grid-column-end: span 8;
-}
-
-.dt-layout-columns-offset-xs-8 {
-  grid-column-start: 9;
-}
-
-.dt-layout-columns-col-xs-9 {
-  grid-column-end: span 9;
-}
-
-.dt-layout-columns-offset-xs-9 {
-  grid-column-start: 10;
-}
-
-.dt-layout-columns-col-xs-10 {
-  grid-column-end: span 10;
-}
-
-.dt-layout-columns-offset-xs-10 {
-  grid-column-start: 11;
-}
-
-.dt-layout-columns-col-xs-11 {
-  grid-column-end: span 11;
-}
-
-.dt-layout-columns-offset-xs-11 {
-  grid-column-start: 12;
-}
-
-.dt-layout-columns-col-xs-12 {
+:where(.dt-columns > *) {
   grid-column-end: span 12;
 }
 
-.dt-layout-columns-offset-xs-12 {
-  grid-column-start: 13;
+.dt-columns > .span-1 {
+  grid-column-end: span 1;
+}
+
+.dt-columns > .span-2 {
+  grid-column-end: span 2;
+}
+
+.dt-columns > .span-3 {
+  grid-column-end: span 3;
+}
+
+.dt-columns > .span-4 {
+  grid-column-end: span 4;
+}
+
+.dt-columns > .span-5 {
+  grid-column-end: span 5;
+}
+
+.dt-columns > .span-6 {
+  grid-column-end: span 6;
+}
+
+.dt-columns > .span-7 {
+  grid-column-end: span 7;
+}
+
+.dt-columns > .span-8 {
+  grid-column-end: span 8;
+}
+
+.dt-columns > .span-9 {
+  grid-column-end: span 9;
+}
+
+.dt-columns > .span-10 {
+  grid-column-end: span 10;
+}
+
+.dt-columns > .span-11 {
+  grid-column-end: span 11;
+}
+
+.dt-columns > .span-12 {
+  grid-column-end: span 12;
+}
+
+.dt-columns > .offset-0 {
+  grid-column-start: auto;
+}
+
+.dt-columns > .offset-1 {
+  grid-column-start: 2;
+}
+
+.dt-columns > .offset-2 {
+  grid-column-start: 3;
+}
+
+.dt-columns > .offset-3 {
+  grid-column-start: 4;
+}
+
+.dt-columns > .offset-4 {
+  grid-column-start: 5;
+}
+
+.dt-columns > .offset-5 {
+  grid-column-start: 6;
+}
+
+.dt-columns > .offset-6 {
+  grid-column-start: 7;
+}
+
+.dt-columns > .offset-7 {
+  grid-column-start: 8;
+}
+
+.dt-columns > .offset-8 {
+  grid-column-start: 9;
+}
+
+.dt-columns > .offset-9 {
+  grid-column-start: 10;
+}
+
+.dt-columns > .offset-10 {
+  grid-column-start: 11;
+}
+
+.dt-columns > .offset-11 {
+  grid-column-start: 12;
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-col-sm-1 {
+  .dt-columns > .sm-1 {
     grid-column-end: span 1;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-1 {
-    grid-column-start: 2;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-2 {
+  .dt-columns > .sm-2 {
     grid-column-end: span 2;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-2 {
-    grid-column-start: 3;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-3 {
+  .dt-columns > .sm-3 {
     grid-column-end: span 3;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-3 {
-    grid-column-start: 4;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-4 {
+  .dt-columns > .sm-4 {
     grid-column-end: span 4;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-4 {
-    grid-column-start: 5;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-5 {
+  .dt-columns > .sm-5 {
     grid-column-end: span 5;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-5 {
-    grid-column-start: 6;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-6 {
+  .dt-columns > .sm-6 {
     grid-column-end: span 6;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-6 {
-    grid-column-start: 7;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-7 {
+  .dt-columns > .sm-7 {
     grid-column-end: span 7;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-7 {
-    grid-column-start: 8;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-8 {
+  .dt-columns > .sm-8 {
     grid-column-end: span 8;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-8 {
-    grid-column-start: 9;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-9 {
+  .dt-columns > .sm-9 {
     grid-column-end: span 9;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-9 {
-    grid-column-start: 10;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-10 {
+  .dt-columns > .sm-10 {
     grid-column-end: span 10;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-10 {
-    grid-column-start: 11;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-11 {
+  .dt-columns > .sm-11 {
     grid-column-end: span 11;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-11 {
-    grid-column-start: 12;
-  }
-}
-
-@media (min-width: 576px) {
-  .dt-layout-columns-col-sm-12 {
+  .dt-columns > .sm-12 {
     grid-column-end: span 12;
   }
 }
 
 @media (min-width: 576px) {
-  .dt-layout-columns-offset-sm-12 {
-    grid-column-start: 13;
+  .dt-columns > .sm-offset-0 {
+    grid-column-start: auto;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-1 {
+    grid-column-start: 2;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-2 {
+    grid-column-start: 3;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-3 {
+    grid-column-start: 4;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-4 {
+    grid-column-start: 5;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-5 {
+    grid-column-start: 6;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-6 {
+    grid-column-start: 7;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-7 {
+    grid-column-start: 8;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-8 {
+    grid-column-start: 9;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-9 {
+    grid-column-start: 10;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-10 {
+    grid-column-start: 11;
+  }
+}
+
+@media (min-width: 576px) {
+  .dt-columns > .sm-offset-11 {
+    grid-column-start: 12;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-col-md-1 {
+  .dt-columns > .md-1 {
     grid-column-end: span 1;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-1 {
-    grid-column-start: 2;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-2 {
+  .dt-columns > .md-2 {
     grid-column-end: span 2;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-2 {
-    grid-column-start: 3;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-3 {
+  .dt-columns > .md-3 {
     grid-column-end: span 3;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-3 {
-    grid-column-start: 4;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-4 {
+  .dt-columns > .md-4 {
     grid-column-end: span 4;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-4 {
-    grid-column-start: 5;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-5 {
+  .dt-columns > .md-5 {
     grid-column-end: span 5;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-5 {
-    grid-column-start: 6;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-6 {
+  .dt-columns > .md-6 {
     grid-column-end: span 6;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-6 {
-    grid-column-start: 7;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-7 {
+  .dt-columns > .md-7 {
     grid-column-end: span 7;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-7 {
-    grid-column-start: 8;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-8 {
+  .dt-columns > .md-8 {
     grid-column-end: span 8;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-8 {
-    grid-column-start: 9;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-9 {
+  .dt-columns > .md-9 {
     grid-column-end: span 9;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-9 {
-    grid-column-start: 10;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-10 {
+  .dt-columns > .md-10 {
     grid-column-end: span 10;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-10 {
-    grid-column-start: 11;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-11 {
+  .dt-columns > .md-11 {
     grid-column-end: span 11;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-11 {
-    grid-column-start: 12;
-  }
-}
-
-@media (min-width: 768px) {
-  .dt-layout-columns-col-md-12 {
+  .dt-columns > .md-12 {
     grid-column-end: span 12;
   }
 }
 
 @media (min-width: 768px) {
-  .dt-layout-columns-offset-md-12 {
-    grid-column-start: 13;
+  .dt-columns > .md-offset-0 {
+    grid-column-start: auto;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-1 {
+    grid-column-start: 2;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-2 {
+    grid-column-start: 3;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-3 {
+    grid-column-start: 4;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-4 {
+    grid-column-start: 5;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-5 {
+    grid-column-start: 6;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-6 {
+    grid-column-start: 7;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-7 {
+    grid-column-start: 8;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-8 {
+    grid-column-start: 9;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-9 {
+    grid-column-start: 10;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-10 {
+    grid-column-start: 11;
+  }
+}
+
+@media (min-width: 768px) {
+  .dt-columns > .md-offset-11 {
+    grid-column-start: 12;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-1 {
+  .dt-columns > .lg-1 {
     grid-column-end: span 1;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-1 {
-    grid-column-start: 2;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-2 {
+  .dt-columns > .lg-2 {
     grid-column-end: span 2;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-2 {
-    grid-column-start: 3;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-3 {
+  .dt-columns > .lg-3 {
     grid-column-end: span 3;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-3 {
-    grid-column-start: 4;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-4 {
+  .dt-columns > .lg-4 {
     grid-column-end: span 4;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-4 {
-    grid-column-start: 5;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-5 {
+  .dt-columns > .lg-5 {
     grid-column-end: span 5;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-5 {
-    grid-column-start: 6;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-6 {
+  .dt-columns > .lg-6 {
     grid-column-end: span 6;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-6 {
-    grid-column-start: 7;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-7 {
+  .dt-columns > .lg-7 {
     grid-column-end: span 7;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-7 {
-    grid-column-start: 8;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-8 {
+  .dt-columns > .lg-8 {
     grid-column-end: span 8;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-8 {
-    grid-column-start: 9;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-9 {
+  .dt-columns > .lg-9 {
     grid-column-end: span 9;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-9 {
-    grid-column-start: 10;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-10 {
+  .dt-columns > .lg-10 {
     grid-column-end: span 10;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-10 {
-    grid-column-start: 11;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-11 {
+  .dt-columns > .lg-11 {
     grid-column-end: span 11;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-11 {
-    grid-column-start: 12;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dt-layout-columns-col-lg-12 {
+  .dt-columns > .lg-12 {
     grid-column-end: span 12;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-columns-offset-lg-12 {
-    grid-column-start: 13;
+  .dt-columns > .lg-offset-0 {
+    grid-column-start: auto;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-1 {
+    grid-column-start: 2;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-2 {
+    grid-column-start: 3;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-3 {
+    grid-column-start: 4;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-4 {
+    grid-column-start: 5;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-5 {
+    grid-column-start: 6;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-6 {
+    grid-column-start: 7;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-7 {
+    grid-column-start: 8;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-8 {
+    grid-column-start: 9;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-9 {
+    grid-column-start: 10;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-10 {
+    grid-column-start: 11;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dt-columns > .lg-offset-11 {
+    grid-column-start: 12;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-1 {
+  .dt-columns > .xl-1 {
     grid-column-end: span 1;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-1 {
-    grid-column-start: 2;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-2 {
+  .dt-columns > .xl-2 {
     grid-column-end: span 2;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-2 {
-    grid-column-start: 3;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-3 {
+  .dt-columns > .xl-3 {
     grid-column-end: span 3;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-3 {
-    grid-column-start: 4;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-4 {
+  .dt-columns > .xl-4 {
     grid-column-end: span 4;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-4 {
-    grid-column-start: 5;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-5 {
+  .dt-columns > .xl-5 {
     grid-column-end: span 5;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-5 {
-    grid-column-start: 6;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-6 {
+  .dt-columns > .xl-6 {
     grid-column-end: span 6;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-6 {
-    grid-column-start: 7;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-7 {
+  .dt-columns > .xl-7 {
     grid-column-end: span 7;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-7 {
-    grid-column-start: 8;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-8 {
+  .dt-columns > .xl-8 {
     grid-column-end: span 8;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-8 {
-    grid-column-start: 9;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-9 {
+  .dt-columns > .xl-9 {
     grid-column-end: span 9;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-9 {
-    grid-column-start: 10;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-10 {
+  .dt-columns > .xl-10 {
     grid-column-end: span 10;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-10 {
-    grid-column-start: 11;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-11 {
+  .dt-columns > .xl-11 {
     grid-column-end: span 11;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-11 {
-    grid-column-start: 12;
-  }
-}
-
-@media (min-width: 1280px) {
-  .dt-layout-columns-col-xl-12 {
+  .dt-columns > .xl-12 {
     grid-column-end: span 12;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-columns-offset-xl-12 {
-    grid-column-start: 13;
+  .dt-columns > .xl-offset-0 {
+    grid-column-start: auto;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-1 {
+    grid-column-start: 2;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-2 {
+    grid-column-start: 3;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-3 {
+    grid-column-start: 4;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-4 {
+    grid-column-start: 5;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-5 {
+    grid-column-start: 6;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-6 {
+    grid-column-start: 7;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-7 {
+    grid-column-start: 8;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-8 {
+    grid-column-start: 9;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-9 {
+    grid-column-start: 10;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-10 {
+    grid-column-start: 11;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dt-columns > .xl-offset-11 {
+    grid-column-start: 12;
   }
 }
 
