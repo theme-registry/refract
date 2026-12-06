@@ -69,6 +69,21 @@ const sortByWidth = (breakpoints: Record<string, number>): string[] =>
 // Columns — one grid class (`grid`) + short child classes scoped under it
 // ---------------------------------------------------------------------------
 
+/** `columns.gap` → `{ x?, y? }` (a string sets both); `undefined` when unset. Fails on a bad shape or `gap` + `gutter`. */
+const readColumnsGap = (config: { gap?: unknown; gutter?: unknown }): { x?: string; y?: string } | undefined => {
+  const { gap } = config;
+  if (gap === undefined) return undefined;
+  if (config.gutter !== undefined) {
+    throw new RefractError("REFRACT_E_LAYOUT", "layout.columns: set `gap` or the deprecated `gutter`, not both.");
+  }
+  if (typeof gap === "string") return { x: gap, y: gap };
+  const entries = gap && typeof gap === "object" ? Object.entries(gap) : [];
+  if (!entries.length || entries.some(([k, v]) => !"xy".includes(k) || k.length > 1 || typeof v !== "string")) {
+    throw new RefractError("REFRACT_E_LAYOUT", `layout.columns.gap must be a gutters step or { x?, y? }; got ${JSON.stringify(gap)}.`);
+  }
+  return gap as { x?: string; y?: string };
+};
+
 /** Child class names the base spans / offsets use — a breakpoint can't take these names. */
 const COLUMN_WORDS = new Set(["span", "offset"]);
 
@@ -91,15 +106,29 @@ export const buildColumns = (
   if (clash) {
     throw new RefractError(
       "REFRACT_E_LAYOUT",
-      `layout.columns: a breakpoint can't be named "${clash}" — the column classes use it (span-8, offset-2). Rename the breakpoint.`,
+      `layout.columns: a breakpoint can't be named "${clash}" (a column class word).`,
     );
   }
 
-  const configProperties: Record<string, PropertyModel> = {
-    "columns--size": { base: literal(String(size)) },
-    "columns--gutter": { base: defaultedRef(config.gutter, "base", scales.gutters, guttersRef) },
-    "columns--inset": { base: defaultedRef(config.inset, "none", scales.spacing, spacingRef) },
-  };
+  // `gap` (a string: both axes; `{ x, y }`: each) or the deprecated `gutter` (the column gap only,
+  // kept byte-identical: token `columns--gutter`, defaulted to the gutters base when neither is set).
+  const gap = readColumnsGap(config);
+  const configProperties: Record<string, PropertyModel> = { "columns--size": { base: literal(String(size)) } };
+  const gapDecls: Record<string, Ref> = {};
+  if (gap) {
+    if (gap.x !== undefined) {
+      configProperties["columns--gap-x"] = { base: guttersRef(gap.x) };
+      gapDecls["column-gap"] = configRef("columns--gap-x");
+    }
+    if (gap.y !== undefined) {
+      configProperties["columns--gap-y"] = { base: guttersRef(gap.y) };
+      gapDecls["row-gap"] = configRef("columns--gap-y");
+    }
+  } else {
+    configProperties["columns--gutter"] = { base: defaultedRef(config.gutter, "base", scales.gutters, guttersRef) };
+    gapDecls["column-gap"] = configRef("columns--gutter");
+  }
+  configProperties["columns--inset"] = { base: defaultedRef(config.inset, "none", scales.spacing, spacingRef) };
 
   const group: RuleSetGroup = {
     grid: {
@@ -107,7 +136,7 @@ export const buildColumns = (
       declarations: {
         display: literal("grid"),
         "grid-template-columns": literal(`repeat(${size}, minmax(0, 1fr))`),
-        "column-gap": configRef("columns--gutter"),
+        ...gapDecls,
         "padding-inline": configRef("columns--inset"),
       },
       overrides: [],

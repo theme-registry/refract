@@ -156,7 +156,7 @@ function makePreset(v) {
       gutters: { base: 16, variants: { compact: v.gutterCompact, relaxed: 32 } },
       aspectRatio: { base: "auto", variants: { square: "1", video: "16/9", wide: "21/9" } },
       // structural generators.
-      columns: { size: 12, gutter: "compact", inset: "sm" },
+      columns: { size: 12, gap: { x: "compact" }, inset: "sm" },
       grids: {
         cards: { templateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: "lg", alignItems: "start" },
         dashboard: { templateColumns: "repeat(4, minmax(0, 1fr))", gap: "md",

@@ -96,4 +96,47 @@ describe("layout columns", () => {
     expect(json.ruleSets["layout.columns.md-8"].child).toEqual({ of: "grid", class: "md-8" });
     expect(json.ruleSets["layout.columns.all"].child).toEqual({ of: "grid" });
   });
+
+  describe("gap", () => {
+    const withColumns = (columns: Record<string, unknown>) => {
+      const r = raw() as any;
+      r.layout.gutters = { base: "16px", compact: "12px", lg: "24px" };
+      r.layout.columns = { size: 12, ...columns };
+      return createTheme(r as never, { adapter: createCssAdapter({ prefix: "df" }) }) as any;
+    };
+    const grid = (t: any) => (t.css as string).match(/\.df-columns \{[^}]*\}/)![0];
+
+    it("a string sets the column and row gap", () => {
+      const t = withColumns({ gap: "compact" });
+      expect(grid(t)).toContain("column-gap: var(--df-layout-columns-gap-x);");
+      expect(grid(t)).toContain("row-gap: var(--df-layout-columns-gap-y);");
+      expect(t.css).toContain("--df-layout-columns-gap-x: var(--df-layout-gutters-compact);");
+      expect(t.css).toContain("--df-layout-columns-gap-y: var(--df-layout-gutters-compact);");
+      expect(t.warnings).toEqual([]);
+    });
+
+    it("{ y } sets only the row gap, { x, y } each", () => {
+      const rowOnly = grid(withColumns({ gap: { y: "compact" } }));
+      expect(rowOnly).toContain("row-gap: var(--df-layout-columns-gap-y);");
+      expect(rowOnly).not.toContain("column-gap");
+      const both = withColumns({ gap: { x: "compact", y: "lg" } });
+      expect(both.css).toContain("--df-layout-columns-gap-x: var(--df-layout-gutters-compact);");
+      expect(both.css).toContain("--df-layout-columns-gap-y: var(--df-layout-gutters-lg);");
+    });
+
+    it("gutter still works with the same output, and warns", () => {
+      const t = withColumns({ gutter: "compact" });
+      expect(grid(t)).toContain("column-gap: var(--df-layout-columns-gutter);");
+      expect(grid(t)).not.toContain("row-gap");
+      expect(t.warnings).toEqual([
+        expect.objectContaining({ code: "REFRACT_W_DEPRECATED", path: "layout.columns.gutter", message: expect.stringMatching(/gap: \{ x: "compact" \}/) }),
+      ]);
+    });
+
+    it("rejects gap + gutter, a bad shape, and an unknown step", () => {
+      expect(() => withColumns({ gap: "compact", gutter: "lg" })).toThrow(/set `gap` or the deprecated `gutter`, not both/);
+      expect(() => withColumns({ gap: { z: "lg" } })).toThrow(/columns\.gap must be a gutters step/);
+      expect(() => withColumns({ gap: { y: "huge" } })).toThrow(/layout\.gutters\.huge/);
+    });
+  });
 });
