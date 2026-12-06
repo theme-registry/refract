@@ -71,12 +71,12 @@ export type VarNamer = (path: string) => string;
  */
 export type NamingOverrides = {
   /**
-   * Remap a recipe class (`kind: "recipe"`) or a container-context utility (`kind: "container"`,
-   * the `-cq-<name>` class). `address.variant` is the recipe variant, or — for a container — its
+   * Remap a recipe class (`kind: "recipe"`), a container-context utility (`kind: "container"`,
+   * the `-cq-<name>` class) or the layout column grid (`kind: "columns"`, `<classToken>-columns`). `address.variant` is the recipe variant, or — for a container — its
    * name. Return `defaults.name` to keep the built-in name for the kinds you don't care about.
    */
   className?(
-    address: { kind: "recipe" | "container"; subsystem: string; group: string; variant: string },
+    address: { kind: "recipe" | "container" | "columns"; subsystem: string; group: string; variant: string },
     defaults: { classToken: string; name: string },
   ): string;
   /**
@@ -103,7 +103,7 @@ export interface AdapterNamer {
   variableName: VarNamer;
   /** A recipe or container-context class → its (possibly overridden) class name. */
   className(
-    kind: "recipe" | "container",
+    kind: "recipe" | "container" | "columns",
     subsystem: string,
     group: string,
     variant: string,
@@ -177,7 +177,9 @@ export const createNamer = (naming: AdapterNaming, overrides?: NamingOverrides):
       const def =
         kind === "container"
           ? `${naming.classToken}-cq-${sanitizeSegment(variant)}`
-          : recipeClassName(naming, subsystem, group, variant);
+          : kind === "columns"
+            ? `${naming.classToken}-columns`
+            : recipeClassName(naming, subsystem, group, variant);
       const key = `${kind}:${subsystem}.${group}.${variant}`;
       if (!overrides?.className) {
         trackClass(def, key);

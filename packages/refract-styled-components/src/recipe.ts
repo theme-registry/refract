@@ -192,6 +192,34 @@ export const buildRecipeIR = (ruleSet: RuleSet, ctx: RecipeContext): RecipeNode[
 };
 
 /**
+ * Child rule-sets of `parent` (layout columns) as nested blocks of the parent's recipe: `& > .<class>`,
+ * or every direct child at zero specificity (`:where(& > *)`); breakpoint overrides wrap the block in a
+ * media node. A child rule-set is never a recipe of its own.
+ */
+export const childBlocks = (group: Record<string, RuleSet>, parent: string, ctx: RecipeContext): RecipeNode[] => {
+  const out: RecipeNode[] = [];
+  for (const ruleSet of Object.values(group)) {
+    if (ruleSet.child?.of !== parent) continue;
+    const selector = ruleSet.child.class ? `& > .${ruleSet.child.class}` : ":where(& > *)";
+    const base = declNodes(ruleSet.declarations, ctx.data);
+    if (base.length) out.push({ type: "block", selector, children: base });
+    for (const override of ruleSet.overrides) {
+      if (isStateCondition(override) || !override.breakpoint) continue;
+      const children = declNodes(override.declarations, ctx.data);
+      if (!children.length) continue;
+      out.push({
+        type: "media",
+        breakpoint: override.breakpoint,
+        query: (override.query ?? DEFAULT_MEDIA_QUERY) as MediaVariant,
+        orientation: override.orientation,
+        children: [{ type: "block", selector, children }],
+      });
+    }
+  }
+  return out;
+};
+
+/**
  * Lower the `globals` subsystem's rule-sets (§9) into `block` nodes for the `GlobalStyle` — one raw
  * `<selector> { … }` per rule-set. Two kinds:
  *  - `kind:"reset"` (preset `static` / `defaults`) — declaration-only (literals as-is, token refs as

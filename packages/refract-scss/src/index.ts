@@ -297,9 +297,18 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
       for (const [subsystem, subModel] of Object.entries(model.subsystems)) {
         if (subsystem === "components" || subsystem === "globals") continue;
         for (const [group, ruleSetGroup] of Object.entries(subModel.ruleSets ?? {})) {
-          for (const variant of Object.keys(ruleSetGroup)) {
+          for (const [variant, ruleSet] of Object.entries(ruleSetGroup)) {
             (selectors[subsystem] ??= {})[group] ??= {};
-            selectors[subsystem][group][variant] = scssClassName(subsystem, group, variant, prefix);
+            // Layout columns: the grid takes `<prefix>-columns`; a child rule-set's class is its own
+            // bare class (scoped under the grid), and the every-child rule has none.
+            if (ruleSet.child) {
+              if (ruleSet.child.class) selectors[subsystem][group][variant] = ruleSet.child.class;
+              continue;
+            }
+            selectors[subsystem][group][variant] =
+              subsystem === "layout" && group === "columns" && variant === "grid"
+                ? `${sanitizeSegment(prefix)}-columns`
+                : scssClassName(subsystem, group, variant, prefix);
           }
         }
       }
@@ -353,6 +362,12 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
         if (ruleSet.kind === "reset") {
           const target = ruleSet.selector ?? "*";
           return renderRuleSet(`:where(${target})`, ruleSet.declarations, ruleSet.overrides, inline);
+        }
+        if (ruleSet.child) {
+          const parent = selectors[subsystem]?.[group]?.[ruleSet.child.of];
+          if (!parent) return "";
+          const selector = ruleSet.child.class ? `.${parent} > .${ruleSet.child.class}` : `:where(.${parent} > *)`;
+          return renderRuleSet(selector, ruleSet.declarations, ruleSet.overrides, inline);
         }
         const cls =
           subsystem === "components"
