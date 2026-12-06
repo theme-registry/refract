@@ -543,13 +543,27 @@ const normalizeRecipeStates = <
 
     // `within` — another recipe of the same component whose condition this is: `"root"`, or one of its
     // variants as `"root.sm"`. A bare recipe expands to the recipe and each of its variants (variants are
-    // full sibling classes); a variant is that one class. Another component's part comes later, in the
-    // full form (`"components:button.root"`).
+    // full sibling classes); a variant is that one class. Another component's recipe takes the full form
+    // (`"components:rating.root"`, `"components:rating.root.lg"`, ADR 0001): kept unexpanded as
+    // `components:<group>.<sibling>`, checked post-build, its variants added by the adapter.
+    if (typeof within === "string" && within.includes(":")) {
+      const [sub, path = ""] = within.split(":");
+      const [group, ...recipe] = path.split(".");
+      if (sub !== "components" || !group || !recipe.length || !recipe.every(Boolean)) {
+        throw new RefractError(
+          "REFRACT_E_STATE",
+          `Recipe state entry${label}: \`within: "${within}"\` — another component's recipe is written ` +
+            `"components:<component>.<recipe>" (e.g. "components:rating.root"); only components hold parts.`,
+        );
+      }
+      return [{ ...out, within: `components:${group}.${recipeSiblingName(recipe.join("."))}` } as RecipeResponsiveOverride<TProps, TBreakpoint>];
+    }
     const sibling = typeof within === "string" ? recipeSiblingName(within) : undefined;
     if (sibling === undefined || (context.allowedTargets && !isAllowedValue(sibling, context.allowedTargets))) {
       throw new RefractError(
         "REFRACT_E_STATE",
-        `Recipe state entry${label}: \`within: "${String(within)}"\` is not a recipe of the same component.`,
+        `Recipe state entry${label}: \`within: "${String(within)}"\` is not a recipe of the same component ` +
+          `(another component's is written "components:<component>.<recipe>").`,
       );
     }
     return [sibling, ...(context.variantsOf?.get(sibling) ?? [])].map(

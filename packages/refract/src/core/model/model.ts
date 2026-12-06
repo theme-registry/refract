@@ -206,7 +206,9 @@ export type OverrideCondition = {
   target?: string;
   /** components: a condition on what the element contains — a state name (`:has(<state>)`). */
   has?: string;
-  /** components: apply while this sibling recipe of the group (its root) meets the condition. */
+  /** components: apply while this recipe (its root) meets the condition: a sibling of the group
+   *  (`root`, `root-sm`), or another component's in the full form (`components:rating.root`, kept
+   *  unexpanded; the adapter adds its variants via {@link RuleSet.variantOf}). */
   within?: string;
   /** components / globals: the pseudo-element this override styles (`placeholder`, `before`, …). */
   pseudo?: string;
@@ -275,6 +277,8 @@ export type RuleSet = {
   kind?: "recipe" | "utility" | "reset" | "globals";
   selector?: string;
   references?: string[];
+  /** components: the recipe this desugared variant sibling belongs to (`root-lg` → `root`). */
+  variantOf?: string;
   declarations: Record<string, Ref>;
   overrides: RuleSetOverride[];
   variants?: Record<string, GlobalsVariant>;
