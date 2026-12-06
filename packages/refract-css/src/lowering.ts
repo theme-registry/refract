@@ -273,6 +273,116 @@ const assembleVariableNodes = <TBreakpoint extends string>(
 };
 
 // ---------------------------------------------------------------------------
+// Dependents follow a mode
+// ---------------------------------------------------------------------------
+
+/** A selector's comma-separated parts. */
+const selectorParts = (selector: string): string[] => selector.split(/\s*,\s*/);
+
+/** Whether a block applies only on `<html>` (`:root`, an OS-preference `:root:not(…)`), where vars recompute anyway. */
+const rootOnly = (selector: string): boolean => selectorParts(selector).every(part => part.startsWith(":root"));
+
+/**
+ * A custom property resolves where it's declared, so `:root { --fill: var(--accent) }` is fixed at
+ * `<html>`: a block that re-values `--accent` on a subtree (`[data-tone="alt"]`, a dark island) doesn't
+ * reach `--fill`. For every block that isn't `<html>`-only, this writes again, under its selector, each
+ * `:root` var whose `var()` chain reaches a var the block sets, with the var's breakpoint values too.
+ * A var copied this way that also has a value in another mode keeps it in the subtree through a
+ * combined selector (`[data-tone="danger"] [data-theme="dark"]`, same element as a compound).
+ * Edits the lists in place; a copy lands in the list (subsystem) that owns the var.
+ */
+export const followModes = (lists: CssVariablesNode[][]): void => {
+  // Again until nothing changes, so a var pointing at a copied one is copied too (bounded).
+  for (let pass = 0; pass < 4 && followOnce(lists); pass++);
+};
+
+const followOnce = (lists: CssVariablesNode[][]): boolean => {
+  let changed = false;
+  const base: Record<string, string> = {};
+  const atMedia = new Map<string, Record<string, string>>();
+  const home = new Map<string, CssVariablesNode[]>();
+  const users = new Map<string, Set<string>>();
+  const link = (name: string, value: string): void => {
+    for (const found of value.match(/var\(--[\w-]+/g) ?? []) {
+      const used = found.slice(4);
+      let set = users.get(used);
+      if (!set) users.set(used, (set = new Set()));
+      set.add(name);
+    }
+  };
+  // The vars each non-root selector sets (any media), and its plain values.
+  const written = new Map<string, Set<string>>();
+  const plainOf = new Map<string, Record<string, string>>();
+  for (const list of lists) {
+    for (const node of list) {
+      if (node.selector === ":root") {
+        let vars = base;
+        if (node.media) {
+          vars = atMedia.get(node.media) ?? {};
+          atMedia.set(node.media, vars);
+        }
+        for (const [name, value] of Object.entries(node.variables)) {
+          vars[name] = value;
+          if (!home.has(name)) home.set(name, list);
+          link(name, value);
+        }
+      } else if (!rootOnly(node.selector)) {
+        let set = written.get(node.selector);
+        if (!set) written.set(node.selector, (set = new Set()));
+        for (const name of Object.keys(node.variables)) set.add(name);
+        if (!node.media) Object.assign(plainOf.get(node.selector) ?? (plainOf.set(node.selector, {}), plainOf.get(node.selector)!), node.variables);
+      }
+    }
+  }
+  const put = (list: CssVariablesNode[], media: string, selector: string, name: string, value: string): void => {
+    let node = list.find(n => n.selector === selector && (n.media ?? "") === media);
+    if (!node) {
+      node = { kind: "variables", selector, ...(media ? { media } : {}), variables: {} };
+      // A plain block goes before the list's first block for this selector (its breakpoint blocks win
+      // after it); a breakpoint block goes after its last one.
+      const same = list.flatMap((n, i) => (n.selector === selector ? [i] : []));
+      list.splice(same.length ? (media ? same[same.length - 1] + 1 : same[0]) : list.length, 0, node);
+    }
+    if (!(name in node.variables)) {
+      node.variables[name] = value;
+      changed = true;
+    }
+  };
+  for (const [selector, names] of written) {
+    // Every var whose chain reaches one this selector sets, minus the ones it sets itself.
+    const found = new Set<string>();
+    const queue = [...names];
+    while (queue.length) {
+      for (const user of users.get(queue.pop()!) ?? []) {
+        if (found.has(user) || names.has(user)) continue;
+        found.add(user);
+        queue.push(user);
+      }
+    }
+    for (const name of found) {
+      const list = home.get(name)!;
+      if (name in base) put(list, "", selector, name, base[name]);
+      for (const [media, vars] of atMedia) if (name in vars) put(list, media, selector, name, vars[name]);
+      // Its value in another mode survives inside this subtree.
+      for (const [other, values] of plainOf) {
+        // Not a restore block (`[data-tone="default"]`): it recomputes on its own element already.
+        if (other === selector || !(name in values) || other.includes(`="${RESET_MODE_VALUE}"]`)) continue;
+        const combined = new Set<string>();
+        for (const outer of selectorParts(other)) {
+          if (outer.startsWith(":root")) continue;
+          for (const inner of selectorParts(selector)) {
+            if (!inner.startsWith(":root")) combined.add(`${outer} ${inner}`);
+            combined.add(`${outer}${inner}`);
+          }
+        }
+        if (combined.size) put(list, "", [...combined].join(", "), name, values[name]);
+      }
+    }
+  }
+  return changed;
+};
+
+// ---------------------------------------------------------------------------
 // Colors variable nodes
 // ---------------------------------------------------------------------------
 

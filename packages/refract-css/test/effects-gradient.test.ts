@@ -68,9 +68,12 @@ describe("effects.gradient in CSS", () => {
     expect(out).toContain(".t-components-card-root {\n  background-image: var(--t-effects-gradient);");
   });
 
-  it("follows dark mode through its colour variables, with no gradient override", () => {
+  it("follows dark mode through its colour variables: no dark value of its own, re-declared for islands", () => {
     const out = css({ gradient: { stops: [{ color: "colors.surface" }, { color: "colors.blue.700" }] } });
     expect(out).toContain("--t-colors-surface: rgb(17, 17, 17);");
-    expect(out.match(/--t-effects-gradient:/g)).toHaveLength(1);
+    // One definition; the theme blocks repeat it unchanged so it recomputes inside a theme island.
+    const values = new Set(out.match(/--t-effects-gradient: [^;]+;/g));
+    expect(values.size).toBe(1);
+    expect(out).toMatch(/\[data-theme="dark"\] \{[^}]*--t-effects-gradient: linear-gradient\(/);
   });
 });
