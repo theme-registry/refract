@@ -148,6 +148,19 @@ object. This differs from the composition fields above (`colors: "solid.brand"`)
 string is always a reference — those compose tokens; the `css` block writes CSS. Prefer `ref()`
 explicitly. (Full rule in **theme-foundations**.)
 
+A value that states change or other parts read goes in `vars`, and `local()` reads it (any item of the same
+component; every name needs a base value). `join()` puts a token inside a longer value. Never hand-type
+`var(--dt-…)`: nothing checks it.
+
+```ts
+mark: {
+  vars: { on: ref("colors.accent") },
+  css: { background: local("on"), margin: join("calc(-1 * ", ref("borders.width.thin"), ")") },
+  states: [{ has: "aria-invalid", within: "root", vars: { on: ref("colors.danger") } }],
+}
+// JSON: { "local": "on" } · { "join": ["calc(-1 * ", { "ref": "borders.width.thin" }, ")"] }
+```
+
 The referenced recipes are spread in (their resolved declarations), then the own `css` delta is
 applied on top. In CSS this emits a class list; in styled-components it spreads the referenced
 `css` blocks — see **adapter-usage** and **consuming-the-output** for how each adapter realizes

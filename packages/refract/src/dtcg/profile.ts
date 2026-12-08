@@ -325,7 +325,9 @@ const readProperty = (sub: Subsystem, property: string, group: Json, graphOf: (i
 /** Compare each generated token's written value with what the rule produced; the rule wins. */
 const checkGenerated = (raw: RawTheme, r: Reader): void => {
   if (!r.generated.length) return;
-  const theme = createTheme(raw, { adapter: createNoopAdapter() });
+  // Only token values matter here, and a component may need a mode that comes from another file (`modes: { size: "sm" }`).
+  const { components: _components, ...tokens } = raw;
+  const theme = createTheme(tokens as RawTheme, { adapter: createNoopAdapter() });
   const same = (a: unknown, b: unknown): boolean => {
     if (typeof a === "string" && typeof b === "string" && !/\d(px|rem|ms|s)$/.test(a)) {
       try {
@@ -427,7 +429,7 @@ export const readDTCGProfile = (doc: DTCGDocument): ProfileReadResult => {
 // ---------------------------------------------------------------------------
 
 /** Keys inside a recipe (or responsive / state entry) that are conditions or modifiers, not fields. */
-const RECIPE_RESERVED = new Set(["breakpoint", "query", "state", "has", "within", "variant", "target", "orientation", "container", "size", "as", "side"]);
+const RECIPE_RESERVED = new Set(["breakpoint", "query", "state", "has", "within", "mode", "variant", "target", "orientation", "container", "size", "as", "side"]);
 const COMPOSITION_FIELDS = new Set(["colors", "typography", "layout", "effects", "borders", "animation"]);
 
 /** A `{…}` alias in a recipe field → the variant name of `property` it points into (`"base"` for the property). */
@@ -511,9 +513,15 @@ const subsystemField = (sub: string) => (key: string, value: unknown, where: str
   return written ?? fail(`${where}: "${key}" doesn't take a token; write a literal value`);
 };
 
-/** A components recipe field: composition fields name recipes, `css` is literal-first. */
+/** A component `css` / `vars` value: literal-first, `{ local }` as is, the parts of a `{ join }` literal-first too. */
+const deltaValue = (v: unknown): unknown => (isObject(v) && Array.isArray(v.join) ? { join: v.join.map(cssValue) } : cssValue(v));
+
+/** A components recipe field: composition fields name recipes, `css` / `vars` are literal-first, `modes` is as in a raw theme. */
 const componentField = (key: string, value: unknown, where: string): unknown => {
-  if (key === "css") return cssBlock(value, where);
+  if (key === "css" || key === "vars") {
+    return isObject(value) ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, deltaValue(v)])) : fail(`${where}: must be an object`);
+  }
+  if (key === "modes") return value;
   if (COMPOSITION_FIELDS.has(key)) {
     if (value === null || typeof value === "string") {
       if (typeof value === "string" && aliasPath(value) !== undefined) {
@@ -523,7 +531,7 @@ const componentField = (key: string, value: unknown, where: string): unknown => 
     }
     return fail(`${where}: a composition field names a recipe as "<group>.<recipe>", or null`);
   }
-  return fail(`${where}: components recipes take composition fields (${[...COMPOSITION_FIELDS].join(", ")}) and css`);
+  return fail(`${where}: components recipes take composition fields (${[...COMPOSITION_FIELDS].join(", ")}), css, vars and modes`);
 };
 
 /** A globals element field: literal-first declarations. */

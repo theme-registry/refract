@@ -79,6 +79,8 @@ export const recipeSiblingName = (name: string): string => name.split(".").join(
 const RESPONSIVE_KEY = "responsive";
 const STATES_KEY = "states";
 const CSS_KEY = "css";
+/** Maps merged per key, not replaced: a variant changing one declaration / variable keeps the rest. */
+const MERGED_KEYS: readonly string[] = [CSS_KEY, "vars"];
 const VARIANTS_KEY = "variants";
 const PSEUDO_KEY = "pseudo";
 
@@ -132,9 +134,10 @@ const hasName = (has: unknown): string | undefined =>
  */
 const mergeEntry = (base: StateEntry, delta: StateEntry): StateEntry => {
   const merged: StateEntry = { ...base, ...delta };
-  const baseCss = base[CSS_KEY];
-  const deltaCss = delta[CSS_KEY];
-  if (isPlainObject(baseCss) && isPlainObject(deltaCss)) merged[CSS_KEY] = { ...baseCss, ...deltaCss };
+  for (const key of MERGED_KEYS) {
+    const [own, next] = [base[key], delta[key]];
+    if (isPlainObject(own) && isPlainObject(next)) merged[key] = { ...own, ...next };
+  }
   return merged;
 };
 
@@ -159,7 +162,7 @@ const mergeEntries = (base: StateEntry[], delta: StateEntry[]): StateEntry[] => 
 /**
  * §7A `mergeRecipe(base, delta)` — layer a variant delta onto the recipe's own props:
  * - a ref / scalar prop → **delta replaces** (a ref is one atomic pointer);
- * - `css` → **shallow merge by property** (`{ ...base.css, ...delta.css }`);
+ * - `css` / `vars` → **shallow merge by property** (`{ ...base.css, ...delta.css }`);
  * - `states` / `responsive[]` → **merge by condition** (ADR 0004: an entry with the same full condition
  *   merges, its `css` per property, delta wins; any other entry appends);
  * - a prop set to `null` → **removal sentinel**, drops the inherited key (`"none"` stays a value).
@@ -185,10 +188,10 @@ const mergeRecipe = (
       merged[STATES_KEY] = mergeEntries(toStateArray(base[STATES_KEY]), toStateArray(value));
     } else if (key === PSEUDO_KEY) {
       merged[PSEUDO_KEY] = mergePseudoBlocks(base[PSEUDO_KEY], value);
-    } else if (key === CSS_KEY) {
-      merged[CSS_KEY] = {
-        ...((base[CSS_KEY] as Record<string, unknown> | undefined) ?? {}),
-        ...(value as Record<string, unknown>),
+    } else if (MERGED_KEYS.includes(key) && isPlainObject(value)) {
+      merged[key] = {
+        ...((base[key] as Record<string, unknown> | undefined) ?? {}),
+        ...value,
       };
     } else {
       merged[key] = value;

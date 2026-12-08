@@ -186,7 +186,7 @@ export const mergeComponentRuleSet = (
   const seen = new Set<string>();
   const referencedPaths: string[] = [];
   const collect = (decls: Record<string, Ref>): void => {
-    for (const ref of Object.values(decls)) {
+    for (const ref of Object.values(decls).flatMap(r => r.join ?? [r])) {
       if (ref.ref !== undefined && !seen.has(ref.ref)) {
         seen.add(ref.ref);
         referencedPaths.push(ref.ref);

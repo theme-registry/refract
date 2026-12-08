@@ -129,6 +129,11 @@ export type Ref = {
    * verbatim, `resolveToken` yields that `var(…)` string, and colour synthesis is skipped.
    */
   external?: string;
+  /** components: reads a component-local variable, by its address (`components.<group>.<name>`). Rule-set
+   *  declarations only; the variable is set by a declaration under that same address (see {@link RuleSet}). */
+  local?: string;
+  /** components: a composite value, its parts (`value` / `ref` / `local`) written one after the other. */
+  join?: Ref[];
 };
 
 // ---------------------------------------------------------------------------
@@ -292,6 +297,8 @@ export type RuleSet = {
    * descendants. Non-theme modes only; validated against the `modes` registry.
    */
   fixedModes?: Record<string, string>;
+  /** CSS property → value. In components, a key `components.<group>.<name>` sets a component-local variable
+   *  (authored in `vars`); the adapter names it, as it names a token. */
   declarations: Record<string, Ref>;
   overrides: RuleSetOverride[];
   variants?: Record<string, GlobalsVariant>;

@@ -716,6 +716,10 @@ function referenceablePaths(model: ThemeModel): Record<string, unknown> {
   return paths;
 }
 
+/** A component-local variable's address (`components.<group>.<name>`), as opposed to a CSS property. */
+const isLocalAddress = (key: string): boolean => key.startsWith("components.");
+const localName = (address: string): string => address.slice(address.lastIndexOf(".") + 1);
+
 /**
  * §19: validate every component `css`-delta reference. A component's own rule-set declarations are
  * literal-first — a bare authored string stays a literal; only a `ref("…")` / `{ ref }` marker becomes
@@ -734,21 +738,42 @@ function collectComponentCssRefErrors(model: ThemeModel): string[] {
     group: string,
     variant: string,
     where: string,
+    locals: ReadonlySet<string>,
   ): void => {
-    for (const [property, ref] of Object.entries(declarations ?? {})) {
-      if (ref.ref !== undefined && !(ref.ref in tokens)) {
-        errors.push(
-          `components.${group}.${variant}: css '${property}'${where} references unknown token ` +
-            `'${ref.ref}' — check the token path, or use a bare string / number for a raw CSS value`,
-        );
+    const at = `components.${group}.${variant}:`;
+    const unknown = (address: string): string => {
+      const names = [...locals].map(localName).join(", ");
+      return `'${localName(address)}'${where}, which no item of '${group}' gives a base value in \`vars\`${names && ` (known: ${names})`}`;
+    };
+    for (const [property, value] of Object.entries(declarations ?? {})) {
+      const own = isLocalAddress(property);
+      const label = own ? `vars '${localName(property)}'` : `css '${property}'`;
+      if (own && !locals.has(property)) errors.push(`${at} vars sets ${unknown(property)}`);
+      for (const ref of value.join ?? [value]) {
+        if (ref.local !== undefined && !locals.has(ref.local)) errors.push(`${at} ${label} reads local ${unknown(ref.local)}`);
+        if (ref.ref !== undefined && !(ref.ref in tokens)) {
+          errors.push(
+            `${at} ${label}${where} references unknown token ` +
+              `'${ref.ref}' — check the token path, or use a bare string / number for a raw CSS value`,
+          );
+        }
       }
     }
   };
+  // Variables are named `<group>-<name>`, so two groups may meet in one name (`a` + `b-c`, `a-b` + `c`).
+  const owners = new Map<string, string>();
   for (const [group, ruleSetGroup] of Object.entries(ruleSets)) {
+    const locals = new Set(Object.values(ruleSetGroup).flatMap(r => Object.keys(r.declarations).filter(isLocalAddress)));
+    for (const address of locals) {
+      const name = `${group}-${localName(address)}`;
+      const owner = owners.get(name);
+      if (owner !== undefined) errors.push(`components.${group}: vars '${localName(address)}' gets the same name as one of components.${owner} ('${name}'); rename one`);
+      owners.set(name, group);
+    }
     for (const [variant, ruleSet] of Object.entries(ruleSetGroup)) {
-      checkDecls(ruleSet.declarations, group, variant, "");
+      checkDecls(ruleSet.declarations, group, variant, "", locals);
       for (const override of ruleSet.overrides ?? []) {
-        checkDecls(override.declarations, group, variant, " (override)");
+        checkDecls(override.declarations, group, variant, " (override)", locals);
       }
     }
   }
