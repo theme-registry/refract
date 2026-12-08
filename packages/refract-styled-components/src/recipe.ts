@@ -65,17 +65,25 @@ const str = (value: unknown): string => (value == null ? "" : String(value));
  *  (a structured token the theme object doesn't carry). A literal is emitted as-is; a token ref (with
  *  optional adapter `wrap`, e.g. `blur(…)`) becomes a theme read. */
 const refFragments = (ref: Ref, data: ThemeData): Fragment[] | undefined => {
+  if (ref.join) {
+    const parts = ref.join.map(part => refFragments(part, data));
+    return parts.some(p => p === undefined) ? undefined : (parts as Fragment[][]).flat();
+  }
+  if (ref.local !== undefined) return [{ lit: `var(${data.localVar(ref.local)})` }];
   if (ref.ref === undefined) return [{ lit: str(ref.value) }];
   if (!data.tokenPaths.has(ref.ref)) return undefined; // structured / absent token — deferred
   const read: Fragment = { ref: ref.ref };
   return ref.wrap ? [{ lit: `${ref.wrap}(` }, read, { lit: ")" }] : [read];
 };
 
+/** A declaration key → its CSS property: a component-local variable is set under its address. */
+const propertyName = (key: string, data: ThemeData): string => (key.startsWith("components.") ? data.localVar(key) : key);
+
 const declNodes = (declarations: Record<string, Ref> | undefined, data: ThemeData): RecipeNode[] => {
   const nodes: RecipeNode[] = [];
   for (const [property, ref] of Object.entries(declarations ?? {})) {
     const value = refFragments(ref, data);
-    if (value) nodes.push({ type: "decl", property, value });
+    if (value) nodes.push({ type: "decl", property: propertyName(property, data), value });
   }
   return nodes;
 };
@@ -102,7 +110,10 @@ const modeDeclNodes = (
   const nodes: RecipeNode[] = [];
   for (const [property, ref] of Object.entries(declarations ?? {})) {
     if (ref.ref !== undefined && overridden.has(ref.ref)) {
-      nodes.push({ type: "decl", property, value: [{ modeRef: { mode, path: ref.ref } }] });
+      nodes.push({ type: "decl", property: propertyName(property, data), value: [{ modeRef: { mode, path: ref.ref } }] });
+    } else if (ref.join?.some(part => part.ref !== undefined && overridden.has(part.ref))) {
+      const value = refFragments(ref, data)?.map(f => ("ref" in f && overridden.has(f.ref) ? { modeRef: { mode, path: f.ref } } : f));
+      if (value) nodes.push({ type: "decl", property: propertyName(property, data), value });
     }
   }
   return nodes;

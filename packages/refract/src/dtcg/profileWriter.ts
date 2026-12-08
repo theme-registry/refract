@@ -286,7 +286,7 @@ const LAYOUT_SCALE: Record<string, string> = {
 };
 const EFFECTS_PROPERTY: Record<string, string> = { boxShadow: "shadow", opacity: "opacity", blur: "blur", transition: "transitions", zIndex: "zIndex" };
 const ANIMATION_PROPERTY: Record<string, string> = { duration: "duration", easing: "easing", delay: "delay" };
-const RESERVED = new Set(["breakpoint", "query", "state", "has", "within", "variant", "target", "orientation", "container", "size", "as", "side"]);
+const RESERVED = new Set(["breakpoint", "query", "state", "has", "within", "mode", "variant", "target", "orientation", "container", "size", "as", "side"]);
 const COMPOSITION = new Set(["colors", "typography", "layout", "effects", "borders", "animation"]);
 
 const scaleAlias = (property: string, name: unknown): unknown =>
@@ -317,7 +317,9 @@ const recipeField = (sub: string, theme: Theme) => (key: string, value: unknown)
 /** A literal-first value: `{ ref }` → a `{…}` alias. */
 const cssValue = (v: unknown): unknown => (isObject(v) && typeof v.ref === "string" && Object.keys(v).length === 1 ? extAlias(v.ref) : v);
 const cssBlock = (block: unknown): unknown => (isObject(block) ? Object.fromEntries(Object.entries(block).map(([k, v]) => [k, cssValue(v)])) : block);
-const componentField = (key: string, value: unknown): unknown => (key === "css" ? cssBlock(value) : COMPOSITION.has(key) ? value : cssValue(value));
+const deltaValue = (v: unknown): unknown => (isObject(v) && Array.isArray(v.join) ? { join: v.join.map(cssValue) } : cssValue(v));
+const deltaBlock = (block: unknown): unknown => (isObject(block) ? Object.fromEntries(Object.entries(block).map(([k, v]) => [k, deltaValue(v)])) : block);
+const componentField = (key: string, value: unknown): unknown => (key === "css" || key === "vars" ? deltaBlock(value) : key === "modes" ? value : COMPOSITION.has(key) ? value : cssValue(value));
 
 const writeRecipe = (recipe: unknown, field: (key: string, value: unknown) => unknown): unknown => {
   if (!isObject(recipe)) return recipe;

@@ -192,8 +192,9 @@ export const enrichDeclarationsWithRefs = (nodes: CssNode[]): void => {
     const match = decl.value.match(VAR_PATTERN);
     if (!match) return;
     decl.ref = match[1];
-    const resolved = variableMap.get(match[1]);
-    if (resolved !== undefined) decl.resolved = resolved;
+    // Every var in the value, so a composite one (`calc(-1 * var(--…))`) keeps its other parts.
+    const resolved = decl.value.replace(/var\((--[^)]+)\)/g, (whole, name: string) => variableMap.get(name) ?? whole);
+    if (resolved !== decl.value) decl.resolved = resolved;
   };
 
   for (const node of nodes) {
