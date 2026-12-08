@@ -869,6 +869,69 @@ components: {
 }
 ```
 
+### Component variables and composite values
+
+A value that several states change, or that several parts read, goes in **`vars`**: variables local to
+the component. `local("<name>")` reads one, in `css` or in another `vars` value:
+
+```ts
+import { join, local, ref } from "@theme-registry/refract";
+
+checkbox: {
+  root: { css: { display: "inline-flex" } },
+  mark: {
+    vars: { on: ref("colors.accent"), line: ref("colors.border") },
+    css: { borderColor: local("line") },
+    states: [
+      { has: "checked", within: "root", css: { background: local("on") } },
+      { has: "aria-invalid", within: "root", vars: { on: ref("colors.danger") } },
+    ],
+  },
+}
+```
+
+```css
+.dt-components-checkbox-mark {
+  --dt-components-checkbox-on: var(--dt-colors-accent);
+  --dt-components-checkbox-line: var(--dt-colors-border);
+  border-color: var(--dt-components-checkbox-line);
+}
+```
+
+- **Scope:** every item of the same component (`checkbox`) shares the names; another component can't
+  read them. They are CSS custom properties, so the reading element must be the one that sets the
+  variable, or inside it. Refract checks the name, not the markup.
+- **Checked:** each name needs a base value in some item's `vars`. Reading an unknown name, or setting
+  one only in a state, is a build error. A variant changes the variables it names and keeps the rest.
+- **Set from outside:** give the item a base value (`vars: { from: "0%" }`) and set
+  `--dt-components-slider-from` in an inline style on that same element.
+
+**`join(…)`** writes literals, `ref()`s and `local()`s one after the other, for a value that has a token
+inside it. The tokens in it are checked like any other:
+
+```ts
+css: {
+  marginInlineStart: join("calc(-1 * ", ref("borders.width.thin"), ")"),
+  width: join("calc(", local("to"), " - ", local("from"), ")"),
+}
+```
+
+Both have JSON forms, like `ref()`:
+
+```json
+{
+  "vars": { "on": { "ref": "colors.accent" } },
+  "css": {
+    "background": { "local": "on" },
+    "marginInlineStart": { "join": ["calc(-1 * ", { "ref": "borders.width.thin" }, ")"] }
+  }
+}
+```
+
+In a DTCG profile file a token is an alias, also inside `join`: `["calc(-1 * ", "{borders.width.thin}", ")"]`.
+The JSON adapter lists `vars` by name on the rule-set and on each override, and keeps `local` and `join`
+as data. `vars`, `local()` and `join()` are for components; `globals` and keyframes take literals and `ref()`.
+
 At build time, the `components` **emit mode** can flatten each variant into one
 self-contained rule (see [`emit` modes](#emit-modes)).
 

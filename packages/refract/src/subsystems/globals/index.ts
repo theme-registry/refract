@@ -20,6 +20,7 @@
 import type { NormalizedProperties, StructuralContext, StructuralOutput, Subsystem } from "../../core/subsystem";
 import type { Ref, RuleSet, RuleSetGroup, RuleSetOverride, GlobalsVariant } from "../../core/model";
 import { normalizeRecipeGroup } from "../../core/normalize";
+import { RefractError } from "../../core/errors";
 import type {
   NormalizedRecipeVariant,
   RecipeNormalizationOptions,
@@ -46,7 +47,10 @@ const CONDITION_KEYS = new Set([
  *  literal → `{ value }`; a `ref("…")` / `{ ref: "…" }` marker is a token path → `{ ref }` (lowered to
  *  `var(--…)` / theme read by the adapter). Mirrors the components `css` delta grammar. */
 const leafToRef = (value: GlobalsDeclValue): Ref => {
-  if (value !== null && typeof value === "object") return { ref: value.ref };
+  if (value !== null && typeof value === "object") {
+    if (typeof value.ref !== "string") throw new RefractError("REFRACT_E_RECIPE_PROPERTY", "globals: a declaration takes a literal or a ref()");
+    return { ref: value.ref };
+  }
   return { value };
 };
 

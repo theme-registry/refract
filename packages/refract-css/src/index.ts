@@ -345,6 +345,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
       //    subsystems' selectors, so their `:hover` etc. ride along) + the own delta class. ──
       const componentClasses: Record<string, Record<string, ResolvedComponentClass>> = {};
       const components = model.subsystems.components;
+      let isLocalVar = (_name: string): boolean => false;
       if (components) {
         const recipeNodes: CssRuleNode[] = [];
         const selectors: Record<string, Record<string, string>> = {};
@@ -355,6 +356,15 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
           const selector = lowered[parsed.subsystem]?.selectors[parsed.group]?.[parsed.variant];
           return selector?.replace(/^\./, "");
         };
+
+        // Component-local variables (`vars`) are named like tokens: `components.checkbox.on` → `--dt-components-checkbox-on`.
+        for (const ruleSet of Object.values(components.ruleSets ?? {}).flatMap(g => Object.values(g))) {
+          for (const key of Object.keys(ruleSet.declarations)) {
+            if (key.startsWith("components.")) globalPathToVar[key] = varName(key);
+          }
+        }
+        const localVars = new Set(Object.keys(globalPathToVar).filter(p => p.startsWith("components.")).map(p => globalPathToVar[p]));
+        isLocalVar = name => localVars.has(name);
 
         for (const [group, ruleSetGroup] of Object.entries(components.ruleSets ?? {})) {
           const { nodes, variants } = lowerRecipeGroup(inlineKeyframeRefs(ruleSetGroup, keyframeNames), {
@@ -948,7 +958,8 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
                     // Every merged token ref must resolve to a baked value at this stage. A lingering
                     // `var(` means an unresolved reference — surface it loud rather than emit a file
                     // that silently depends on a variable the `components` mode never writes.
-                    if (typeof baked === "string" && baked.includes("var(")) {
+                    // (A component-local variable is set by the component itself, so it stays.)
+                    if (typeof baked === "string" && (baked.match(/var\([^)]*/g) ?? []).some(v => !isLocalVar(v.slice(4)))) {
                       throw new Error(
                         `css adapter: emit mode 'components' (inline): '${decl.property}' on ` +
                           `'${selector}' has an unresolved token reference (${baked}) — no baked value`,

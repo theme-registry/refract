@@ -14,18 +14,21 @@
 import type { InterpretedRecipeVariant, InterpretedRecipeOverride, Ref } from "../../core/model";
 import type { NormalizedRecipeVariant } from "../../core/normalize";
 import type { RecipeInterpretContext } from "../../core/subsystem";
+import { RefractError } from "../../core/errors";
 import type { ComponentsRecipeProps, CssDeltaValue } from "./types";
 
 /**
  * Interpret one component variant into base + state/responsive override declarations from its
- * `css` delta. Cross-subsystem references are handled by `extractComponentReferences`, not here.
+ * `vars` / `css` delta. Cross-subsystem references are handled by `extractComponentReferences`, not here.
  */
 export const interpretComponentsRecipeVariant = (
-  _variantName: string,
+  variantName: string,
   variant: NormalizedRecipeVariant<ComponentsRecipeProps, string>,
-  _ctx: RecipeInterpretContext,
+  ctx: RecipeInterpretContext,
 ): InterpretedRecipeVariant<string> => {
-  const base = interpretCssDelta((variant.base as ComponentsRecipeProps).css);
+  const where = `${ctx.groupPath}.${variantName}`;
+  const group = `components.${ctx.groupPath.slice("components.recipes.".length)}`;
+  const base = interpretDeltas(variant.base as ComponentsRecipeProps, group, where);
 
   const responsive: InterpretedRecipeOverride<string>[] = variant.responsive.map(entry => {
     const e = entry as ComponentsRecipeProps & {
@@ -42,7 +45,7 @@ export const interpretComponentsRecipeVariant = (
       mode?: string | readonly string[];
     };
     const override: InterpretedRecipeOverride<string> = {
-      declarations: interpretCssDelta(e.css),
+      declarations: interpretDeltas(e, group, where),
     };
     if (e.breakpoint) {
       override.breakpoint = e.breakpoint;
@@ -66,26 +69,37 @@ export const interpretComponentsRecipeVariant = (
   return { base, responsive };
 };
 
-/** A component `css` delta (`{ color, boxShadow }`) → `formattedProperty → Ref` (ref-first, §19). */
-const interpretCssDelta = (
-  css: Record<string, CssDeltaValue> | undefined,
-): Record<string, Ref> => {
+/** Own `vars` (keyed by address, `components.<group>.<name>`) then own `css` → `declaration → Ref`. */
+const interpretDeltas = ({ vars, css }: ComponentsRecipeProps, group: string, where: string): Record<string, Ref> => {
   const declarations: Record<string, Ref> = {};
-  if (!css) return declarations;
-  for (const [property, value] of Object.entries(css)) {
-    declarations[formatPropertyName(property)] = cssValueToRef(value);
+  if (vars !== undefined && (vars === null || typeof vars !== "object" || Array.isArray(vars))) {
+    fail(where, "`vars` takes { <name>: <value> }");
+  }
+  for (const [name, value] of Object.entries(vars ?? {})) {
+    if (!/^[a-z][a-z0-9-]*$/.test(name)) fail(where, `vars '${name}': a name is lowercase letters, digits and hyphens`);
+    declarations[`${group}.${name}`] = cssValueToRef(value, group, `${where}: vars '${name}'`);
+  }
+  for (const [property, value] of Object.entries(css ?? {})) {
+    declarations[formatPropertyName(property)] = cssValueToRef(value, group, `${where}: css '${property}'`);
   }
   return declarations;
 };
 
+const fail = (where: string, message: string): never => {
+  throw new RefractError("REFRACT_E_RECIPE_PROPERTY", `${where}: ${message}`);
+};
+
 /**
- * One `css` delta value → a {@link Ref} (literal-first): a bare `string` or `number` is a raw literal
- * → `{ value }`; the `{ ref: "…" }` object (produced by the `ref()` helper or authored directly in JSON)
- * is a token path → `{ ref }`, lowered to `var(--…)` by the adapter.
+ * One `css` / `vars` value → a {@link Ref} (literal-first): a bare `string` or `number` is a raw literal;
+ * `{ ref }` is a token path, `{ local }` a variable of this recipe group, `{ join }` a list of those.
  */
-const cssValueToRef = (value: CssDeltaValue): Ref => {
-  if (typeof value === "object") return { ref: value.ref };
-  return { value };
+const cssValueToRef = (value: CssDeltaValue, group: string, where: string, part = false): Ref => {
+  if (typeof value !== "object") return { value };
+  const { ref, local, join } = (value ?? {}) as { ref?: unknown; local?: unknown; join?: unknown };
+  if (typeof ref === "string") return { ref };
+  if (typeof local === "string") return { local: `${group}.${local}` };
+  if (!part && Array.isArray(join) && join.length) return { join: join.map(p => cssValueToRef(p, group, where, true)) };
+  return fail(where, part ? "a join part is a literal, a ref() or a local()" : "takes a literal, ref(), local() or join()");
 };
 
 /** Format an authored CSS property name to its declaration name (`boxShadow` → `box-shadow`). */

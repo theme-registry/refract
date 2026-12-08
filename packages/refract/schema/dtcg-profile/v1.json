@@ -410,6 +410,31 @@
             }
           }
         },
+        "vars": {
+          "description": "Components: the component-local variables the item sets, by name; { \"local\": \"<name>\" } in css or vars reads one, and { \"join\": [...] } writes literals, {\u2026} aliases and locals one after the other.",
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "additionalProperties": {
+            "not": {
+              "type": "object",
+              "properties": {
+                "ref": {}
+              },
+              "required": [
+                "ref"
+              ]
+            }
+          }
+        },
+        "modes": {
+          "description": "Components: the modes the item fixes for its own subtree ({ \"size\": \"sm\" }).",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
         "states": {
           "description": "States as a list ([{ state: \"hover\", \u2026 }]) or by name ({ hover: {\u2026} }), as in a raw theme. A list entry has `state` (a CSS state or aria-<name>), `has` (what the element contains: a state name), or both; components also take `within` (the sibling recipe or <recipe>.<variant> whose condition it is \u2014 enough on its own) and `target`.",
           "oneOf": [
@@ -454,6 +479,21 @@
                   "target": {
                     "type": "string",
                     "description": "The variant of this recipe the state applies to."
+                  },
+                  "mode": {
+                    "description": "A mode value the element carries (size.sm), or a list that must all apply.",
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "minItems": 1
+                      }
+                    ]
                   }
                 },
                 "anyOf": [
@@ -470,6 +510,11 @@
                   {
                     "required": [
                       "within"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "mode"
                     ]
                   }
                 ]

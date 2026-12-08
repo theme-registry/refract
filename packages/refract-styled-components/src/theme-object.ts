@@ -44,6 +44,8 @@ export interface ThemeData {
   readonly modeCss: string;
   /** `"<mode>.<value>"` → the variables its block sets (`--dt-colors-fill: …`): what an item that fixes the mode copies onto itself. */
   readonly modeVars: Record<string, Record<string, ThemeLiteral>>;
+  /** The CSS variable of a component-local variable's address (`components.checkbox.on`). */
+  readonly localVar: (address: string) => string;
 }
 
 /** What {@link buildThemeData} needs to name and realize variable-backed tokens. */
@@ -204,7 +206,7 @@ export const buildThemeData = (
 
   const modeVars: Record<string, Record<string, ThemeLiteral>> = {};
   const modeCss = toned.length ? variableBacking(toned, { tree, modes, modeNames, locations, aliases, modeOverridePaths, modeVars }, options) : "";
-  return { tree, modes, modeNames, tokenPaths, modeOverridePaths, modeCss, modeVars };
+  return { tree, modes, modeNames, tokenPaths, modeOverridePaths, modeCss, modeVars, localVar: address => varNameFromPath(options.varToken, address) };
 };
 
 /**
