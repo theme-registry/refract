@@ -7,15 +7,17 @@
  */
 
 import type { RecipeBlock } from "../../core/normalize";
+import type { CssValuePart } from "../../core/ref";
 
 /**
  * One value in a component `css` delta. **Literal-first**: a bare `string` is a raw CSS value
  * (`display: "flex"`), a `number` is a literal, and a token **reference** uses `ref("colors.on-primary")`
  * (the {@link ref} helper) or the JSON-safe object form `{ ref: "colors.on-primary" }` → `var(--…)`.
  * (This differs from the sibling composition fields — `colors: "solid.primary"` — where a bare string is
- * always a reference: those compose tokens, the `css` block is raw CSS.)
+ * always a reference: those compose tokens, the `css` block is raw CSS.) `local("on")` reads a variable
+ * from `vars`, and `join(…)` puts literals and reads together in one value.
  */
-export type CssDeltaValue = string | number | { ref: string };
+export type CssDeltaValue = CssValuePart | { join: readonly CssValuePart[] };
 
 /** One component recipe variant: cross-subsystem references + an own `css` delta. */
 export type ComponentsRecipeProps = {
@@ -25,6 +27,11 @@ export type ComponentsRecipeProps = {
   effects?: string;
   borders?: string;
   css?: Record<string, CssDeltaValue>;
+  /**
+   * Component-local variables this item sets, read with `local("<name>")` by any item of the same recipe
+   * group. A state / responsive entry or a variant may set them again; each name needs a base value.
+   */
+  vars?: Record<string, CssDeltaValue>;
   /**
    * Modes this item fixes for its own subtree, as if its element carried the attributes:
    * `{ tone: "neutral", size: "sm" }` re-values the tokens of `tone.neutral` and `size.sm` there.

@@ -38,6 +38,11 @@ export type JsonLeaf = {
   struct?: StructuredValue;
   /** §W6b — set (to the parent var name) when this token is an external passthrough; `value` is the `var(…)`. */
   external?: string;
+  /** components: reads the variable of this name that the recipe group sets in `vars` (in every ref mode:
+   *  its value depends on the state). */
+  local?: string;
+  /** components: a composite value, its parts written one after the other. */
+  join?: JsonLeaf[];
 };
 
 /** One conditioned override on a rule-set — the Model's condition axes + its declarations. */
@@ -58,6 +63,8 @@ export type JsonOverride = {
   pseudo?: string;
   /** A mode condition on the element: `"size.sm"`, or a combination (all apply) sorted by mode name. */
   mode?: string | readonly string[];
+  /** components: the component-local variables it sets again, by name. */
+  vars?: Record<string, JsonLeaf>;
   declarations: Record<string, JsonLeaf>;
 };
 
@@ -83,6 +90,8 @@ export type JsonRuleSet = {
   child?: { of: string; class?: string };
   /** components: modes the item fixes for its own subtree (`{ tone: "neutral", size: "sm" }`). */
   fixedModes?: Record<string, string>;
+  /** components: the component-local variables the item sets, by name; `local` leaves of its group read them. */
+  vars?: Record<string, JsonLeaf>;
   declarations: Record<string, JsonLeaf>;
   overrides: JsonOverride[];
   /** `kind:"globals"` only (§9): named delta-only element variants, kept as data. */

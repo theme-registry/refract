@@ -1029,6 +1029,8 @@ export const lowerContainerGroup = <TBreakpoint extends string = string>(
 
 /** A declaration ref → its CSS value: a `var(--…)` (via `pathToVar`), optionally wrapped; else the literal. */
 const refToStyleValue = (ref: Ref, pathToVar: Record<string, string>): string | number => {
+  if (ref.join) return ref.join.map(part => refToStyleValue(part, pathToVar)).join("");
+  if (ref.local !== undefined) return `var(${pathToVar[ref.local] ?? ref.local})`;
   if (ref.ref === undefined) return ref.value as string | number;
   const v = `var(${pathToVar[ref.ref] ?? ref.ref})`;
   return ref.wrap ? `${ref.wrap}(${v})` : v;
@@ -1038,7 +1040,8 @@ const declarationsFromRefs = (
   decls: Record<string, Ref>,
   pathToVar: Record<string, string>,
 ): CssDeclaration[] =>
-  Object.entries(decls).map(([property, ref]) => ({ property, value: refToStyleValue(ref, pathToVar) }));
+  // A component-local variable is set under its address, which `pathToVar` names like a token's.
+  Object.entries(decls).map(([property, ref]) => ({ property: pathToVar[property] ?? property, value: refToStyleValue(ref, pathToVar) }));
 
 // ---------------------------------------------------------------------------
 // Globals lowering (§9) — preset `kind:"reset"` (`:where(sel)`) + themed `kind:"globals"` elements
@@ -1498,14 +1501,19 @@ const resolveKeyframeName = (
  */
 export const inlineKeyframeRefs = (group: RuleSetGroup, keyframeNames: ReadonlyMap<string, string>): RuleSetGroup => {
   if (!keyframeNames.size) return group;
+  const inline = (ref: Ref): Ref => {
+    if (ref.join) return ref.join.some(part => inline(part) !== part) ? { join: ref.join.map(inline) } : ref;
+    const name = ref.ref?.startsWith(KEYFRAME_REF_PREFIX) ? keyframeNames.get(ref.ref.slice(KEYFRAME_REF_PREFIX.length)) : undefined;
+    return name === undefined ? ref : { value: name };
+  };
   const swap = (decls: Record<string, Ref> | undefined): Record<string, Ref> | undefined => {
     if (!decls) return decls;
     let out: Record<string, Ref> | undefined;
     for (const [property, ref] of Object.entries(decls)) {
-      const name = ref.ref?.startsWith(KEYFRAME_REF_PREFIX) ? keyframeNames.get(ref.ref.slice(KEYFRAME_REF_PREFIX.length)) : undefined;
-      if (name === undefined) continue;
+      const next = inline(ref);
+      if (next === ref) continue;
       out ??= { ...decls };
-      out[property] = { value: name };
+      out[property] = next;
     }
     return out ?? decls;
   };

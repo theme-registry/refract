@@ -76,6 +76,8 @@ export const createJsonAdapter = (options: JsonAdapterOptions = {}): ThemeAdapte
         }
       };
 
+      const localName = (address: string): string => address.slice(address.lastIndexOf(".") + 1);
+
       /** Build a leaf from a `Ref` + its already-resolved literal, honoring the ref mode. */
       const buildLeaf = (ref: Ref, value: Literal | undefined, mode: RefsMode): JsonLeaf => {
         const leaf: JsonLeaf = {};
@@ -104,6 +106,8 @@ export const createJsonAdapter = (options: JsonAdapterOptions = {}): ThemeAdapte
        *  literal to bake — the leaf carries that token's `struct` (its per-layer `color` stays a
        *  `colors.*` ref for the consumer), so an inline declaration isn't left value-less. */
       const declLeaf = (ref: Ref, mode: RefsMode): JsonLeaf => {
+        if (ref.join) return { join: ref.join.map(part => declLeaf(part, mode)) };
+        if (ref.local !== undefined) return { local: localName(ref.local) };
         const value = ref.ref !== undefined ? safeResolve(ref.ref) ?? ref.value : ref.value;
         const leaf = buildLeaf(ref, value, mode);
         // Only when the `ref` was baked away (inline `value` mode) and no literal resulted — otherwise
@@ -115,10 +119,15 @@ export const createJsonAdapter = (options: JsonAdapterOptions = {}): ThemeAdapte
         return leaf;
       };
 
-      const mapDecls = (decls: Record<string, Ref>, mode: RefsMode): Record<string, JsonLeaf> => {
-        const out: Record<string, JsonLeaf> = {};
-        for (const [prop, ref] of Object.entries(decls)) out[prop] = declLeaf(ref, mode);
-        return out;
+      /** Declarations as leaves, with the component-local variables (`components.<group>.<name>` keys) apart, by name. */
+      const mapDecls = (decls: Record<string, Ref> = {}, mode: RefsMode): Pick<JsonRuleSet, "vars" | "declarations"> => {
+        const vars: Record<string, JsonLeaf> = {};
+        const declarations: Record<string, JsonLeaf> = {};
+        for (const [key, ref] of Object.entries(decls)) {
+          if (key.startsWith("components.")) vars[localName(key)] = declLeaf(ref, mode);
+          else declarations[key] = declLeaf(ref, mode);
+        }
+        return Object.keys(vars).length ? { vars, declarations } : { declarations };
       };
 
       /** Copy the present condition axes off a Model override/entry onto a JSON override. */
@@ -139,25 +148,17 @@ export const createJsonAdapter = (options: JsonAdapterOptions = {}): ThemeAdapte
         },
         dst: JsonOverride,
       ): void => {
-        if (src.state !== undefined) dst.state = src.state;
-        if (src.has !== undefined) dst.has = src.has;
-        if (src.within !== undefined) dst.within = src.within;
-        if (src.breakpoint !== undefined) dst.breakpoint = src.breakpoint;
-        if (src.query !== undefined) dst.query = src.query;
-        if (src.orientation !== undefined) dst.orientation = src.orientation;
-        if (src.container !== undefined) dst.container = src.container;
-        if (src.size !== undefined) dst.size = src.size;
-        if (src.variant !== undefined) dst.variant = src.variant;
-        if (src.target !== undefined) dst.target = src.target;
-        if (src.pseudo !== undefined) dst.pseudo = src.pseudo;
-        if (src.mode !== undefined) dst.mode = typeof src.mode === "string" ? src.mode : [...src.mode];
+        for (const key of ["state", "has", "within", "breakpoint", "query", "orientation", "container", "size", "variant", "target", "pseudo", "mode"] as const) {
+          const value = src[key];
+          if (value !== undefined) Object.assign(dst, { [key]: Array.isArray(value) ? [...value] : value });
+        }
       };
 
       // Assemble a rule-set with a readable key order: kind / selector / references first, then
       // declarations / overrides (independent of the Model's property insertion order).
       const assembleRuleSet = (
         head: Pick<JsonRuleSet, "kind" | "selector" | "references" | "variantOf" | "child" | "fixedModes">,
-        declarations: Record<string, JsonLeaf>,
+        body: Pick<JsonRuleSet, "vars" | "declarations">,
         overrides: JsonOverride[],
       ): JsonRuleSet => {
         const out = {} as JsonRuleSet;
@@ -167,7 +168,7 @@ export const createJsonAdapter = (options: JsonAdapterOptions = {}): ThemeAdapte
         if (head.variantOf) out.variantOf = head.variantOf;
         if (head.child) out.child = { ...head.child };
         if (head.fixedModes) out.fixedModes = { ...head.fixedModes };
-        out.declarations = declarations;
+        Object.assign(out, body);
         out.overrides = overrides;
         return out;
       };
@@ -177,7 +178,7 @@ export const createJsonAdapter = (options: JsonAdapterOptions = {}): ThemeAdapte
         for (const ov of list) {
           const jo = {} as JsonOverride; // condition axes first, then declarations (readability)
           copyCondition(ov, jo);
-          jo.declarations = ov.declarations ? mapDecls(ov.declarations, mode) : {};
+          Object.assign(jo, mapDecls(ov.declarations, mode));
           overrides.push(jo);
         }
         return overrides;
@@ -194,7 +195,7 @@ export const createJsonAdapter = (options: JsonAdapterOptions = {}): ThemeAdapte
           out.variants = Object.fromEntries(
             Object.entries(rs.variants).map(([name, v]) => [
               name,
-              { declarations: mapDecls(v.declarations, mode), overrides: overridesToJson(v.overrides, mode) },
+              { ...mapDecls(v.declarations, mode), overrides: overridesToJson(v.overrides, mode) },
             ]),
           );
         }
@@ -202,19 +203,19 @@ export const createJsonAdapter = (options: JsonAdapterOptions = {}): ThemeAdapte
       };
 
       const keyframeToJson = (kf: { steps: { stop: string; declarations: Record<string, Ref> }[] }, mode: RefsMode): JsonKeyframe => ({
-        steps: kf.steps.map(s => ({ stop: s.stop, declarations: mapDecls(s.declarations, mode) })),
+        steps: kf.steps.map(s => ({ stop: s.stop, ...mapDecls(s.declarations, mode) })),
       });
 
       /** A merged component variant (`mergeComponentRuleSet`) → one self-contained JSON rule-set. */
       const mergedToJson = (merged: MergedRuleSet, mode: RefsMode): JsonRuleSet => {
-        const out: JsonRuleSet = { kind: "recipe", declarations: mapDecls(merged.base, mode), overrides: [] };
+        const out: JsonRuleSet = { kind: "recipe", ...mapDecls(merged.base, mode), overrides: [] };
         for (const [state, decls] of Object.entries(merged.states)) {
-          out.overrides.push({ state, declarations: mapDecls(decls, mode) });
+          out.overrides.push({ state, ...mapDecls(decls, mode) });
         }
         for (const entry of merged.responsive) {
           const jo = {} as JsonOverride;
           copyCondition(entry, jo);
-          jo.declarations = mapDecls(entry.declarations, mode);
+          Object.assign(jo, mapDecls(entry.declarations, mode));
           out.overrides.push(jo);
         }
         return out;

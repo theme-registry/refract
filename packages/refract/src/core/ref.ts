@@ -9,3 +9,18 @@
  * string there is always a reference.)
  */
 export const ref = (path: string): { ref: string } => ({ ref: path });
+
+/**
+ * `local(name)` — read a component-local variable inside a component's `css` / `vars`: a name some item of
+ * the same recipe group sets in its `vars`. JSON form: `{ local: "on" }`.
+ */
+export const local = (name: string): { local: string } => ({ local: name });
+
+/** One part of a composite value: literal text, or a token / component-local variable read. */
+export type CssValuePart = string | number | { ref: string } | { local: string };
+
+/**
+ * `join(...parts)` — a composite CSS value in a component's `css` / `vars`, its parts written one after the
+ * other: `join("calc(-1 * ", ref("borders.width.thin"), ")")`. JSON form: `{ join: [...parts] }`.
+ */
+export const join = (...parts: CssValuePart[]): { join: CssValuePart[] } => ({ join: parts });

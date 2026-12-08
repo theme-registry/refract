@@ -161,8 +161,16 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
           })
           .join(", ");
 
+      /** A component-local variable's CSS name, from its address (`components.checkbox.on`). */
+      const localVar = (address: string): string => scssVarName(address, prefix).replace("$", "--");
+      /** Sass reads a `$var` as text inside a custom property or a composite string unless it's interpolated. */
+      const interpolate = (ref: Ref, value: string): string =>
+        ref.ref !== undefined ? value.replace(/\$[\w-]+/g, "#{$&}") : value;
+
       /** Render one declaration value: a `$var` ref (default), or a baked literal (inline). */
       const renderValue = (ref: Ref, inline: boolean): string => {
+        if (ref.join) return ref.join.map(part => interpolate(part, renderValue(part, inline))).join("");
+        if (ref.local !== undefined) return `var(${localVar(ref.local)})`;
         if (ref.ref !== undefined) {
           // §W6b — an external token has no `$var`; reference the parent's CSS variable directly.
           const external = tokenMap[ref.ref]?.external;
@@ -177,7 +185,11 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
 
       const renderDeclarations = (decls: Record<string, Ref>, level: number, inline: boolean): string =>
         Object.entries(decls)
-          .map(([property, ref]) => `${pad(level)}${property}: ${renderValue(ref, inline)};`)
+          .map(([key, ref]) => {
+            const property = key.startsWith("components.") ? localVar(key) : key;
+            const value = renderValue(ref, inline);
+            return `${pad(level)}${property}: ${property.startsWith("--") ? interpolate(ref, value) : value};`;
+          })
           .join("\n");
 
       /** The full `@media (…)` at-rule for a viewport override (empty when unresolved). The core media
