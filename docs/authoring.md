@@ -1020,7 +1020,8 @@ utilities: {
   colors: { exclude: ["chart"], states: ["hover", "focus-visible"] }, // background, text, border ← colors.*
   typography: { keywords: true }, // font-size, font-weight, line-height, letter-spacing, font-family; + text-transform, text-decoration, font-style, white-space
   borders: true,      // rounded ← borders.radius, border-width ← borders.width
-  effects: true,      // shadow, opacity, z ← effects.shadow / opacity / zIndex
+  effects: true,      // shadow, opacity, z, blur, backdrop-blur ← effects.shadow / opacity / zIndex / blur
+  motion: { keywords: true }, // transition ← effects.transitions; duration, ease, delay ← animation.*; + transition-none
   sizing: { keywords: true }, // w, h, min-/max- ← layout.sizes + layout.spacing; + full, screen, auto, 1-2 …
   aspect: true,       // aspect ← layout.aspectRatio
   layout: { breakpoints: ["display", "flex"] }, // keywords: display, position, overflow, flex, items, justify, self, text-align, visibility, object-fit
@@ -1040,7 +1041,11 @@ utilities: {
   ```
 - **`keywords: true`** adds fixed values next to the tokens: `auto` for margins and insets (`spacing`),
   `full` / `screen` / fractions (`sizing`), text-transform, text-decoration, font-style and white-space
-  (`typography`). `layout` and `interaction` are keywords only.
+  (`typography`), `transition-none` (`motion`). `layout` and `interaction` are keywords only.
+- **Blur** classes set the whole `filter` / `backdrop-filter` (`filter: blur(var(--df-effects-blur-sm))`),
+  so two filter classes on one element don't combine: the later one wins. **Motion** classes set
+  `transition`, or one of its parts; the CSS adapter's `reducedMotion` block neutralises them like every
+  other transition.
 - **`states`** adds a class per state (`df-utilities-hover-background-accent`); **`breakpoints`** a class per
   breakpoint, `true` for every family or a list of families (`df-utilities-md-padding-lg`, a `min-width`
   query; a breakpoint at 0 gets none). Axes and sides are families of their own: `["padding"]` gives
@@ -1068,6 +1073,7 @@ createCssAdapter({ prefix: "df", naming: shortNames() });
 // df-p-md · df-px-lg · df-md-p-lg · df-hover-bg-accent · df-rounded (a scale's base) · df-flex · df-button-solid
 // df-mx-auto · df-inset-sm · df-start-sm · df-uppercase · df-italic · df-whitespace-nowrap · df-invisible
 // df-object-cover · df-cursor-pointer · df-pointer-events-none · df-select-none
+// df-blur-sm · df-backdrop-blur-sm · df-transition-slow · df-duration-fast · df-ease-in · df-delay-short
 createCssAdapter({ prefix: "df", naming: shortNames({ recipes: false, rename: { "font-size": "text-size" } }) });
 createScssAdapter({ prefix: "df", naming: shortNames() }); // the SCSS adapter takes the same option
 ```

@@ -109,13 +109,16 @@ object narrowing it: `families` (a list, or a map giving a family its own `inclu
 `min-width`; axes and sides are their own families, so `padding` doesn't cover `padding-x`), and
 `keywords` (spacing's `auto`, sizing's `full` / `screen` / fractions, typography's text-transform,
 text-decoration, font-style, white-space). `layout` and `interaction` (cursor, pointer-events,
-user-select) are keywords only. Spacing also has inset families (`inset`, `top`, `inset-start`…).
+user-select) are keywords only. Spacing also has inset families (`inset`, `top`, `inset-start`…);
+effects has `blur` / `backdrop-blur` (one filter per element); `motion` has `transition` (the
+`effects.transitions` tokens) and `duration` / `ease` / `delay` (the `animation.*` scales), plus
+`transition-none` with `keywords: true`.
 
 ```ts
 utilities: {
   spacing: { breakpoints: ["padding", "gap"] },        // ← layout.spacing
   colors: { states: ["hover"], families: { background: true, text: { include: ["ink", "muted"] } } }, // ← colors.*
-  typography: true, borders: true, effects: true, aspect: true, layout: true, interaction: true,
+  typography: true, borders: true, effects: true, motion: true, aspect: true, layout: true, interaction: true,
   sizing: { keywords: true },
 }
 ```
