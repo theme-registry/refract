@@ -134,6 +134,16 @@ export async function runBuild(options: BuildOptions = {}): Promise<BuildResult>
 
   const configDir = dirname(path);
   const summaries: BuildTargetSummary[] = [];
+  // A content-scan warning is about an app file, not a target: report it once per build.
+  const reported = new Set<string>();
+  const onceEach = (warnings: EmitThemeResult["warnings"]): EmitThemeResult["warnings"] =>
+    warnings.filter(w => {
+      if (w.code !== "REFRACT_W_UTILITY_UNKNOWN") return true;
+      const key = `${w.path}\n${w.message}`;
+      if (reported.has(key)) return false;
+      reported.add(key);
+      return true;
+    });
   for (const target of selected) {
     // A config-relative `outDir` resolves against the config file (portable); a `--out` override is
     // relative to the invoking cwd (it's a command-line path). Absolute paths pass through.
@@ -168,13 +178,13 @@ export async function runBuild(options: BuildOptions = {}): Promise<BuildResult>
       adapter: target.adapter.name,
       outDir: result.outDir,
       files: result.files,
-      warnings: result.warnings,
+      warnings: onceEach(result.warnings),
     });
     // A child theme is a complete theme of its own — same class names, its own values — built into a
     // subfolder, so an app switches theme by swapping the stylesheet (or module).
     for (const child of children) {
       const childResult = await emitWith(child.raw, join(outDir, child.folder));
-      summaries.push({ name: target.name, theme: child.folder, adapter: target.adapter.name, outDir: childResult.outDir, files: childResult.files, warnings: childResult.warnings });
+      summaries.push({ name: target.name, theme: child.folder, adapter: target.adapter.name, outDir: childResult.outDir, files: childResult.files, warnings: onceEach(childResult.warnings) });
     }
   }
 
