@@ -1,5 +1,12 @@
 # @theme-registry/refract-json
 
+## 0.1.43
+
+### Patch Changes
+
+- Updated dependencies [758ed1e]
+  - @theme-registry/refract@0.1.43
+
 ## 0.1.42
 
 ### Patch Changes
