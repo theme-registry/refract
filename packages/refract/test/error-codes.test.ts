@@ -19,6 +19,10 @@ const codeOf = (fn: () => unknown): { code?: string; err: unknown } => {
 };
 
 describe("stable error codes", () => {
+  it("tags a mistake in the utilities block with REFRACT_E_UTILITIES", () => {
+    expect(codeOf(() => build({ utilities: { spacingg: true } })).code).toBe("REFRACT_E_UTILITIES");
+  });
+
   it("tags an invalid colour with REFRACT_E_COLOR_INPUT", () => {
     const { code, err } = codeOf(() => build({ colors: { x: { base: "nope" } } }));
     expect(err).toBeInstanceOf(RefractError);

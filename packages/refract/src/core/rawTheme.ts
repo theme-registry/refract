@@ -17,6 +17,7 @@
  * `Record<string, unknown>`.
  */
 import type { ModeRegistryInput } from "./modes";
+import type { UtilitiesRaw } from "./utilities";
 import type { Breakpoints, Containers } from "./normalize";
 import type {
   ColorsRaw,
@@ -60,4 +61,6 @@ export interface RawTheme {
   /** Bare-element base layer (§9) — a normalization `preset` + themed `elements` (declarations +
    *  states / responsive / variants) bound to raw selectors. */
   globals?: GlobalsRaw;
+  /** Utility classes generated from the tokens (§28): category → `true` or its options. */
+  utilities?: UtilitiesRaw;
 }
