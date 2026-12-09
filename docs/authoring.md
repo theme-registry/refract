@@ -1006,6 +1006,43 @@ so an `a` that refs `colors.link` flips automatically wherever that token define
 `h1`–`h6` you don't author keep the preset's default scale binding; author `elements.h1` and
 your rule takes over (and can add states / responsive / variants like any element).
 
+## Utility classes — generated from the tokens
+
+A `utilities` block turns token scales into one-property classes: `df-utilities-padding-md`,
+`df-utilities-background-accent`, `df-utilities-md-padding-lg`. Every value is the token's variable, so
+modes and child themes change them with no extra rule. Refract owns the catalogue (which properties a
+category covers, which scale it reads); the theme only chooses.
+
+```ts
+utilities: {
+  spacing: { breakpoints: ["padding", "gap"] },            // padding, margin, gap ← layout.spacing
+  colors: { exclude: ["chart"], states: ["hover", "focus-visible"] }, // background, text, border ← colors.*
+  typography: true,   // font-size, font-weight, line-height, letter-spacing, font-family
+  borders: true,      // rounded ← borders.radius, border-width ← borders.width
+  effects: true,      // shadow, opacity, z ← effects.shadow / opacity / zIndex
+  sizing: { keywords: true }, // w, h, min-/max- ← layout.sizes + layout.spacing; + full, screen, auto, 1-2 …
+  aspect: true,       // aspect ← layout.aspectRatio
+  layout: { breakpoints: ["display", "flex"] }, // keywords: display, position, overflow, flex, items, justify, self, text-align
+}
+```
+
+- **`true`** is every family and every token of the category, with no variants. Narrow with
+  `families: [...]`, `include: [...]` / `exclude: [...]` (token paths under the scale: `"accent"` covers
+  `accent` and `accent.hover`).
+- **`states`** adds a class per state (`df-utilities-hover-background-accent`); **`breakpoints`** a class per
+  breakpoint, `true` for every family or a list of families (`df-utilities-md-padding-lg`, a `min-width`
+  query; a breakpoint at 0 gets none).
+- **Names:** `<prefix>-utilities-[<state|breakpoint>-]<family>-<token>`. A scale's own base value is
+  `base` (`df-utilities-padding-base`); `x` / `y` are the inline / block axes, `start` / `end` the logical
+  sides next to `top` / `right` / `bottom` / `left`.
+- **Cascade order** is fixed: every plain class, then states, then breakpoints from narrow to wide; a
+  shorthand before its axes and sides, so `df-utilities-padding-md df-utilities-padding-x-lg` gives `lg`
+  left and right. They're written after the components, in their own layer when `layer` is set
+  ([css-adapter.md](./css-adapter.md)).
+- **Output:** CSS and SCSS write the classes, JSON lists them as rule-sets, styled-components skips them.
+  The CSS `split` and `components` emit modes take `utilities: "utilities.css"` for their own file.
+- A mistake fails the build with `REFRACT_E_UTILITIES`, listing every problem in the block at once.
+
 ## Extending a published theme — external tokens
 
 To add styles on top of a theme you don't own — reusing its colours, spacing, and so on
@@ -1387,7 +1424,11 @@ decides which modes it honors** — the modes below are the CSS adapter's:
 { emit: { type: "subsystem" } }                      // colors.css + colors.variables.css, …
 { emit: { type: "components", inline: true } }       // flattened, self-contained, baked values
 { emit: { type: "components", inline: false, variables: "variables.css" } } // var(--…) + tree-shaken vars
+{ emit: { type: "split", file: "components.css", variables: "variables.css", utilities: "utilities.css" } }
 ```
+
+`utilities` (split, components) gives the [utility classes](#utility-classes--generated-from-the-tokens)
+their own file. Without it, `split` keeps them at the end of the styles file and `components` writes none.
 
 | Mode | Files | Notes |
 | --- | --- | --- |

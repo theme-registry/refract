@@ -24,6 +24,8 @@ export const renderToCssString = (nodes: CssNode[], options: RenderCssOptions = 
   const blocks: string[] = [];
 
   const merged = mergeAdjacentVariableNodes(nodes);
+  // The open shared `@media` block (utilities): its query, and the index of its block in `blocks`.
+  let shared: { media: string; index: number; inner: string[] } | undefined;
 
   for (const node of merged) {
     if (node.kind === "keyframes") {
@@ -41,6 +43,16 @@ export const renderToCssString = (nodes: CssNode[], options: RenderCssOptions = 
     if (!body) continue;
 
     const inner = `${node.selector} {${newline}${body}${newline}}`;
+    if (node.kind === "rule" && node.shareMedia && node.media) {
+      if (shared && shared.media === node.media && shared.index === blocks.length - 1) {
+        shared.inner.push(inner);
+      } else {
+        shared = { media: node.media, index: blocks.length, inner: [inner] };
+        blocks.push("");
+      }
+      blocks[shared.index] = `${node.media} {${newline}${indentBlock(shared.inner.join(`${newline}${newline}`), indent, newline)}${newline}}`;
+      continue;
+    }
     if (node.media) {
       blocks.push(`${node.media} {${newline}${indentBlock(inner, indent, newline)}${newline}}`);
     } else {

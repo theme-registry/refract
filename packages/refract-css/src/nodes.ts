@@ -27,6 +27,8 @@ export type CssRuleNode = {
   selector: string;
   media?: string;
   declarations: CssDeclaration[];
+  /** Utility classes: consecutive rules sharing this flag and `media` render in one `@media` block. */
+  shareMedia?: true;
 };
 
 /** One step of a rendered keyframe — its verbatim stop + the resolved declarations at that stop. */

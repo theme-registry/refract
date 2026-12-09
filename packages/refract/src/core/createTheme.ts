@@ -46,6 +46,7 @@ import {
 } from "./model";
 import { resolveModelUnits, type UnitsConfig, type UnitResolutionConfig } from "./units";
 import type { RawTheme } from "./rawTheme";
+import { buildUtilities } from "./utilities";
 import { normalizeRecipeGroup, createRecipeVariantResolver } from "./normalize";
 import { buildDerivationRegistry, resolveToken, bakeCrossPropertyDerivations, resolveAliases } from "./derive";
 import {
@@ -547,7 +548,13 @@ export function createTheme(
 
   // Raw-theme aliases (`{ ref }` with no modifiers): fill each alias's value / unit / struct from its
   // target now that every token exists. Missing targets and kind mismatches join the validation below.
-  const { model, errors: aliasErrors } = resolveAliases(baked, derivationRegistry);
+  const { model: aliased, errors: aliasErrors } = resolveAliases(baked, derivationRegistry);
+
+  // §28 utility classes: built from every subsystem's tokens, so after aliases resolve.
+  const utilities = buildUtilities(raw.utilities, aliased, allowedStates);
+  const model: ThemeModel = utilities
+    ? { ...aliased, subsystems: { ...aliased.subsystems, utilities: { ruleSets: utilities } } }
+    : aliased;
 
   // §19 / §9 — post-build ref validation, collect-all (P2-3). A component `css` delta and a globals
   // element declaration are literal-first: a bare string is raw CSS; a `ref("…")` / `{ ref }` marks a

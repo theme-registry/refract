@@ -17,3 +17,4 @@ export * from "./noopAdapter";
 export * from "./createTheme";
 export * from "./extendTheme";
 export type { ModeCondition, ModeRegistryInput, RefractWarning } from "./modes";
+export type { UtilitiesRaw, UtilityCategoryOptions } from "./utilities";
