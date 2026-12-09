@@ -3,11 +3,13 @@
  * - styled-components: `theme.media["2xl"]`, a digit-led column class escaped in template source, `.js`
  *   imports in a `js` emit, typed vendored helpers, `styled.d.ts` (a `theme.d.ts` beside `theme.ts` is
  *   skipped by TypeScript), and theme blocks a light toggle beats (OS guard, light restore, nesting);
+ * - 0.1.48: every TS module references `styled.d.ts`, so `theme.ts` compiled on its own is typed;
  * - CSS `components` mode, `inline: false`: the variables file carries the used tokens' mode blocks and
  *   keeps references, pulling in what they read.
  */
 import { describe, expect, it } from "vitest";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import ts from "typescript";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ref } from "@theme-registry/refract";
@@ -60,6 +62,25 @@ describe("styled-components output", () => {
     expect(files["styled.d.ts"]).toContain("export interface DefaultTheme extends Readonly<typeof theme> {}");
     expect(files["theme.d.ts"]).toBeUndefined();
   });
+
+  it("theme.ts compiled on its own, under strict, is typed through styled.d.ts", async () => {
+    const files = await sc();
+    expect(files["theme.ts"]).toMatch(/^(\/\*![\s\S]*?\*\/\n)?\/\/\/ <reference path="\.\/styled\.d\.ts" \/>\n/);
+    expect((await sc({ language: "js" }))["theme.js"]).not.toContain("<reference");
+    // Compile only theme.ts (the folder sits under this package, so styled-components resolves).
+    const dir = mkdtempSync(join(import.meta.dirname, ".tmp-sc-"));
+    try {
+      for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
+      const program = ts.createProgram([join(dir, "theme.ts")], {
+        strict: true, noEmit: true, skipLibCheck: true,
+        module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, target: ts.ScriptTarget.ES2022,
+      });
+      const errors = ts.getPreEmitDiagnostics(program).map(d => ts.flattenDiagnosticMessageText(d.messageText, "\n"));
+      expect(errors).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 60_000);
 
   it("theme blocks: the OS guarded, then light restore, dark, light inside dark", async () => {
     const files = await sc();
