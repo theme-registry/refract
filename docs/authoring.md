@@ -1117,7 +1117,7 @@ writes, but live and lazy:
 // styled-components adapter (via extend):
 theme.theme;      // the LITERAL theme object → <ThemeProvider theme={theme.theme}>
 theme.recipes;    // recipes.<sub>.<group>.<variant> — a lazy css block, lowered on first access
-theme.GlobalStyle; // the globals subsystem as a createGlobalStyle (present iff the raw defines `globals`)
+theme.GlobalStyle; // globals, mode variables and @keyframes as a createGlobalStyle (present iff any exist)
 theme.media;      // breakpoints → SC tagged-templates (theme.media.md.min`…`)
 theme.scheme;     // prefers-color-scheme tagged-templates (present iff modes exist)
 
@@ -1419,7 +1419,13 @@ a category the CSS adapter already covers. `emit()` writes:
 
 - **`theme.ts`** — the literal `theme` object (`export const theme = { … } as const`), the
   flat, tree-shakeable `css` recipe consts (`componentsButtonsPrimary`), and a grouped
-  `recipes` barrel referencing them. If the raw defines `globals`, a `GlobalStyle` too.
+  `recipes` barrel referencing them. If the raw defines `globals` or keyframes, or uses a non-theme
+  mode, a `GlobalStyle` too.
+
+  Shadow, transition and gradient tokens are composed strings on the theme object (the CSS adapter's
+  text, colours resolved), with a `modes.dark` value when one of their colours changes. Keyframes are
+  `@keyframes <prefix>-<name>` in the `GlobalStyle`, and `animationName: ref("animation.keyframes.spin")`
+  writes that name; a keyframe colour with a dark value reads a CSS variable the `GlobalStyle` sets.
 - **`media.ts`** (always) / **`scheme.ts`** (iff appearance modes ride
   `prefers-color-scheme`) — vendored tagged templates with this theme's concrete `@media`
   strings baked in (only dependency: `styled-components`).
