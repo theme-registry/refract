@@ -3558,7 +3558,7 @@ blockquote { color: <span class="k">var</span>(--dt-colors-accent); border-color
             <li><b><code>true</code></b> is every family and token of the category, no variants; <code>families</code>, <code>include</code> and <code>exclude</code> narrow; <code>states</code> and <code>breakpoints</code> (mobile-first <code>min-width</code>) add classes.</li>
             <li><b>Fixed cascade order:</b> plain classes, then states, then breakpoints narrow to wide; a shorthand before its axes and sides. Written after the components — with a <code>layer</code>, in <code>&lt;layer&gt;.utilities</code> after <code>&lt;layer&gt;.components</code>.</li>
             <li><b>Names</b> go through <code>naming.className</code> as <code>kind: "utility"</code>; <code>shortNames()</code> from <code>@theme-registry/refract/naming</code> gives Tailwind-style names (and short recipe classes).</li>
-            <li><b>Only what an app uses:</b> a build target's <code>content</code> globs (or <code>refract build --content</code>) keep just the classes found in the app's files, plus <code>keep</code>.</li>
+            <li><b>Only what an app uses:</b> a build target's <code>content</code> globs (or <code>refract build --content</code>) keep just the classes found in the app's files, plus <code>keep</code>. A name there that looks like a utility but isn't one (<code>df-p-smm</code>) gets a <code>REFRACT_W_UTILITY_UNKNOWN</code> warning.</li>
             <li><b>Formats:</b> CSS and SCSS write the classes (their <code>split</code> / <code>components</code> emit take a <code>utilities</code> file), JSON lists them, styled-components skips them.</li>
           </ul>
         </section>
@@ -5084,14 +5084,14 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
           <div class="note"><b>What the lineage proves — and doesn't.</b> The <b>design</b> (author → override → runtime-or-prebuilt, foundations included) is battle-tested across real multi-brand estates: a flagship + ~130 regional sites on one shared infrastructure; a multi-brand media group with per-brand child overrides side by side; a pan-European NGO federation, override-per-member at federation scale; and a multi-identity civic institution, distinct identities on one platform without forking. <b>The idea has the better part of a decade of production behind it; the published package is new</b> — a clean, standardized rewrite that earns its own miles. Client names are withheld — the credibility is in the shapes, not the logos.</div>
 
           <h3>Tested &amp; gated</h3>
-          <p>Beta doesn't mean untested. refract ships with a real safety net: <b data-q="testcases">1261</b> tests across <b data-q="testfiles">123</b> files (unit · golden-output · integration), and <b>every push to <code>main</code> runs five gates in CI</b> — a green run is a precondition for merge and for the docs deploy. The counts and budgets on this page are <b>drift-gated against a live compile</b>, so they can't quietly go stale.</p>
+          <p>Beta doesn't mean untested. refract ships with a real safety net: <b data-q="testcases">1263</b> tests across <b data-q="testfiles">123</b> files (unit · golden-output · integration), and <b>every push to <code>main</code> runs five gates in CI</b> — a green run is a precondition for merge and for the docs deploy. The counts and budgets on this page are <b>drift-gated against a live compile</b>, so they can't quietly go stale.</p>
           <div class="tbl-wrap">
             <table class="doc-table">
               <thead><tr><th>CI gate</th><th>What every push must pass</th></tr></thead>
               <tbody>
                 <tr><td class="prop">Build</td><td><code>pnpm -r build</code> — every package compiles</td></tr>
                 <tr><td class="prop">Typecheck</td><td><code>pnpm -r typecheck</code> — no <code>tsc</code> errors across the monorepo</td></tr>
-                <tr><td class="prop">Test</td><td><code>pnpm -r test</code> — the full <b data-q="testcases">1261</b>-case suite</td></tr>
+                <tr><td class="prop">Test</td><td><code>pnpm -r test</code> — the full <b data-q="testcases">1263</b>-case suite</td></tr>
                 <tr><td class="prop">Docs drift</td><td><code>docs:validate</code> — every documented error message, emitted name, perf figure, and the counts above are checked against the live library</td></tr>
                 <tr><td class="prop">Size budget</td><td><code>pnpm run size</code> — the gzip footprint stays under a committed ceiling (below)</td></tr>
               </tbody>
