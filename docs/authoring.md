@@ -1041,9 +1041,12 @@ createCssAdapter({
 });
 ```
 
-Both default off (byte-identical output) and apply to single-file emit + the runtime `theme.css`.
-`layer` is also available on the SCSS adapter. (`layer` throws if combined with a multi-file
-`emit` mode — it targets one self-contained document.)
+Both default off (byte-identical output). `layer` wraps every emitted file in the same layer (the
+split, subsystem and `components` files too) and the runtime `theme.css`; a published package leaves
+the layer *order* to the app (see [`layer`](./css-adapter.md#layer--deterministic-precedence)).
+`layer` is also available on the SCSS adapter, which wraps its rules files but not a `$variables`
+partial. `reducedMotion` goes in the file with the animations and isn't available with the
+`components` emit mode.
 
 ## The runtime theme
 
@@ -1218,6 +1221,20 @@ vendored). Off by default — a build with no `guide` is byte-identical.
 ```ts
 { name: "css", adapter: createCssAdapter(), outDir: "dist/theme", guide: true }
 ```
+
+Set `banner` on a target to start every emitted stylesheet and module with a comment naming the
+package, its version, its licence and the Refract version that built it, for support and licence checks:
+
+```ts
+{ name: "css", adapter: createCssAdapter(), outDir: "dist", banner: true }
+// → /*! @acme/css 1.4.0 | MIT | built with Refract 0.1.34 */
+```
+
+`banner: true` reads `name`, `version` and `license` from the `package.json` closest to `outDir` (in a
+monorepo, each package finds its own); `banner: { name, version, license? }` sets them; a string is the
+exact text. `/*!` survives CSS, Sass and JS minifiers. JSON files, Sass partials (`_x.scss`, which Sass
+would copy into every file that `@use`s them), the guide and the preview get none. No date or hash is
+added, so the same input still gives the same output. Off by default.
 
 ### Build from DTCG files
 
