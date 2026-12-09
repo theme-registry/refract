@@ -23,7 +23,7 @@ import { defineAdapter } from "@theme-registry/refract";
 import { css, createGlobalStyle } from "styled-components";
 import type { RuleSet } from "styled-components";
 import type { NamingOverrides } from "@theme-registry/refract/adapter-kit";
-import { createNamer, modeAttribute, resolveNaming, sanitizeSegment, withinOverridesOf, withinRecipes } from "@theme-registry/refract/adapter-kit";
+import { createNamer, modeAttribute, resolveNaming, sanitizeSegment, withinOverridesOf, withinRecipes, THEME_MODE } from "@theme-registry/refract/adapter-kit";
 import { SC_KNOWN_STATES, SC_KNOWN_PSEUDOS } from "./lowering";
 import { createIdentifiers, themeAccess } from "./identifiers";
 import { buildThemeData, buildRuntimeThemeObject, serializeThemeObject } from "./theme-object";
@@ -48,7 +48,7 @@ export type StyledComponentsUnit = RuleSet<object>;
 /** styled-components adapter options (§8). */
 export type StyledComponentsAdapterOptions = {
   /**
-   * Emit `.ts` (default) or `.js` modules. `ts` additionally emits `theme.d.ts` augmenting
+   * Emit `.ts` (default) or `.js` modules. `ts` additionally emits `styled.d.ts` augmenting
    * styled-components' `DefaultTheme` from `typeof theme`, so `props.theme.…` is typed.
    */
   language?: "ts" | "js";
@@ -216,7 +216,7 @@ export const createStyledComponentsAdapter = (
       };
 
       const wrappedMedia = wrapMediaDescriptor(media);
-      const wrappedScheme = usesScheme ? wrapSchemeHelper(data.modeNames) : undefined;
+      const wrappedScheme = usesScheme ? wrapSchemeHelper(data.modeNames, modeAttribute(THEME_MODE, modes)) : undefined;
 
       // The live theme object put on `theme` (recipes read it from styled-components context).
       const attach: Record<string, unknown> = { media: wrappedMedia };
@@ -304,8 +304,8 @@ export const createStyledComponentsAdapter = (
                   .filter(Boolean)
                   .join("\n\n")
               : undefined,
-          vendorMedia: vendorMediaHelper(model.breakpoints, media),
-          vendorScheme: usesScheme ? vendorSchemeHelper(data.modeNames) : undefined,
+          vendorMedia: vendorMediaHelper(model.breakpoints, media, language),
+          vendorScheme: usesScheme ? vendorSchemeHelper(data.modeNames, modeAttribute(THEME_MODE, modes), language) : undefined,
         };
         return buildScEmit(inputs);
       };
