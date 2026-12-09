@@ -1,5 +1,11 @@
 # @theme-registry/refract-scss
 
+## 0.1.47
+
+### Patch Changes
+
+- @theme-registry/refract@0.1.47
+
 ## 0.1.46
 
 ### Patch Changes
