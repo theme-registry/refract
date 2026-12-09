@@ -42,8 +42,8 @@ label maps to a fixed lightness via `L = (1000 − label) / 10`, so **low labels
 dark**, and the same label reads at the same lightness across every palette. `0` / `1000` are pure
 white / black; every other label clamps to `[5, 98]`. A theme-wide **`colors.lightness: [hi, lo]`**
 (e.g. `[98, 12]`) maps labels linearly into that range instead (label 0 → hi, 1000 → lo) — use it
-when the dark end (800–950) is too close to black. Never per palette; `override()` children inherit
-it and may not set it. The exact authored colour stays at the
+when the dark end (800–950) is too close to black. Never per palette; child themes inherit it and
+may set their own. The exact authored colour stays at the
 unnumbered `colors.<name>` token — a rung is never aliased to it, and `lightenBy` / `darkenBy` do
 **not** apply to numeric steps.
 

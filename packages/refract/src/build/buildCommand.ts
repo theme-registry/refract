@@ -15,6 +15,20 @@ import { dirname, isAbsolute, join, resolve } from "node:path";
 import type { RawTheme } from "../core/rawTheme";
 import { loadConfig, type EmitTarget } from "./config";
 import { emitTheme, type EmitThemeResult } from "./emitTheme";
+import { extendTheme, removedReferenceErrors } from "../core/extendTheme";
+import { RefractError } from "../core/errors";
+import { createTheme } from "../core/createTheme";
+import { createNoopAdapter } from "../core/noopAdapter";
+
+/** Run a build; when it fails validation after the child removed parts of its `parent`, say what it removed. */
+const withRemovedNote = async <T,>(removed: readonly string[] | undefined, build: () => Promise<T>): Promise<T> => {
+  try {
+    return await build();
+  } catch (error) {
+    if (!(error instanceof RefractError) || !removed?.length) throw error;
+    throw new RefractError(error.code, `${error.message}\n  (the child theme removed: ${removed.join(", ")})`, error.failures);
+  }
+};
 
 export interface BuildOptions {
   readonly cwd?: string;
@@ -66,8 +80,8 @@ function selectTargets(targets: readonly EmitTarget[], selector?: string): EmitT
 }
 
 /**
- * The child themes of a profile's `"as": "themes"` modifiers as whole raw themes: each partial (whole
- * changed properties) merged over the base. One folder per context — `<context>`, or
+ * The child themes of a profile's `"as": "themes"` modifiers as whole raw themes: each partial merged
+ * over the base with `extendTheme`, like any child theme. One folder per context — `<context>`, or
  * `<modifier>-<context>` when there are several such modifiers.
  */
 const childThemes = (
@@ -78,11 +92,7 @@ const childThemes = (
   const out: Array<{ folder: string; raw: RawTheme }> = [];
   for (const modifier of modifiers) {
     for (const [context, partial] of Object.entries(themes[modifier])) {
-      const merged: Record<string, unknown> = { ...(raw as Record<string, unknown>) };
-      for (const [sub, slice] of Object.entries(partial as Record<string, unknown>)) {
-        merged[sub] = { ...((merged[sub] as Record<string, unknown> | undefined) ?? {}), ...(slice as Record<string, unknown>) };
-      }
-      out.push({ folder: modifiers.length > 1 ? `${modifier}-${context}` : context, raw: merged as RawTheme });
+      out.push({ folder: modifiers.length > 1 ? `${modifier}-${context}` : context, raw: extendTheme(raw, partial as RawTheme) });
     }
   }
   return out;
@@ -91,8 +101,22 @@ const childThemes = (
 /** Load the config and emit every (selected) target to disk. */
 export async function runBuild(options: BuildOptions = {}): Promise<BuildResult> {
   const cwd = options.cwd ?? process.cwd();
-  const { config, path, themes } = await loadConfig({ cwd, configPath: options.configPath });
+  const { config, path, themes, removed, parentRaw } = await loadConfig({ cwd, configPath: options.configPath });
   const children = childThemes(config.raw, themes);
+  if (removed?.length && parentRaw) {
+    // What the child's `null`s broke: a value in the parent that referenced a removed token and is still
+    // in the child, where it no longer reaches one (a colours name turned CSS literal, say).
+    const opts = { adapter: createNoopAdapter(), media: config.media, units: config.units, baseFontSize: config.baseFontSize };
+    const child = await withRemovedNote(removed, async () => createTheme(config.raw, opts));
+    const errors = removedReferenceErrors(createTheme(parentRaw, opts).model, child.model, child.tokens, removed);
+    if (errors.length) {
+      throw new RefractError(
+        "REFRACT_E_VALIDATION",
+        `refract: ${errors.length} validation error(s):\n${errors.map(e => `  - ${e}`).join("\n")}`,
+        errors,
+      );
+    }
+  }
 
   if (!config.targets.length) {
     throw new Error(`"${path}" has no targets to build.`);
@@ -120,7 +144,7 @@ export async function runBuild(options: BuildOptions = {}): Promise<BuildResult>
           ? target.outDir
           : resolve(configDir, target.outDir);
     const emitWith = (raw: typeof config.raw, dir: string) =>
-      emitTheme({
+      withRemovedNote(removed, () => emitTheme({
         raw,
         adapter: target.adapter,
         outDir: dir,
@@ -132,7 +156,7 @@ export async function runBuild(options: BuildOptions = {}): Promise<BuildResult>
         guide: target.guide,
         preview: target.preview,
         banner: target.banner,
-      });
+      }));
     const result = await emitWith(config.raw, outDir);
     summaries.push({
       name: target.name,

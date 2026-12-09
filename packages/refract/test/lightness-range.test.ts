@@ -65,11 +65,13 @@ describe("colors.lightness", () => {
     expect(ladder(createTheme(back, { adapter: createNoopAdapter() }), "neutral")).toEqual(ladder(build(raw.colors), "neutral"));
   });
 
-  it("is inherited by override() children and can't be set in an override", () => {
+  it("is inherited by override() children, and a child can set its own", () => {
     const parent = build({ lightness: [98, 12], neutral: { base: "#868e96", steps: STEPS } });
     const child = parent.override({ colors: { red: { base: "#e03131", steps: STEPS } } } as never);
     expect(ladder(child, "red")).toEqual(ladder(parent, "neutral"));
     expect(child.model.subsystems.colors!.settings).toEqual({ lightness: [98, 12] });
-    expect(() => parent.override({ colors: { lightness: [90, 30] } } as never)).toThrow(/colors\.lightness is a root-theme setting/);
+    const own = parent.override({ colors: { lightness: [90, 30] } } as never);
+    expect(own.model.subsystems.colors!.settings).toEqual({ lightness: [90, 30] });
+    expect(ladder(own, "neutral")).not.toEqual(ladder(parent, "neutral"));
   });
 });

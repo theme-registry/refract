@@ -207,8 +207,8 @@ colors: {
 
 `[hi, lo]` with `0 ≤ lo < hi ≤ 100`; unset keeps today's mapping, byte-identical. It's theme-wide, never
 per palette, so the same label still has the same lightness everywhere. `0` / `1000` stay pure white /
-black, an authored step (or `adjust: { l }`) still wins, and `override()` children inherit the range
-(set it on the root theme; an override that sets it fails). The DTCG profile carries it. Named steps stay relative, compounding
+black, an authored step (or `adjust: { l }`) still wins, and child themes inherit the range (a child
+may set its own). The DTCG profile carries it. Named steps stay relative, compounding
 `lightenBy` / `darkenBy` as OKLCH ΔL points (default 10). Derived steps are stored as
 **derivations** (`{ ref, fn, arg }`), not baked values, so an `override` of the base re-derives
 them automatically.
@@ -671,7 +671,7 @@ Several mechanisms share the words "variant" and "mode." They do different jobs 
 | **swap** which recipe applies at a breakpoint | responsive **`variant:`** | `responsive: [{ breakpoint:"lg", variant:"subtle" }]` | adopt a sibling recipe ≥ lg |
 | flip a token for **dark mode** | **`modes`** | `surface: { modes: { dark: "#…" } }` | `@media`/`[data-theme]` redeclaration |
 | switch tokens or recipes by an **attribute** (`data-tone`, `data-size`) | **`modes`** / recipe **`mode`** | `{ mode: "tone.danger", ref: "…" }` | see [Modes](#modes) |
-| build a whole **child theme** (white-label) | **`override()`** | `theme.override({ … })` | a separate child `Theme` |
+| build a whole **child theme** (white-label) | **`override()`** / config **`parent`** | `theme.override({ … })` | a separate child `Theme` |
 | borrow a token from a **parent** theme | **`external`** | `brand: { external: "colors.brand" }` | `var(--…)`, not redefined |
 
 The two that overlap most are `modes` (a value flips *in place* under a media/attribute query) and
@@ -1108,8 +1108,8 @@ and its options.
 
 ## Deriving child themes with `override`
 
-`theme.override(partial)` immutably merges a partial raw theme into the Model and returns
-a **new** child theme — the parent is untouched, so you can derive siblings:
+A child theme is a parent plus only what changes. `theme.override(partial)` returns a **new** theme —
+the parent is untouched, so you can derive siblings:
 
 ```ts
 // A base-only palette auto-derives its steps, so overriding the base re-derives them:
@@ -1120,9 +1120,40 @@ base.resolveToken("colors.brand.dark");  // "#3d58c4" — derived from #4c6ef5; 
 night.resolveToken("colors.brand.dark"); // "#161c29" — re-derived from the new base
 ```
 
-Only the partial's subsystem slices are re-normalized. Overriding a color base
-re-derives its synthesized steps for free (an explicitly authored `variants.dark`,
-by contrast, is replaced only if the override supplies a new one).
+The same child can be written three ways, and all three merge the same way:
+
+- **`theme.override(partial)`** — at run time, on a built theme;
+- **`extendTheme(parent, ...patches)`** — on raw themes, for scripts and tests
+  (`createTheme(extendTheme(base, brand), options)` is the same theme as `createTheme(base, options).override(brand)`);
+- **`parent` in `theme.config.ts`** — a published theme package as the parent, `raw` holding only the
+  changes (see [Child themes in a build](#child-themes-in-a-build)).
+
+**The merge rules:**
+
+- **Plain objects merge key by key, to any depth.** `{ colors: { brand: { base: "#e8590c" } } }`
+  changes the base and keeps the parent's `text`, its authored `variants` and every other token;
+  `{ components: { recipes: { buttons: { primary: { css: { gap: "12px" } } } } } }` changes one
+  declaration and keeps the recipe's composition, other `css`, states and variants.
+- **A value replaces.** Strings, numbers, arrays (`states` written as a list, `responsive`, `steps`)
+  and value objects (`ref()`, `local()`, `join()`, `{ external }`) are taken whole from the child. A
+  token written as a bare string (`brand: "#000"`) replaces the whole token, variants included; write
+  `brand: { base: "#000" }` to keep them.
+- **`null` removes.** `{ colors: { accent: null } }` takes the token out; `variants: { sm: null }`
+  takes a recipe variant out. On a recipe variant's field, `null` keeps the meaning it has in any theme:
+  the variant gets no value there and inherits none from its recipe
+  (`variants: { flat: { borders: null } }` → a flat button with no borders, whatever the parent set).
+- **A removal that breaks a reference fails the build**, naming what the child removed: a recipe that
+  still names a removed token (which would otherwise pass through as a CSS literal), a reference to a
+  removed token or recipe. Remove the token and what uses it together, or point the user elsewhere:
+
+```ts
+base.override({ colors: { accent: null } });
+// RefractError: colors solid.accent: background still references 'colors.accent', which the child theme removed
+```
+
+A child is built in full from the merged raw theme, with the parent's options, so it's the same theme
+you'd get by writing the merged theme out by hand. Root settings such as `colors.lightness` are
+inherited, and a child may set its own.
 
 ### Scoped & nested theming
 
@@ -1221,6 +1252,26 @@ vendored). Off by default — a build with no `guide` is byte-identical.
 ```ts
 { name: "css", adapter: createCssAdapter(), outDir: "dist/theme", guide: true }
 ```
+
+### Child themes in a build
+
+Give the config a `parent` and `raw` holds only what changes. The two merge with the
+[child-theme rules](#deriving-child-themes-with-override) before anything is built:
+
+```ts
+// theme.config.ts in @acme/theme, a brand of @diffract/theme
+export default defineConfig({
+  parent: "@diffract/theme",   // a package exporting `raw` (or a default raw theme)
+  raw: {                        // theme.raw.ts: only the differences
+    colors: { brand: { base: "#d6336c" }, accent: null },
+  },
+  targets: [{ name: "css", adapter: createCssAdapter({ prefix: "acme" }), outDir: "dist" }],
+});
+```
+
+`parent` is a package name, a path relative to the config (a module exporting `raw` or a default raw
+theme, or a Refract DTCG profile `.json`), or a raw theme object. `raw` may itself be a profile path.
+A removal that breaks a reference fails the build, naming what the child removed.
 
 Set `banner` on a target to start every emitted stylesheet and module with a comment naming the
 package, its version, its licence and the Refract version that built it, for support and licence checks:

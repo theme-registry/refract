@@ -13,19 +13,16 @@
  * into a per-subsystem Model input (`buildSubsystemInput`) → `buildThemeModel` → assemble the
  * theme surface (`assembleTheme`: token map + `resolveToken` + `adapter.bind` + `extend`).
  *
- * `theme.override(partial)` (Step 5) is a **delta merge**, not a re-run: it normalizes ONLY the
- * partial's changed subsystem slices (through the very same `buildSubsystemInput`), immutably
- * merges those Model fragments into the current Model at property / rule-set-group granularity,
- * and re-assembles onto the **new** Model. The parent Model (and its bound outputs) are untouched
- * — real child themes. There is no raw retention: the Model is the only held state, and the
- * reference-resolution context recipe interpretation needs is reconstructed from it
- * (`reconstructNormalizedProperties`). Synthesized steps are derived refs, so overriding a base
- * re-derives its steps for free; the merge code itself carries no subsystem-specific logic.
+ * `theme.override(partial)` builds a **child theme**: the theme keeps its raw input, merges the partial
+ * over it with {@link extendTheme} (objects to any depth, values replace, `null` removes) and builds the
+ * result with the same options. The parent is untouched, and a child built this way is the same theme a
+ * build config's `parent` or `extendTheme` gives.
  */
 
 import { collectModeIssues, normalizeModeRegistry, type ModeRegistry, type RefractWarning } from "./modes";
 import type { ThemeAdapter, RenderContext } from "./ThemeAdapter";
 import { RefractError } from "./errors";
+import { extendTheme, removedPaths, removedReferenceErrors } from "./extendTheme";
 import type { Subsystem, RecipeInterpretContext, NormalizedProperties } from "./subsystem";
 import type {
   Literal,
@@ -48,7 +45,6 @@ import {
   buildComponentRuleSetFromInterpreted,
 } from "./model";
 import { resolveModelUnits, type UnitsConfig, type UnitResolutionConfig } from "./units";
-import type { NormalizedPropertyValue } from "./normalize";
 import type { RawTheme } from "./rawTheme";
 import { normalizeRecipeGroup, createRecipeVariantResolver } from "./normalize";
 import { buildDerivationRegistry, resolveToken, bakeCrossPropertyDerivations, resolveAliases } from "./derive";
@@ -256,38 +252,20 @@ interface SubsystemBuildContext {
   readonly allowedPseudos?: ReadonlyArray<string>;
   /** Container queries (§10.5): `name → allowed size-names`, validated on container recipe overrides. */
   readonly allowedContainers?: ReadonlyMap<string, ReadonlySet<string>>;
-  /**
-   * Override only: the parent subsystem's reconstructed normalized properties. The partial's own
-   * freshly-normalized properties are overlaid on top, and the union is the reference-resolution
-   * context recipe interpretation reads (so a delta that touches only a recipe still resolves refs
-   * against the inherited palette). Absent on the initial build (a subsystem's own props suffice).
-   */
-  readonly inheritedProperties?: NormalizedProperties;
-  /** `override()` only: the parent's subsystem settings (a child inherits them, may not set them). */
-  readonly inheritedSettings?: Readonly<Record<string, unknown>>;
 }
 
 /**
- * The per-subsystem "raw slice → {@link SubsystemModelInput}" build, extracted so BOTH the initial
- * build and `override` run the exact same normalization. Pure: normalize the slice's properties,
- * drive the generic recipe path (interpret against the inherited⊕own properties), and run the
- * structural generator hook. No spine control flow — a subsystem is data.
+ * The per-subsystem "raw slice → {@link SubsystemModelInput}" build. Pure: normalize the slice's
+ * properties, drive the generic recipe path, and run the structural generator hook. No spine control
+ * flow — a subsystem is data.
  */
-/** A subsystem's root settings: read from the raw slice, or on `override()` the parent's (setting one fails). */
+/** A subsystem's root settings, read from the raw slice. */
 function subsystemSettings(
   subsystem: Subsystem,
   rawSlice: Record<string, unknown> | undefined,
-  inherited: Readonly<Record<string, unknown>> | undefined,
 ): Readonly<Record<string, unknown>> {
   const keys = (subsystem.settingsKeys ?? []).filter(k => rawSlice?.[k] !== undefined);
-  if (!inherited) return Object.fromEntries(keys.map(k => [k, rawSlice![k]]));
-  if (keys.length) {
-    throw new RefractError(
-      "REFRACT_E_STEPS",
-      `${subsystem.key}.${keys[0]} is a root-theme setting: set it on the theme override() is called on, not in the override (children inherit it).`,
-    );
-  }
-  return inherited;
+  return Object.fromEntries(keys.map(k => [k, rawSlice![k]]));
 }
 
 function buildSubsystemInput(
@@ -298,17 +276,12 @@ function buildSubsystemInput(
   // §W6b — external-token properties are pulled out of the slice so the subsystem never coerces or
   // synthesizes a `var(…)` passthrough; they re-join as normalized properties carrying `external`.
   const { clean, externals } = extractExternals(rawSlice, ctx.extendsPrefix);
-  const settings = subsystemSettings(subsystem, rawSlice, ctx.inheritedSettings);
+  const settings = subsystemSettings(subsystem, rawSlice);
   const properties = subsystem.normalizeProperties(clean, {
     allowedBreakpoints: ctx.allowedBreakpoints,
     settings,
   });
   Object.assign(properties, externals);
-  // Recipe interpretation resolves refs against the subsystem's properties. On override the parent's
-  // (reconstructed) properties are the base, the partial's fresh ones win on collision.
-  const interpretProperties = ctx.inheritedProperties
-    ? { ...ctx.inheritedProperties, ...properties }
-    : properties;
 
   const recipeGroups = buildSubsystemRuleSets(
     subsystem,
@@ -316,7 +289,7 @@ function buildSubsystemInput(
     {
       breakpoints: ctx.breakpoints,
       media: ctx.media,
-      properties: interpretProperties,
+      properties,
       allowedBreakpoints: ctx.allowedBreakpoints,
       allowedStates: ctx.allowedStates,
       allowedPseudos: ctx.allowedPseudos,
@@ -339,7 +312,7 @@ function buildSubsystemInput(
       allowedStates: ctx.allowedStates,
       allowedPseudos: ctx.allowedPseudos,
       allowedContainers: ctx.allowedContainers,
-      properties: interpretProperties,
+      properties,
     });
     ruleSetGroups = { ...structural.ruleSetGroups, ...recipeGroups };
     if (Object.keys(structural.configProperties).length) {
@@ -358,37 +331,6 @@ function buildSubsystemInput(
   if (keyframes) input.keyframes = keyframes;
   if (Object.keys(settings).length) input.settings = settings;
   return input;
-}
-
-/**
- * Reconstruct a subsystem's normalized-property view from its Model {@link PropertyModel}s — base
- * value + variant keys + scalar extras. This is the "everything override needs is in the Model"
- * principle: no raw retention. It only needs to be faithful enough for recipe **reference
- * resolution** (a name existing, its variant keys), which this shape provides. Subsystem-generic.
- */
-function reconstructNormalizedProperties(
-  subModel: SubsystemModel | undefined,
-): NormalizedProperties {
-  const out: NormalizedProperties = {};
-  if (!subModel?.properties) return out;
-  for (const [name, pm] of Object.entries(subModel.properties)) {
-    const normalized: Record<string, unknown> = { base: pm.base.value };
-    if (pm.variants && Object.keys(pm.variants).length) {
-      const variants: Record<string, unknown> = {};
-      for (const [vname, v] of Object.entries(pm.variants)) {
-        // dec.3 — reconstruct the variant's base + its own extras for recipe reference resolution.
-        const reconstructed: Record<string, unknown> = { base: v.base.value };
-        if (v.extras) for (const [ename, ref] of Object.entries(v.extras)) reconstructed[ename] = ref.value;
-        variants[vname] = reconstructed;
-      }
-      normalized.variants = variants;
-    }
-    if (pm.extras) {
-      for (const [ename, ref] of Object.entries(pm.extras)) normalized[ename] = ref.value;
-    }
-    out[name] = normalized as NormalizedPropertyValue<unknown, Record<string, unknown>>;
-  }
-  return out;
 }
 
 /**
@@ -519,13 +461,10 @@ export interface Theme {
    */
   readonly resolveToken: (path: string) => Literal;
   /**
-   * Derive a **child** theme by immutably merging `partial` (a partial raw theme) into this theme's
-   * Model. Only the partial's subsystem slices are re-normalized; the merge is a property /
-   * rule-set-variant replace. The parent theme (Model, tokens, css) is untouched — call it again to
-   * derive siblings. Overriding a colour base re-derives its synthesized steps automatically.
-   *
-   * Accepts a (partial) {@link RawTheme} — every key is already optional, so a delta touching one
-   * subsystem slice is a valid `RawTheme`.
+   * Derive a **child** theme: `partial` merged over this theme's raw input with {@link extendTheme}
+   * (plain objects merge to any depth, values and arrays replace, `null` removes) and built with the
+   * same options. The parent theme is untouched — call it again to derive siblings. Removing something
+   * another part still references fails, naming what the child removed.
    */
   readonly override: (partial: RawTheme) => Theme;
   /**
@@ -638,8 +577,61 @@ export function createTheme(
     model,
     { adapter, derivationRegistry, allowedStates, allowedPseudos, mediaConfig, unitConfig, modeRegistry },
     [...modeIssues.warnings, ...deprecationWarnings(raw)],
+    partial => buildChildTheme(rawTheme, model, partial, options),
   );
 }
+
+/**
+ * `theme.override(partial)`: the partial merged over this theme's raw input ({@link extendTheme}) and
+ * built with the same options. A DTCG round-trip overlay is kept only where the partial doesn't
+ * change the same property, recipe group or keyframe, so the child's change wins. When the child
+ * fails validation after removing something (`null`), the error names what it removed.
+ */
+function buildChildTheme(parent: RawTheme, parentModel: ThemeModel, partial: RawTheme, options: CreateThemeOptions): Theme {
+  const removed = removedPaths(parent, partial);
+  let child: Theme;
+  try {
+    child = createTheme(extendTheme(parent, partial), withoutPatchedOverlays(options, partial));
+  } catch (error) {
+    if (!(error instanceof RefractError) || !removed.length) throw error;
+    throw removedNote(error, removed);
+  }
+  const errors = removed.length ? removedReferenceErrors(parentModel, child.model, child.tokens, removed) : [];
+  if (errors.length) throw validationError(errors);
+  return child;
+}
+
+/** A child theme's validation error, with what the child removed appended. */
+const removedNote = (error: RefractError, removed: readonly string[]): RefractError =>
+  new RefractError(error.code, `${error.message}\n  (the child theme removed: ${removed.join(", ")})`, error.failures);
+
+const validationError = (errors: readonly string[]): RefractError =>
+  new RefractError(
+    "REFRACT_E_VALIDATION",
+    `refract: ${errors.length} validation error(s):\n${errors.map(e => `  - ${e}`).join("\n")}`,
+    errors,
+  );
+
+const withoutPatchedOverlays = (options: CreateThemeOptions, partial: RawTheme): CreateThemeOptions => {
+  const { propertiesOverlay, ruleSetsOverlay, keyframesOverlay } = options;
+  if (!propertiesOverlay && !ruleSetsOverlay && !keyframesOverlay) return options;
+  const patch = partial as Record<string, Record<string, unknown> | undefined>;
+  const drop = <T,>(overlay: Record<string, Record<string, T>> | undefined, touchedIn: (sub: string) => unknown) =>
+    overlay &&
+    Object.fromEntries(
+      Object.entries(overlay).map(([sub, entries]) => {
+        const touched = touchedIn(sub);
+        if (!touched || typeof touched !== "object") return [sub, entries];
+        return [sub, Object.fromEntries(Object.entries(entries).filter(([k]) => !(k in touched)))];
+      }),
+    );
+  return {
+    ...options,
+    propertiesOverlay: drop(propertiesOverlay, sub => patch[sub]),
+    ruleSetsOverlay: drop(ruleSetsOverlay, sub => patch[sub]?.recipes),
+    keyframesOverlay: drop(keyframesOverlay, sub => patch[sub]?.keyframes),
+  };
+};
 
 /** Authored forms that still build but are on their way out (removed at 1.0). */
 function deprecationWarnings(raw: Record<string, unknown>): RefractWarning[] {
@@ -908,11 +900,14 @@ function collectLayoutRefErrors(model: ThemeModel): string[] {
 
 /**
  * Assemble the public theme surface over a Model — the token map, `resolveToken`, `adapter.bind`,
- * and the `override` seam. Called once for the initial Model and once per child (a fresh surface
- * over the merged Model), so parent and child never share mutable derived state — only the
- * immutable Model branches the merge left untouched.
+ * and the `override` seam.
  */
-function assembleTheme(model: ThemeModel, engine: ThemeEngine, warnings: readonly RefractWarning[]): Theme {
+function assembleTheme(
+  model: ThemeModel,
+  engine: ThemeEngine,
+  warnings: readonly RefractWarning[],
+  override: (partial: RawTheme) => Theme,
+): Theme {
   const media = buildMedia(model.breakpoints, engine.mediaConfig);
   // Per-named-container `@container` descriptors (§10.5), sharing the media unit config.
   const containers = buildContainerDescriptors(model.containers, engine.mediaConfig);
@@ -945,7 +940,7 @@ function assembleTheme(model: ThemeModel, engine: ThemeEngine, warnings: readonl
       return getTokens();
     },
     resolveToken: resolve,
-    override: partial => overrideTheme(model, partial as Record<string, unknown>, engine),
+    override,
     warnings,
   };
 
@@ -955,81 +950,4 @@ function assembleTheme(model: ThemeModel, engine: ThemeEngine, warnings: readonl
   }
 
   return theme;
-}
-
-/**
- * `theme.override(partial)` — the delta merge. Normalize ONLY the partial's changed subsystem
- * slices through {@link buildSubsystemInput}, immutably merge those fragments into the current
- * Model ({@link mergeSubsystemModel}), and re-assemble onto the new Model. The parent Model is left
- * byte-identical (structural sharing for untouched branches). Recipe interpretation in the delta
- * resolves refs against the parent's reconstructed properties overlaid with the partial's own.
- */
-function overrideTheme(
-  currentModel: ThemeModel,
-  partial: Record<string, unknown>,
-  engine: ThemeEngine,
-): Theme {
-  const partialBreakpoints = partial.breakpoints as Record<string, number> | undefined;
-  const nextBreakpoints = partialBreakpoints
-    ? { ...currentModel.breakpoints, ...partialBreakpoints }
-    : currentModel.breakpoints;
-  const allowedBreakpoints = Object.keys(nextBreakpoints);
-  const media = buildMedia(nextBreakpoints, engine.mediaConfig);
-
-  // Containers (§10.5): a partial `containers` config merges by name into the parent's (like breakpoints).
-  const partialContainers = normalizeContainers(partial.containers);
-  const nextContainers = partialContainers
-    ? { ...(currentModel.containers ?? {}), ...partialContainers }
-    : currentModel.containers;
-  const allowedContainers = containerSizeSets(nextContainers);
-
-  // Shallow copy of the subsystem map; only the touched keys get a new SubsystemModel (the rest keep
-  // their reference → real structural sharing, parent stays byte-identical).
-  const nextSubsystems: Record<string, SubsystemModel> = { ...currentModel.subsystems };
-  for (const subsystem of SUBSYSTEMS) {
-    const rawSlice = partial[subsystem.key] as Record<string, unknown> | undefined;
-    if (rawSlice === undefined) continue; // untouched subsystem → shared reference
-
-    const inheritedProperties = reconstructNormalizedProperties(currentModel.subsystems[subsystem.key]);
-    const partialInput = buildSubsystemInput(subsystem, rawSlice, {
-      breakpoints: nextBreakpoints,
-      // Parent externals survive via mergeSubsystemModel; this prefix only resolves a NEW external the
-      // override partial itself introduces (partial `extends` wins, else the default `"dt"`).
-      extendsPrefix: (partial.extends as { prefix?: string } | undefined)?.prefix ?? "dt",
-      media,
-      mediaConfig: engine.mediaConfig,
-      allowedBreakpoints,
-      allowedStates: engine.allowedStates,
-      allowedPseudos: engine.allowedPseudos,
-      allowedContainers,
-      inheritedProperties,
-      inheritedSettings: currentModel.subsystems[subsystem.key]?.settings ?? {},
-    });
-    const partialSubModel = buildSubsystemModel(partialInput);
-    if (!partialSubModel) continue; // the delta contributed nothing to this subsystem
-
-    nextSubsystems[subsystem.key] = mergeSubsystemModel(currentModel.subsystems[subsystem.key], partialSubModel);
-  }
-
-  const nextModel: ThemeModel = { breakpoints: nextBreakpoints, subsystems: nextSubsystems };
-  if (nextContainers && Object.keys(nextContainers).length) nextModel.containers = nextContainers;
-  // §21: re-resolve length units on the merged Model. Idempotent — already-resolved parent branches
-  // (units baked) are skipped; only the partial's freshly-built fragments get resolved.
-  const resolved = resolveModelUnits(nextModel, engine.unitConfig);
-  // dec.4 — re-bake cross-property derived values against the MERGED token map, so a child re-derives
-  // them when the source property changed (even if the deriving property wasn't in the partial). The
-  // pass is immutable, so the parent's shared Refs are never mutated.
-  const baked = bakeCrossPropertyDerivations(resolved, engine.derivationRegistry);
-  // Re-fill aliases against the merged map, so an alias follows a target the child overrode.
-  const { model: aliased, errors: aliasErrors } = resolveAliases(baked, engine.derivationRegistry);
-  const modeIssues = collectModeIssues(aliased, engine.modeRegistry);
-  const errors = [...modeIssues.errors, ...aliasErrors];
-  if (errors.length) {
-    throw new RefractError(
-      "REFRACT_E_VALIDATION",
-      `refract: ${errors.length} validation error(s):\n${errors.map(e => `  - ${e}`).join("\n")}`,
-      errors,
-    );
-  }
-  return assembleTheme(aliased, engine, [...modeIssues.warnings, ...deprecationWarnings(partial)]);
 }

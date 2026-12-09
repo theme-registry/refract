@@ -12,8 +12,8 @@
  *    a `modes` entry on its property, so one stylesheet switches values in place. The marker's `"mode"`
  *    names the mode (`"tone"` → `"tone.danger"`); without it the modifier is the theme mode (v1), and
  *    at most one modifier may be.
- * 3. `"as": "themes"`: each other context becomes a partial raw theme for `override()` (whole changed
- *    properties, since `override()` replaces a property at a time).
+ * 3. `"as": "themes"`: each other context becomes a partial raw theme (its whole changed properties),
+ *    built as a child theme of the base (`extendTheme` / `override()`).
  *
  * A context may change tokens but not add them. Sources are merged in order, later wins; a token node
  * is replaced whole.
