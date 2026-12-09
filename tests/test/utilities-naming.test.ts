@@ -6,7 +6,7 @@
  * - the build's `content` scan keeps only the utility classes an app's files use, plus `keep`.
  */
 import { describe, expect, it } from "vitest";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createTheme } from "@theme-registry/refract";
@@ -86,8 +86,10 @@ describe("the content scan", () => {
         writeFileSync(join(root, name), text);
       }
       const outDir = join(root, "dist");
-      await emitTheme({ raw: raw as never, outDir, adapter: createCssAdapter({ prefix: "df", naming: shortNames() }), emit: plan as never, contentRoot: root, ...options });
-      return { utilities: readFileSync(join(outDir, "utilities.css"), "utf8"), styles: readFileSync(join(outDir, "styles.css"), "utf8") };
+      const { warnings } = await emitTheme({ raw: raw as never, outDir, adapter: createCssAdapter({ prefix: "df", naming: shortNames() }), emit: plan as never, contentRoot: root, ...options });
+      // No utility kept ⇒ no utilities file.
+      const utilitiesFile = join(outDir, "utilities.css");
+      return { utilities: existsSync(utilitiesFile) ? readFileSync(utilitiesFile, "utf8") : "", styles: readFileSync(join(outDir, "styles.css"), "utf8"), warnings };
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -109,6 +111,52 @@ describe("the content scan", () => {
   it("`keep` adds classes built at run time", async () => {
     const { utilities } = await build({ content: ["src/**/*.tsx"], keep: ["df-rounded-sm"] }, { "src/a.tsx": "df-px-sm" });
     expect(utilities.match(/\.df-[\w-]+/g)).toEqual([".df-px-sm", ".df-rounded-sm"]);
+  });
+
+  it("warns, per file, about names that look like utilities but aren't classes", async () => {
+    const { warnings } = await build(
+      { content: ["src/**/*.{html,tsx}"] },
+      {
+        // a typo, a token the theme lacks, and every kind of real name: recipe, utility, variable, mode attribute
+        "src/a.tsx": `<div className="df-p-smm df-bg-brand df-card-root df-p-sm" style={{ color: "var(--df-colors-accent)" }} data-df-size="sm" />`,
+        "src/b.html": `<p class="df-md-p-lg">ok</p>`,
+      },
+    );
+    expect(warnings).toEqual([
+      {
+        code: "REFRACT_W_UTILITY_UNKNOWN",
+        path: "src/a.tsx",
+        message: "these names look like utility classes but the theme has no such classes: df-bg-brand, df-p-smm. A typo, or a token the theme doesn't have.",
+      },
+    ]);
+  });
+
+  it("no warning when the utility classes share no namespace, or without content", async () => {
+    // A keyframe name in markup is known too.
+    const keyframes = { ...raw, animation: { keyframes: { spin: { from: { transform: "rotate(0deg)" }, to: { transform: "rotate(360deg)" } } } } };
+    const root = mkdtempSync(join(tmpdir(), "content-kf-"));
+    try {
+      writeFileSync(join(root, "a.html"), `<i style="animation: df-spin 1s">`);
+      const { warnings } = await emitTheme({ raw: keyframes as never, outDir: join(root, "dist"), adapter: createCssAdapter({ prefix: "df" }), emit: plan as never, content: ["*.html"], contentRoot: root });
+      expect(warnings).toEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+
+    const files = { "src/a.tsx": "df-p-smm" };
+    expect((await build({ content: ["src/*.tsx"] }, files)).warnings).toHaveLength(1);
+    expect((await build({ keep: ["df-p-sm"] }, files)).warnings).toEqual([]);
+    const outDir = mkdtempSync(join(tmpdir(), "content-none-"));
+    try {
+      const naming = { className: (address: { kind: string; utility?: { token: string } }, defaults: { name: string }) => (address.kind === "utility" ? `u${address.utility!.token}-${defaults.name}` : defaults.name) };
+      const root = mkdtempSync(join(tmpdir(), "content-ns-"));
+      writeFileSync(join(root, "a.html"), "df-p-smm");
+      const { warnings } = await emitTheme({ raw: raw as never, outDir, adapter: createCssAdapter({ prefix: "df", naming: naming as never }), emit: plan as never, content: ["*.html"], contentRoot: root });
+      rmSync(root, { recursive: true, force: true });
+      expect(warnings).toEqual([]);
+    } finally {
+      rmSync(outDir, { recursive: true, force: true });
+    }
   });
 
   it("without content or keep, every class", () => {

@@ -130,8 +130,18 @@ export function utilityFilter(
   keep: readonly string[] | undefined,
   root: string = process.cwd(),
 ): ((name: string) => boolean) | undefined {
+  return scanContent(content, keep, root)?.keepClass;
+}
+
+/** The words of each `content` file (by its path from `root`), and the filter they make with `keep`. */
+const scanContent = (
+  content: readonly string[] | undefined,
+  keep: readonly string[] | undefined,
+  root: string = process.cwd(),
+): { keepClass: (name: string) => boolean; byFile: Map<string, Set<string>> } | undefined => {
   if (!content && !keep) return undefined;
   const words = new Set<string>(keep ?? []);
+  const byFile = new Map<string, Set<string>>();
   for (const pattern of content ?? []) {
     for (const file of globSync(pattern, { cwd: root })) {
       let text: string;
@@ -140,11 +150,76 @@ export function utilityFilter(
       } catch {
         continue; // a folder, or a file that went away
       }
-      for (const word of text.split(/[^A-Za-z0-9_-]+/)) if (word) words.add(word);
+      const own = new Set<string>();
+      for (const word of text.split(/[^A-Za-z0-9_-]+/)) {
+        if (!word) continue;
+        words.add(word);
+        own.add(word);
+      }
+      byFile.set(file, own);
     }
   }
-  return name => words.has(name);
-}
+  return { keepClass: name => words.has(name), byFile };
+};
+
+/** Every string in a `theme.classes` map: plain names, and a component's `className` / `classList`. */
+const classNamesIn = (value: unknown, out: Set<string>): Set<string> => {
+  if (typeof value === "string") {
+    for (const name of value.split(/\s+/)) if (name) out.add(name);
+  } else if (Array.isArray(value)) {
+    for (const item of value) classNamesIn(item, out);
+  } else if (value && typeof value === "object") {
+    for (const item of Object.values(value)) classNamesIn(item, out);
+  }
+  return out;
+};
+
+/** At most this many names are listed in one file's warning. */
+const UNKNOWN_SHOWN = 10;
+
+/**
+ * §28 — words in the scanned files that look like this theme's utility classes but aren't any class
+ * it has (a typo, or a token the theme lacks): one warning per file. "Look like" is the namespace the
+ * utility classes share (`df-`), skipped when their names don't share one. A word that is any class of
+ * the theme, one the emitted files declare (`.df-cq-card`), or a keyframe name is not reported.
+ */
+const unknownUtilityWarnings = (
+  byFile: Map<string, Set<string>>,
+  classes: unknown,
+  emitted: readonly string[],
+): RefractWarning[] => {
+  const utilities = (classes as { utilities?: unknown } | undefined)?.utilities;
+  const utilityNames = classNamesIn(utilities, new Set());
+  if (utilityNames.size === 0) return [];
+  const counts = new Map<string, number>();
+  for (const name of utilityNames) {
+    const dash = name.indexOf("-");
+    if (dash > 0) counts.set(name.slice(0, dash + 1), (counts.get(name.slice(0, dash + 1)) ?? 0) + 1);
+  }
+  const [namespace, count] = [...counts].sort((a, b) => b[1] - a[1])[0] ?? ["", 0];
+  if (!namespace || count < utilityNames.size) return [];
+
+  const known = classNamesIn(classes, new Set());
+  // Classes the files declare, and keyframe names (`animation: df-spin …` may sit in markup).
+  for (const text of emitted) {
+    for (const match of text.matchAll(/\.(-?[A-Za-z_][\w-]*)/g)) known.add(match[1]);
+    for (const match of text.matchAll(/@keyframes\s+([\w-]+)/g)) known.add(match[1]);
+  }
+
+  const warnings: RefractWarning[] = [];
+  for (const [file, words] of byFile) {
+    const unknown = [...words].filter(word => word.startsWith(namespace) && word.length > namespace.length && !word.endsWith("-") && !known.has(word)).sort();
+    if (unknown.length === 0) continue;
+    const shown = unknown.slice(0, UNKNOWN_SHOWN).join(", ");
+    const more = unknown.length > UNKNOWN_SHOWN ? ` and ${unknown.length - UNKNOWN_SHOWN} more` : "";
+    warnings.push({
+      code: "REFRACT_W_UTILITY_UNKNOWN",
+      path: file,
+      message: `${unknown.length === 1 ? "this name looks like a utility class but the theme has no such class" : "these names look like utility classes but the theme has no such classes"}: ${shown}${more}. A typo, or a token the theme doesn't have.`,
+    });
+  }
+  return warnings;
+};
 
 export interface EmitThemeResult {
   readonly outDir: string;
@@ -156,7 +231,8 @@ export interface EmitThemeResult {
 
 export async function emitTheme(options: EmitThemeOptions): Promise<EmitThemeResult> {
   const { raw, adapter, outDir, helpers = [], emit, media: mediaConfig, units, baseFontSize, guide, preview, banner } = options;
-  const keepClass = utilityFilter(options.content, options.keep, options.contentRoot);
+  const scan = scanContent(options.content, options.keep, options.contentRoot);
+  const keepClass = scan?.keepClass;
   const bannerLine = bannerText(banner, outDir);
   const withBanner = (name: string, contents: string): string =>
     bannerLine && BANNER_FILE.test(name) ? `${bannerLine}\n${contents}` : contents;
@@ -239,5 +315,6 @@ export async function emitTheme(options: EmitThemeOptions): Promise<EmitThemeRes
     for (const [name, contents] of Object.entries(built.files)) write(name, contents);
   }
 
-  return { outDir, files: written, warnings: theme.warnings };
+  const unknown = scan ? unknownUtilityWarnings(scan.byFile, (theme as { classes?: unknown }).classes, Object.values(emitted.files)) : [];
+  return { outDir, files: written, warnings: unknown.length ? [...theme.warnings, ...unknown] : theme.warnings };
 }
