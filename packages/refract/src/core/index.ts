@@ -15,4 +15,5 @@ export * from "./ThemeAdapter";
 export * from "./defineAdapter";
 export * from "./noopAdapter";
 export * from "./createTheme";
+export * from "./extendTheme";
 export type { ModeCondition, ModeRegistryInput, RefractWarning } from "./modes";

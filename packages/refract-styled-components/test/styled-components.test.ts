@@ -260,13 +260,13 @@ describe("styled-components adapter — public surface (STAT-1)", () => {
     expect(src).not.toMatch(/\bapp[A-Z]/); // no identifier carries the prefix
   });
 
-  it("override() re-derives the theme object — a new base flows to its derived variants", () => {
+  it("override() rebuilds the theme object — a new base, the parent's own variants kept", () => {
     const base = buildReactSc();
-    const originalPrimaryDark = base.theme.colors.primaryDark;
     const child = base.override({ colors: { primary: { base: "#e8590c" } } }) as any;
     expect(child.theme.colors.primary).toBe("rgb(232, 89, 12)");
-    // primaryDark is a stored derived ref, so it re-derives off the new base (≠ the original).
-    expect(child.theme.colors.primaryDark).not.toBe(originalPrimaryDark);
+    // A deep merge: the parent's authored `text` and `dark` stay; only `base` changed.
+    expect(child.theme.colors.primaryText).toBe("rgb(255, 255, 255)");
+    expect(child.theme.colors.primaryDark).toBe("rgb(28, 126, 214)");
     // The parent theme is untouched.
     expect(base.theme.colors.primary).toBe("rgb(77, 171, 247)");
   });

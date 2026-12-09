@@ -15,8 +15,9 @@
  * their original adjacent location). `.mjs`/`.js` configs import directly. See {@link compileTsConfigGraph}
  * for the emit-location + specifier-rewrite details. Rejected jiti/esbuild (both absent → a new dep).
  */
-import { existsSync } from "node:fs";
-import { dirname, extname, join, resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, extname, isAbsolute, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { ThemeAdapter, Emit } from "../core/ThemeAdapter";
 import type { RawTheme } from "../core/rawTheme";
@@ -25,6 +26,7 @@ import type { UnitsConfig } from "../core/units";
 import type { BannerConfig, GuideConfig } from "./emitTheme";
 import type { PreviewConfig } from "./preview";
 import { compileTsConfigGraph } from "./paths";
+import { extendTheme, removedPaths } from "../core/extendTheme";
 import { loadDTCGProfile } from "./loadDTCG";
 
 /** One emit target: an adapter + where to write it, plus which shared vendored helpers it wants. */
@@ -66,6 +68,13 @@ export interface ThemeConfig {
    * its token files) or a single `.tokens.json`, relative to the config file.
    */
   readonly raw: RawTheme | string;
+  /**
+   * Build a **child theme**: `raw` holds only the changes, merged over this parent with `extendTheme`
+   * (plain objects merge to any depth, values and arrays replace, `null` removes). A raw theme object,
+   * a package name (`"@acme/theme"`) or a path relative to the config: a module exporting `raw` (or a
+   * default raw theme), or a Refract DTCG profile file (`.json`).
+   */
+  readonly parent?: RawTheme | string;
   readonly targets: readonly EmitTarget[];
   /**
    * Media-query output config (§10.5) — `{ unit: "px" | "em" | "rem"; baseFontSize }`. Applies to
@@ -122,7 +131,7 @@ export async function importConfigModule(path: string): Promise<Record<string, u
 }
 
 /** A loaded config: a profile-file `raw` has been read into a raw theme. */
-export type ResolvedThemeConfig = Omit<ThemeConfig, "raw"> & { readonly raw: RawTheme };
+export type ResolvedThemeConfig = Omit<ThemeConfig, "raw" | "parent"> & { readonly raw: RawTheme };
 
 export interface LoadedConfig {
   readonly config: ResolvedThemeConfig;
@@ -135,6 +144,54 @@ export interface LoadedConfig {
   readonly profilePath?: string;
   /** Absolute path the config was loaded from. */
   readonly path: string;
+  /** With a `parent`: the dotted paths the child's `null`s removed from it, for error messages. */
+  readonly removed?: readonly string[];
+  /** With a `parent`: the parent's raw theme, for checking what the removals broke. */
+  readonly parentRaw?: RawTheme;
+}
+
+/** A module path a bare package name resolves to from `fromFile`: `require` resolution, then `exports` by hand. */
+const resolvePackage = (specifier: string, fromFile: string): string => {
+  try {
+    return createRequire(fromFile).resolve(specifier);
+  } catch {
+    // An ESM-only package (`exports` with only an `import` condition) isn't found by `require.resolve`.
+    const parts = specifier.split("/");
+    const name = specifier.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0];
+    const sub = specifier.slice(name.length) || ".";
+    for (let dir = dirname(fromFile); ; dir = dirname(dir)) {
+      const pkgDir = join(dir, "node_modules", name);
+      if (existsSync(join(pkgDir, "package.json"))) {
+        const pkg = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8"));
+        const pick = (e: unknown): string | undefined =>
+          typeof e === "string" ? e : e && typeof e === "object" ? pick((e as Record<string, unknown>).import ?? (e as Record<string, unknown>).default) : undefined;
+        const exportsField = pkg.exports;
+        const entry =
+          exportsField && typeof exportsField === "object" && (sub in exportsField || "." in exportsField)
+            ? pick(exportsField[sub])
+            : sub === "."
+              ? pick(exportsField) ?? pkg.module ?? pkg.main
+              : `.${sub.slice(1)}`;
+        if (entry) return join(pkgDir, entry);
+      }
+      if (dirname(dir) === dir) break;
+    }
+    throw new Error(`parent "${specifier}" can't be found from "${fromFile}" — is the package installed?`);
+  }
+};
+
+/** A config's `parent` read into a raw theme: an object as is, a profile `.json`, or a module's `raw` / default export. */
+async function loadParent(parent: RawTheme | string, configPath: string): Promise<RawTheme> {
+  if (typeof parent !== "string") return parent;
+  const file =
+    parent.startsWith(".") || isAbsolute(parent) ? resolve(dirname(configPath), parent) : resolvePackage(parent, configPath);
+  if (extname(file) === ".json") return (await loadDTCGProfile(file)).raw;
+  const mod = await importConfigModule(file);
+  const raw = (mod.raw ?? mod.default) as unknown;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new Error(`parent "${parent}" must export a raw theme as \`raw\` or as its default export.`);
+  }
+  return raw as RawTheme;
 }
 
 /**
@@ -156,10 +213,22 @@ export async function loadConfig(
   if (!config || typeof config !== "object" || !Array.isArray(config.targets)) {
     throw new Error(`"${path}" must export (default) a defineConfig({ raw, targets }) object.`);
   }
+  const { parent, ...rest } = config;
+  let loaded: LoadedConfig;
   if (typeof config.raw === "string") {
     const profilePath = resolve(dirname(path), config.raw);
     const { raw, themes } = await loadDTCGProfile(profilePath);
-    return { config: { ...config, raw }, path, themes, profilePath };
+    loaded = { config: { ...rest, raw }, path, themes, profilePath };
+  } else {
+    loaded = { config: rest as ResolvedThemeConfig, path, themes: {} };
   }
-  return { config: config as ResolvedThemeConfig, path, themes: {} };
+  if (parent === undefined) return loaded;
+  const parentRaw = await loadParent(parent, path);
+  const child = loaded.config.raw;
+  return {
+    ...loaded,
+    config: { ...loaded.config, raw: extendTheme(parentRaw, child) },
+    removed: removedPaths(parentRaw, child),
+    parentRaw,
+  };
 }
