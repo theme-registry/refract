@@ -61,11 +61,12 @@ export function resolveEmitPlan(emit: Emit): NormalizedEmit {
       return { type: "single", file: o.file ?? DEFAULT_SINGLE_FILE };
     }
     case "split": {
-      const o = emit as { type?: "split"; file?: string; variables?: string };
+      const o = emit as { type?: "split"; file?: string; variables?: string; utilities?: string };
       return {
         type: "split",
         file: o.file ?? DEFAULT_SPLIT_STYLES,
         variables: o.variables ?? DEFAULT_SPLIT_VARIABLES,
+        ...(o.utilities ? { utilities: o.utilities } : {}),
       };
     }
     case "subsystem": {
@@ -81,12 +82,14 @@ export function resolveEmitPlan(emit: Emit): NormalizedEmit {
         inline?: boolean;
         filename?: (c: { group: string; variant: string }) => string;
         variables?: string | false;
+        utilities?: string;
       };
       return {
         type: "components",
         inline: o.inline ?? true,
         filename: o.filename ?? DEFAULT_COMPONENTS_FILENAME,
         variables: o.variables ?? DEFAULT_COMPONENTS_VARIABLES,
+        ...(o.utilities ? { utilities: o.utilities } : {}),
       };
     }
   }

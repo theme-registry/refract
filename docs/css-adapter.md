@@ -192,6 +192,12 @@ A theme built for one app, whose team owns every layer on the page, can write th
 `layer: { name: "theme", order: ["reset", "theme", "app"] }` puts `@layer reset, theme, app;` first in
 every file (any of them may load first). The order must include the theme's layer.
 
+**With utility classes** (a `utilities` block in the raw theme), the layer splits in two: the theme in
+`<layer>.components`, the utilities in `<layer>.utilities`, and every file opens with
+`@layer diffract.components, diffract.utilities;`. A utility then beats any component rule with no
+`!important`. (A rule written straight in `diffract` would beat both sublayers, which is why the theme
+moves into one.) The app's own order (`@layer reset, diffract, app;`) still works as written.
+
 `reducedMotion` goes outside the layer, in the file with the animations: the single file, the split
 styles file, or the subsystem `animation` styles file. The `components` emit mode has no such file, so
 it fails there: add the reduce block in your app instead.
