@@ -1196,7 +1196,8 @@ fixes in one block, outside any layer:
 
 High Contrast paints a transparent outline in the system colour, so it shows only there. A focus
 fix also sets `outline-offset` (the focus rule's own, else `0`), so a ring on a part that has an edge
-doesn't start inside it. A rule with a
+doesn't start inside it. Edges are written before focus rings, so a focused part that also matches an edge
+rule at the same specificity (a pressed or expanded button) shows its ring. A rule with a
 pseudo-class other than focus (`:hover`, `:active`) gets nothing: its element has its edge from the base
 rule. A state written as an attribute (`[aria-selected="true"]`) is judged like a base rule. Globals and
 utility classes are left alone. The block goes in every file that holds recipe rules (each
