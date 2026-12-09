@@ -1,5 +1,12 @@
 # @theme-registry/refract-css
 
+## 0.1.42
+
+### Patch Changes
+
+- Updated dependencies [39a49a4]
+  - @theme-registry/refract@0.1.42
+
 ## 0.1.41
 
 ### Patch Changes
