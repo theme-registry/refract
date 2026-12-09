@@ -198,7 +198,10 @@ naming), so a remap is applied **once** and every emission site stays consistent
 variable's `:root` definition **and** every `var(--…)` usage; a recipe's class rule, its resolved
 `classList` / component-reference lookup, and `theme.classes`. `className` also covers the
 `-cq-<name>` **container-context** utilities via `kind: "container"` (there `address.variant` is the
-container name, and the built-in default is `<classToken>-cq-<name>`, not the recipe formula).
+container name, and the built-in default is `<classToken>-cq-<name>`, not the recipe formula), and the
+**utility classes** via `kind: "utility"`, with `address.utility = { family, token, state?, breakpoint? }`
+(`shortNames()` from `@theme-registry/refract/naming` is a ready-made formatter). The SCSS adapter takes
+the same `naming.className` (it has no variables to rename).
 
 The adapter enforces a three-part **contract** on every result:
 

@@ -19,6 +19,10 @@ The emitted `.css` is self-contained — no refract at runtime.
 - Values are `var(--…)` custom properties, so **runtime theming = swap `:root`**: override the
   variables under a selector/attribute and everything rebinds with no re-render.
 - Container-query utilities emit as `.<prefix>-cq-<name>` classes.
+- **Utility classes** (when the theme has a `utilities` block) sit next to the recipes:
+  `class="df-card df-p-md df-md-p-lg"`. They come after the components in the cascade (with a `layer`,
+  in `<layer>.utilities`), so a utility beats a recipe without `!important`. Their names are in
+  `theme.classes.utilities`.
 
 ## styled-components
 
@@ -37,6 +41,7 @@ The SC adapter emits **TS/JS modules**, not a stylesheet.
 ## SCSS / JSON
 
 - **SCSS** — `@use` the emitted partials; consume the `$variables` and mixins in your Sass build.
+  Utility classes work as in CSS.
 - **JSON** — `theme.json` is the whole model as data (tokens + rule-sets + refs); feed it to
   tooling or a non-CSS renderer.
 

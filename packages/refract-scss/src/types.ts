@@ -1,3 +1,4 @@
+import type { NamingOverrides } from "@theme-registry/refract/adapter-kit";
 /**
  * The SCSS adapter's option + output types.
  *
@@ -33,4 +34,10 @@ export type ScssAdapterOptions = {
    * `&[data-df-size="sm"]`. Give every adapter of a theme the same prefix. Default none (`data-size`).
    */
   modePrefix?: string;
+  /**
+   * Rename classes (§7B / §28): the CSS adapter's `NamingOverrides` — `className(address, defaults)` for
+   * recipe, column and utility classes (`shortNames()` from `@theme-registry/refract/naming`). Two
+   * classes that come out the same fail the build. Absent ⇒ the built-in names.
+   */
+  naming?: NamingOverrides;
 };

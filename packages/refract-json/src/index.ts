@@ -157,12 +157,13 @@ export const createJsonAdapter = (options: JsonAdapterOptions = {}): ThemeAdapte
       // Assemble a rule-set with a readable key order: kind / selector / references first, then
       // declarations / overrides (independent of the Model's property insertion order).
       const assembleRuleSet = (
-        head: Pick<JsonRuleSet, "kind" | "selector" | "references" | "variantOf" | "child" | "fixedModes">,
+        head: Pick<JsonRuleSet, "kind" | "utility" | "selector" | "references" | "variantOf" | "child" | "fixedModes">,
         body: Pick<JsonRuleSet, "vars" | "declarations">,
         overrides: JsonOverride[],
       ): JsonRuleSet => {
         const out = {} as JsonRuleSet;
         if (head.kind) out.kind = head.kind;
+        if (head.utility) out.utility = { ...head.utility };
         if (head.selector !== undefined) out.selector = head.selector;
         if (head.references && head.references.length) out.references = head.references;
         if (head.variantOf) out.variantOf = head.variantOf;
@@ -186,7 +187,7 @@ export const createJsonAdapter = (options: JsonAdapterOptions = {}): ThemeAdapte
 
       const ruleSetToJson = (rs: RuleSet, mode: RefsMode): JsonRuleSet => {
         const out = assembleRuleSet(
-          { kind: rs.kind, selector: rs.selector, references: rs.references ? [...rs.references] : undefined, variantOf: rs.variantOf, child: rs.child, fixedModes: rs.fixedModes },
+          { kind: rs.kind, utility: rs.utility, selector: rs.selector, references: rs.references ? [...rs.references] : undefined, variantOf: rs.variantOf, child: rs.child, fixedModes: rs.fixedModes },
           mapDecls(rs.declarations, mode),
           overridesToJson(rs.overrides, mode),
         );
