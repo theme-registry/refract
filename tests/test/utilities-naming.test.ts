@@ -217,6 +217,33 @@ describe("content in theme.config and --content", () => {
     }
   });
 
+  it("a content warning is reported once per build, not once per target; `$` / `@` names don't count", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "content-once-"));
+    try {
+      mkdirSync(join(dir, "src"));
+      writeFileSync(
+        join(dir, "stub.mjs"),
+        `export const stub = {
+  name: "stub", version: 1,
+  bind: () => ({
+    recipeName: () => "", renderRecipe: () => "", renderVariables: () => "", join: (p) => p.join(""),
+    extend: () => ({ classes: { utilities: { padding: { sm: "df-p-sm" } } } }),
+    emit: () => ({ files: { "out.txt": "" } }),
+  }),
+};
+`,
+      );
+      writeFileSync(join(dir, "theme.config.mjs"), `import { stub } from "./stub.mjs";\nexport default { raw: {}, targets: [{ adapter: stub, outDir: "a" }, { adapter: stub, outDir: "b" }] };\n`);
+      writeFileSync(join(dir, "src", "a.scss"), `.x { color: $df-colors-accent-hover; @include df-mixin; } <p class="df-p-sm df-p-smm">`);
+      const { targets } = await runBuild({ cwd: dir, content: ["src/*.scss"] });
+      const warnings = targets.flatMap(t => t.warnings);
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0].message).toContain(": df-p-smm.");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("--content globs are read from the working directory", async () => {
     const dir = project("");
     try {
