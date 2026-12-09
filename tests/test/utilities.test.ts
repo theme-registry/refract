@@ -132,6 +132,56 @@ describe("utility classes from tokens", () => {
   });
 });
 
+describe("per-family lists, inset and keyword families", () => {
+  it("`families` as a map: each family narrows its own tokens", () => {
+    const { css } = build({ colors: { families: { background: true, text: { include: ["ink"] }, border: false } } });
+    const names = classNames(css);
+    expect(names).toEqual(expect.arrayContaining(["df-utilities-background-accent", "df-utilities-background-ink", "df-utilities-text-ink"]));
+    expect(names).not.toContain("df-utilities-text-accent");
+    expect(names.some(n => n.startsWith("df-utilities-border-"))).toBe(false);
+  });
+
+  it("a family's list narrows after the category's, and works on keywords", () => {
+    const names = classNames(build({ colors: { exclude: ["accent.hover"], families: { background: { exclude: ["ink"] } } } }).css);
+    expect(names).toContain("df-utilities-background-accent");
+    expect(names).not.toContain("df-utilities-background-accent-hover"); // the category's exclude
+    expect(names).not.toContain("df-utilities-background-ink"); // the family's exclude
+    expect(classNames(build({ layout: { families: { display: { include: ["flex", "hidden"] } } } }).css)).toEqual([
+      "df-utilities-display-flex",
+      "df-utilities-display-hidden",
+    ]);
+  });
+
+  it("inset families read spacing; `keywords: true` adds `auto` to margins and insets", () => {
+    const { css } = build({ spacing: { families: ["inset-x", "top", "inset-start", "margin-x"], keywords: true } });
+    expect(css).toContain(".df-utilities-inset-x-sm {\n  inset-inline: var(--df-layout-spacing-sm);\n}");
+    expect(css).toContain(".df-utilities-top-lg {\n  top: var(--df-layout-spacing-lg);\n}");
+    expect(css).toContain(".df-utilities-inset-start-sm {\n  inset-inline-start: var(--df-layout-spacing-sm);\n}");
+    expect(css).toContain(".df-utilities-margin-x-auto {\n  margin-inline: auto;\n}");
+    expect(css).toContain(".df-utilities-top-auto {\n  top: auto;\n}");
+    expect(classNames(build({ spacing: { families: ["margin"] } }).css)).not.toContain("df-utilities-margin-auto");
+  });
+
+  it("typography keywords are opt-in; `interaction` is keywords only", () => {
+    const { css } = build({ typography: { families: ["text-transform", "white-space"], keywords: true }, layout: { families: ["visibility", "object-fit"] }, interaction: true });
+    expect(css).toContain(".df-utilities-text-transform-uppercase {\n  text-transform: uppercase;\n}");
+    expect(css).toContain(".df-utilities-white-space-nowrap {\n  white-space: nowrap;\n}");
+    expect(css).toContain(".df-utilities-visibility-invisible {\n  visibility: hidden;\n}");
+    expect(css).toContain(".df-utilities-object-fit-cover {\n  object-fit: cover;\n}");
+    expect(css).toContain(".df-utilities-cursor-pointer {\n  cursor: pointer;\n}");
+    expect(css).toContain(".df-utilities-user-select-none {\n  user-select: none;\n}");
+    expect(classNames(build({ typography: true }).css).some(n => n.includes("text-transform"))).toBe(false);
+  });
+
+  it("a family map's mistakes are listed", () => {
+    const error = errorOf(() => build({ colors: { families: { text: { include: ["nope"], only: [] }, bg: true } }, layout: { families: { display: { include: ["flexx"] } } } }));
+    expect(error.message).toContain("utilities.colors.families.text.only: unknown option (known: include, exclude)");
+    expect(error.message).toContain("utilities.colors.families.text: 'nope' isn't a token or keyword of this family");
+    expect(error.message).toContain("utilities.colors.families: unknown family 'bg'");
+    expect(error.message).toContain("utilities.layout.families.display: 'flexx' isn't a token or keyword of this family");
+  });
+});
+
 describe("the `utilities` block is checked", () => {
   it("lists every problem at once", () => {
     const error = errorOf(() =>
@@ -142,7 +192,7 @@ describe("the `utilities` block is checked", () => {
       }),
     );
     expect(error.code).toBe("REFRACT_E_UTILITIES");
-    expect(error.message).toContain("utilities.spacingg: unknown category (known: spacing, colors, typography, borders, effects, sizing, aspect, layout)");
+    expect(error.message).toContain("utilities.spacingg: unknown category (known: spacing, colors, typography, borders, effects, sizing, aspect, layout, interaction)");
     expect(error.message).toContain("utilities.colors.famlies: unknown option");
     expect(error.message).toContain("utilities.colors.states: unknown state 'hovr'");
     expect(error.message).toContain("utilities.colors: 'acent' isn't a token under colors");

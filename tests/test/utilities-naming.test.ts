@@ -64,6 +64,17 @@ describe("shortNames()", () => {
     expect(css).not.toContain("df-utilities-");
   });
 
+  it("short names for inset, auto and keyword families", () => {
+    const theme = { ...raw, utilities: { spacing: { families: ["inset", "inset-start", "margin-x"], keywords: true }, typography: { families: ["text-transform", "text-decoration", "font-style", "white-space"], keywords: true }, layout: { families: ["visibility", "object-fit"] }, interaction: true } };
+    const names = (cssOf(shortNames(), theme).match(/\.df-[\w-]+/g) ?? []).map(n => n.slice(1));
+    expect(names).toEqual(
+      expect.arrayContaining([
+        "df-inset-sm", "df-inset-auto", "df-start-sm", "df-mx-auto", "df-uppercase", "df-normal-case", "df-underline", "df-no-underline",
+        "df-italic", "df-whitespace-nowrap", "df-invisible", "df-object-cover", "df-cursor-pointer", "df-pointer-events-none", "df-select-none",
+      ]),
+    );
+  });
+
   it("`rename` and `recipes: false`", () => {
     const css = cssOf(shortNames({ recipes: false, rename: { "padding-x": "pi" } }));
     expect(css).toContain(".df-pi-lg {");
