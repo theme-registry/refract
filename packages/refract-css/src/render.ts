@@ -169,16 +169,22 @@ export const buildVariableValueMap = (allNodes: CssNode[]): Map<string, string> 
     }
   }
 
-  // Aliases (`var(--a)` → `var(--b)` → literal), to any depth: repeat while a pass resolves something.
+  // Values that read other variables, to any depth: an alias (`var(--a)`) or a composite
+  // (`0px 4px 8px var(--ink)`). Every `var()` in the value is substituted, and the value is set
+  // only once all of them resolve. Repeat while a pass resolves something.
   for (let resolvedOne = true; resolvedOne; ) {
     resolvedOne = false;
     for (const node of nodes) {
       if (node.kind !== "variables") continue;
       for (const [name, value] of Object.entries(node.variables)) {
         if (variableMap.has(name)) continue;
-        const match = value.match(VAR_PATTERN);
-        const resolved = match ? variableMap.get(match[1]) : undefined;
-        if (resolved) {
+        let complete = true;
+        const resolved = value.replace(/var\((--[^)]+)\)/g, (_whole, ref: string) => {
+          const found = variableMap.get(ref);
+          if (found === undefined) complete = false;
+          return found ?? "";
+        });
+        if (complete) {
           variableMap.set(name, resolved);
           resolvedOne = true;
         }

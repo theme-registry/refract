@@ -1,6 +1,7 @@
 /**
  * Output that must be correct CSS / Sass, found on a full theme:
  * - an inline `components` file bakes a token's base value, never a mode's (dark, tone);
+ * - a composite token (a shadow) bakes whole, not as its colour;
  * - a column class that starts with a digit (`2xl-6`) is escaped in its selector;
  * - SCSS defines shadow and transition tokens and writes `@keyframes`;
  * - a `components` file names its keyframe and carries the `@keyframes` (CSS and SCSS).
@@ -64,6 +65,23 @@ describe("inline components files bake base values", () => {
   it("the runtime inline CSS too", () => {
     const css = (createTheme(raw as never, { adapter: createCssAdapter({ prefix: "df", inline: true }) }) as unknown as { css: string }).css;
     expect(css).toMatch(/\.df-components-link-root \{[^}]*color: rgb\(112, 58, 203\);/);
+  });
+});
+
+describe("a composite token (a shadow) keeps every part", () => {
+  const shadow = "0px 1px 2px rgb(17, 17, 17), 0px 1px 3px rgb(17, 17, 17)";
+
+  it("baked in an inline components file and the runtime inline CSS", async () => {
+    const files = await emit(createCssAdapter({ prefix: "df" }), { type: "components", inline: true });
+    expect(files["link-root.css"]).toContain(`box-shadow: ${shadow};`);
+    const css = (createTheme(raw as never, { adapter: createCssAdapter({ prefix: "df", inline: true }) }) as unknown as { css: string }).css;
+    expect(css).toContain(`box-shadow: ${shadow};`);
+  });
+
+  it("in the components variables file", async () => {
+    const files = await emit(createCssAdapter({ prefix: "df" }), { type: "components", inline: false, variables: "variables.css" });
+    expect(files["link-root.css"]).toContain("box-shadow: var(--df-effects-shadow-sm);");
+    expect(files["variables.css"]).toContain(`--df-effects-shadow-sm: ${shadow};`);
   });
 });
 
