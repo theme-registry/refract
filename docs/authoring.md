@@ -1043,6 +1043,36 @@ utilities: {
   The CSS `split` and `components` emit modes take `utilities: "utilities.css"` for their own file.
 - A mistake fails the build with `REFRACT_E_UTILITIES`, listing every problem in the block at once.
 
+**Short names.** `naming.className` sees each utility as `kind: "utility"` with
+`address.utility = { family, token, state?, breakpoint? }`, so a theme can name them as it likes. The
+ready-made `shortNames()` gives Tailwind-style names, and drops `components-` (and every other
+subsystem) from recipe classes:
+
+```ts
+import { shortNames } from "@theme-registry/refract/naming";
+createCssAdapter({ prefix: "df", naming: shortNames() });
+// df-p-md · df-px-lg · df-md-p-lg · df-hover-bg-accent · df-rounded (a scale's base) · df-flex · df-button-solid
+createCssAdapter({ prefix: "df", naming: shortNames({ recipes: false, rename: { "font-size": "text-size" } }) });
+```
+
+Two classes that come out the same fail the build, naming both: a colour group and a font-size step that
+share a name both become `df-text-<name>`. Rename one family (`rename`) or leave one token out
+(`exclude`). Variables keep their full names.
+
+**Only the classes an app uses.** In a build, `content` lists the app's files; only the utility classes
+whose names appear in them are written (an exact word match: `df-p` doesn't keep `df-p-md`). `keep` adds
+classes an app builds at run time. Components and every other rule are written as before.
+
+```ts
+// theme.config.ts — globs relative to the config file
+targets: [{ adapter, outDir: "src/styles", emit: { type: "split", file: "components.css", variables: "variables.css", utilities: "utilities.css" },
+  content: ["../src/**/*.{html,tsx,vue,svelte}"], keep: ["df-bg-danger"] }]
+```
+
+`refract build --content "src/**/*.tsx"` does the same for every target, globs from the working
+directory. A published theme package has no app to scan: it ships the set its raw theme declares, and an
+app that wants fewer builds the theme itself with `content`.
+
 ## Extending a published theme — external tokens
 
 To add styles on top of a theme you don't own — reusing its colours, spacing, and so on

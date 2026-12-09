@@ -297,6 +297,8 @@ export type RuleSet = {
    * descendants. Non-theme modes only; validated against the `modes` registry.
    */
   fixedModes?: Record<string, string>;
+  /** A utility class (§28): its family, its token's name, and the state or breakpoint it adds. */
+  utility?: { family: string; token: string; state?: string; breakpoint?: string };
   /** CSS property → value. In components, a key `components.<group>.<name>` sets a component-local variable
    *  (authored in `vars`); the adapter names it, as it names a token. */
   declarations: Record<string, Ref>;
