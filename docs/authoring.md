@@ -1095,8 +1095,9 @@ targets: [{ adapter, outDir: "src/styles", emit: { type: "split", file: "compone
 `refract build --content "src/**/*.tsx"` does the same for every target, globs from the working
 directory. A word in those files that starts like the utility classes (`df-`) but is no class of the
 theme (`df-p-smm`, `df-bg-brand`) gets a `REFRACT_W_UTILITY_UNKNOWN` warning naming the file: a typo,
-or a token the theme doesn't have. Variables (`--df-…`), mode attributes (`data-df-…`) and keyframe
-names don't count. A published theme package has no app to scan: it ships the set its raw theme declares, and an
+or a token the theme doesn't have. Variables (`--df-…`, `$df-…`, `@df-…`), mixins (`@include df-…`),
+mode attributes (`data-df-…`) and keyframe names don't count, and a build with several targets reports
+each file once. A published theme package has no app to scan: it ships the set its raw theme declares, and an
 app that wants fewer builds the theme itself with `content`.
 
 ## Extending a published theme — external tokens
