@@ -1528,7 +1528,8 @@ a category the CSS adapter already covers. `emit()` writes:
   `prefers-color-scheme`) — vendored tagged templates with this theme's concrete `@media`
   strings baked in (only dependency: `styled-components`).
 - **`styled.d.ts`** (iff `language: "ts"`) — augments styled-components' `DefaultTheme` from
-  `typeof theme`, so `props.theme.…` is typed and autocompleted. (Named apart from `theme.ts`:
+  `typeof theme`, so `props.theme.…` is typed and autocompleted. Every emitted module starts with
+  `/// <reference path="./styled.d.ts" />`, so compiling `theme.ts` alone is typed too. (Named apart from `theme.ts`:
   TypeScript skips a `.d.ts` that sits next to a `.ts` of the same name. Before 0.1.47 it was
   `theme.d.ts`; delete that file from the output folder.)
 - **`color-math.ts`** (iff `helpers: ["color-math"]`) — the shared vendored helpers.
