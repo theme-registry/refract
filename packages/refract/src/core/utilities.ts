@@ -20,6 +20,8 @@ type Family = {
   readonly scales?: readonly string[];
   /** Keyword values: class name → declarations. */
   readonly keywords?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  /** A CSS function around the token's value (`blur` → `filter: blur(var(…))`). */
+  readonly wrap?: Ref["wrap"];
 };
 
 /** Every side family of a box property: shorthand, axes, physical sides, logical sides. */
@@ -105,7 +107,22 @@ const CATALOGUE: Readonly<Record<string, { families: readonly Family[]; keywords
     families: [token("rounded", "borders.radius", "border-radius"), token("border-width", "borders.width")],
   },
   effects: {
-    families: [token("shadow", "effects.shadow", "box-shadow"), token("opacity", "effects.opacity"), token("z", "effects.zIndex", "z-index")],
+    families: [
+      token("shadow", "effects.shadow", "box-shadow"),
+      token("opacity", "effects.opacity"),
+      token("z", "effects.zIndex", "z-index"),
+      { ...token("blur", "effects.blur", "filter"), wrap: "blur" },
+      { ...token("backdrop-blur", "effects.blur", "backdrop-filter"), wrap: "blur" },
+    ],
+  },
+  motion: {
+    families: [
+      token("transition", "effects.transitions"),
+      token("duration", "animation.duration", "transition-duration"),
+      token("ease", "animation.easing", "transition-timing-function"),
+      token("delay", "animation.delay", "transition-delay"),
+    ],
+    keywords: [{ name: "transition", keywords: { none: { transition: "none" } } }],
   },
   sizing: {
     families: ["w:width", "h:height", "min-w:min-width", "max-w:max-width", "min-h:min-height", "max-h:max-height"].map(pair => {
@@ -190,7 +207,7 @@ export type UtilityFamilyOptions = {
 /** The raw theme's `utilities` block: category → `true` (every token, no variants) or its options. */
 export type UtilitiesRaw = Partial<
   Record<
-    "spacing" | "colors" | "typography" | "borders" | "effects" | "sizing" | "aspect" | "layout" | "interaction",
+    "spacing" | "colors" | "typography" | "borders" | "effects" | "motion" | "sizing" | "aspect" | "layout" | "interaction",
     boolean | UtilityCategoryOptions
   >
 >;
@@ -357,7 +374,7 @@ export function buildUtilities(
         for (const [name, path] of tokensOf(scale)) {
           if (seen.has(name) || !keep(relOf(path)) || !familyKeep(family.name, relOf(path), false)) continue;
           seen.add(name);
-          out.push([name, Object.fromEntries((family.properties ?? []).map(p => [p, { ref: path } as Ref]))]);
+          out.push([name, Object.fromEntries((family.properties ?? []).map(p => [p, (family.wrap ? { ref: path, wrap: family.wrap } : { ref: path }) as Ref]))]);
         }
       }
       for (const [name, decls] of Object.entries(keywordsOf(family.name) as Record<string, Record<string, string>>)) {
