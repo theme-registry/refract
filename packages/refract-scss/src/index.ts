@@ -20,7 +20,7 @@
  *
  * Worked reference: `src/adapters/css/`. Core stays format-agnostic; all naming + state handling live here.
  */
-import type { GradientLayer, Literal, Ref, RuleSet, RuleSetOverride, ShadowLayer, ThemeModel, TransitionPart } from "@theme-registry/refract";
+import type { Literal, Ref, RuleSet, RuleSetOverride, StructuredValue, ThemeModel } from "@theme-registry/refract";
 import { buildTokenMap, mergeComponentRuleSet, parseRuleSetReference } from "@theme-registry/refract";
 import type { MergedRuleSet } from "@theme-registry/refract";
 import type { MediaDescriptor, MediaVariant } from "@theme-registry/refract";
@@ -39,6 +39,8 @@ import {
   withinOverridesOf,
   orderWithin,
   classSelector,
+  composeEffect,
+  effectColors,
 } from "@theme-registry/refract/adapter-kit";
 import type { ModeSelectorOptions } from "@theme-registry/refract/adapter-kit";
 import type { ResolvedComponentClass, ScssAdapterOptions, ScssUnit } from "./types";
@@ -141,83 +143,16 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
 
       const applyWrap = (value: string, wrap?: string): string => (wrap ? `${wrap}(${value})` : value);
 
-      /** A structured gradient token (§27) — its layers carry `stops`. */
-      const gradientOf = (ref: Ref | undefined): GradientLayer[] | undefined => {
-        const first = ref?.struct?.[0] as { stops?: unknown } | undefined;
-        return first && typeof first === "object" && Array.isArray(first.stops) ? (ref!.struct as GradientLayer[]) : undefined;
-      };
-
-      /** Compose a gradient to Sass text: stop colours as `$variables`, or their resolved values when inlined. */
-      const composeGradient = (layers: GradientLayer[], inline: boolean): string =>
-        layers
-          .map(layer => {
-            const at = layer.position ? `at ${layer.position[0]}% ${layer.position[1]}%` : undefined;
-            const lead =
-              layer.type === "linear"
-                ? `${layer.angle ?? 180}deg`
-                : layer.type === "radial"
-                  ? [layer.shape, at].filter(Boolean).join(" ")
-                  : [layer.angle !== undefined ? `from ${layer.angle}deg` : undefined, at].filter(Boolean).join(" ");
-            const stops = layer.stops.map(stop => {
-              const color =
-                stop.color === "transparent"
-                  ? stop.color
-                  : inline
-                    ? String(safeResolve(stop.color) ?? stop.color)
-                    : scssVarName(stop.color, prefix);
-              return stop.at !== undefined ? `${color} ${stop.at}%` : color;
-            });
-            return `${layer.type}-gradient(${[lead, ...stops].filter(Boolean).join(", ")})`;
-          })
-          .join(", ");
-
       /** A colour token in a composed value: its `$variable`, or its resolved value when inlined. */
       const colorText = (path: string, inline: boolean): string =>
         inline ? String(safeResolve(path) ?? path) : scssVarName(path, prefix);
 
-      /** A structured shadow or transition token (§15): its layers / parts, or undefined. */
-      const structOf = (ref: Ref | undefined): ShadowLayer[] | TransitionPart[] | undefined =>
-        ref?.struct?.length && !gradientOf(ref) ? (ref.struct as ShadowLayer[] | TransitionPart[]) : undefined;
+      /** A structured token (§15 shadow / transition, §27 gradient): its layers / parts, or undefined. */
+      const structOf = (ref: Ref | undefined): StructuredValue | undefined => (ref?.struct?.length ? ref.struct : undefined);
 
-      /** Compose a shadow (`[inset] x y [blur] [spread] [color]`) or a transition (`property 200ms ease 0ms`),
-       *  the same text the CSS adapter writes, with colours as `$variables` (or resolved when inlined). */
-      const composeStruct = (struct: ShadowLayer[] | TransitionPart[], inline: boolean): string => {
-        const first = struct[0] as object;
-        if ("property" in first) {
-          return (struct as TransitionPart[])
-            .map(part =>
-              [
-                part.property,
-                part.duration != null || part.delay != null ? `${part.duration ?? 0}ms` : undefined,
-                part.timingFunction,
-                part.delay != null ? `${part.delay}ms` : undefined,
-              ]
-                .filter(Boolean)
-                .join(" "),
-            )
-            .join(", ");
-        }
-        return (struct as ShadowLayer[])
-          .map(layer => {
-            const geometry = [layer.offsetX, layer.offsetY, layer.blur, layer.spread];
-            const unit = geometry.find(dim => dim !== undefined && typeof dim !== "number") as { unit: string } | undefined;
-            const len = (dim: ShadowLayer["offsetX"]): string =>
-              dim === undefined ? `0${unit?.unit ?? "px"}` : typeof dim === "number" ? String(dim) : `${dim.value}${dim.unit}`;
-            const parts: string[] = layer.inset ? ["inset"] : [];
-            parts.push(len(layer.offsetX), len(layer.offsetY));
-            if (layer.spread != null) parts.push(len(layer.blur), len(layer.spread));
-            else if (layer.blur != null) parts.push(len(layer.blur));
-            if (layer.color) parts.push(colorText(layer.color, inline));
-            return parts.join(" ");
-          })
-          .join(", ");
-      };
 
       /** The colour tokens a composed token reads (a gradient's stops, a shadow's layers). */
-      const colorDeps = (ref: Ref | undefined): string[] => [
-        ...(gradientOf(ref)?.flatMap(layer => layer.stops.map(stop => stop.color)) ?? []),
-        ...((structOf(ref) as ShadowLayer[] | undefined)?.map(layer => layer.color) ?? []),
-      ].filter((color): color is string => !!color && color !== "transparent");
+      const colorDeps = (ref: Ref | undefined): string[] => (ref?.struct ? effectColors(ref.struct) : []);
 
       /** `animation.keyframes.<name>` → the emitted keyframe name (`df-spin`), the CSS adapter's. */
       const KEYFRAME_REF = "animation.keyframes.";
@@ -241,12 +176,10 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
           const frame = keyframeName(ref.ref);
           if (frame !== undefined) return frame;
           const struct = inline ? structOf(tokenMap[ref.ref]) : undefined;
-          if (struct) return applyWrap(composeStruct(struct, true), ref.wrap);
+          if (struct) return applyWrap(composeEffect(struct, color => colorText(color, true)), ref.wrap);
           // §W6b — an external token has no `$var`; reference the parent's CSS variable directly.
           const external = tokenMap[ref.ref]?.external;
           if (external !== undefined) return applyWrap(`var(${external})`, ref.wrap);
-          const gradient = inline ? gradientOf(tokenMap[ref.ref]) : undefined;
-          if (gradient) return composeGradient(gradient, true);
           if (inline) return applyWrap(formatTokenValue(ref.ref, safeResolve(ref.ref) ?? ref.value), ref.wrap);
           return applyWrap(scssVarName(ref.ref, prefix), ref.wrap);
         }
@@ -449,10 +382,8 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
       const definitionOf = (path: string): string | undefined => {
         const ref = tokenMap[path];
         if (!ref || ref.external !== undefined) return undefined; // §W6b — parent owns the var
-        const gradient = gradientOf(ref);
-        if (gradient) return `${scssVarName(path, prefix)}: ${composeGradient(gradient, false)};`;
         const struct = structOf(ref);
-        if (struct) return `${scssVarName(path, prefix)}: ${composeStruct(struct, false)};`;
+        if (struct) return `${scssVarName(path, prefix)}: ${composeEffect(struct, color => colorText(color, false))};`;
         const value = safeResolve(path) ?? ref.value;
         return value === undefined ? undefined : `${scssVarName(path, prefix)}: ${formatTokenValue(path, value)};`;
       };

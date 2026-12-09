@@ -23,9 +23,9 @@ import { defineAdapter } from "@theme-registry/refract";
 import { css, createGlobalStyle } from "styled-components";
 import type { RuleSet } from "styled-components";
 import type { NamingOverrides } from "@theme-registry/refract/adapter-kit";
-import { createNamer, modeAttribute, resolveNaming, withinOverridesOf, withinRecipes } from "@theme-registry/refract/adapter-kit";
+import { createNamer, modeAttribute, resolveNaming, sanitizeSegment, withinOverridesOf, withinRecipes } from "@theme-registry/refract/adapter-kit";
 import { SC_KNOWN_STATES, SC_KNOWN_PSEUDOS } from "./lowering";
-import { createIdentifiers } from "./identifiers";
+import { createIdentifiers, themeAccess } from "./identifiers";
 import { buildThemeData, buildRuntimeThemeObject, serializeThemeObject } from "./theme-object";
 import {
   buildRecipeIR,
@@ -133,12 +133,36 @@ export const createStyledComponentsAdapter = (
 
       // The literal theme object data (tokens + modes) — the shared source for both sinks.
       // Tokens with a non-theme mode become CSS variables (`data.modeCss` sets them per attribute).
-      const data = buildThemeData(model, ctx.resolve, { varToken: resolveNaming({ prefix: options.prefix }).varToken, scheme, modes });
+      // Keyframes (§10.2) are `@keyframes <classToken>-<name>` in the GlobalStyle, named as the CSS adapter
+      // names them; a recipe's `animationName: ref("animation.keyframes.spin")` writes that name. The
+      // colours a keyframe reads are variable-backed when theme-moded, so the keyframe follows the mode.
+      const namer = createNamer(resolveNaming({ prefix: options.prefix, classPrefix: options.classPrefix }), options.naming);
+      const keyframes = model.subsystems.animation?.keyframes ?? {};
+      const keyframeNames = new Map(Object.keys(keyframes).map(name => [`animation.keyframes.${name}`, `${namer.naming.classToken}-${sanitizeSegment(name)}`]));
+      const keyframeRefs = Object.values(keyframes).flatMap(frame => frame.steps.flatMap(step => Object.values(step.declarations).map(ref => ref.ref))).filter((path): path is string => path !== undefined);
+
+      const data = {
+        ...buildThemeData(model, ctx.resolve, { varToken: resolveNaming({ prefix: options.prefix }).varToken, scheme, modes, backPaths: keyframeRefs }),
+        keyframeNames,
+      };
       const recipeCtx: RecipeContext = { model, media, data, scheme, prefers: PREFERS, modes };
+      const readThemeValue = (tree: Record<string, Record<string, unknown>>, path: string): unknown => {
+        const { subsystem, key } = themeAccess(path);
+        return tree[subsystem]?.[key];
+      };
+      const keyframesCss = Object.entries(keyframes)
+        .map(([name, frame]) => {
+          const steps = frame.steps.map(step => {
+            const decls = Object.entries(step.declarations).map(([property, ref]) => `    ${property}: ${ref.ref !== undefined ? readThemeValue(data.tree, ref.ref) : ref.value};`);
+            return `  ${step.stop} {\n${decls.join("\n")}\n  }`;
+          });
+          return `@keyframes ${keyframeNames.get(`animation.keyframes.${name}`)} {\n${steps.join("\n")}\n}`;
+        })
+        .join("\n\n");
+      const globalCss = [data.modeCss, keyframesCss].filter(Boolean).join("\n\n");
 
       // Refract's class names for component recipes, the same as the CSS adapter's: a `within` rule finds
       // its parent by one, so the app puts it on the parent element (`classNames` export).
-      const namer = createNamer(resolveNaming({ prefix: options.prefix, classPrefix: options.classPrefix }), options.naming);
       const componentSets = model.subsystems.components?.ruleSets ?? {};
       const classNames: Record<string, Record<string, string>> = {};
       for (const [group, members] of Object.entries(componentSets)) {
@@ -209,8 +233,8 @@ export const createStyledComponentsAdapter = (
 
       // Globals + the mode variable blocks → a live GlobalStyle (present iff either exists).
       const resetNodes = buildGlobalsIR(model.subsystems.globals?.ruleSets, recipeCtx);
-      const GlobalStyle = resetNodes.length || data.modeCss
-        ? createGlobalStyle`${data.modeCss}${({ theme }: { theme: Record<string, any> }) => recipePlainCss(resetNodes, theme, recipeCtx, spreadRenderer)}`
+      const GlobalStyle = resetNodes.length || globalCss
+        ? createGlobalStyle`${globalCss}${({ theme }: { theme: Record<string, any> }) => recipePlainCss(resetNodes, theme, recipeCtx, spreadRenderer)}`
         : undefined;
 
       // ── Emit sink ──
@@ -272,8 +296,8 @@ export const createStyledComponentsAdapter = (
           recipesBarrelBody: barrelLines.join("\n"),
           classNamesBody: usesWithin ? JSON.stringify({ components: classNames }, null, 2) : undefined,
           resetBody:
-            resetNodes.length || data.modeCss
-              ? [data.modeCss.replace(/[`\\$]/g, c => `\\${c}`), resetNodes.length ? recipeSource(resetNodes, { spreadName }) : ""]
+            resetNodes.length || globalCss
+              ? [globalCss.replace(/[`\\$]/g, c => `\\${c}`), resetNodes.length ? recipeSource(resetNodes, { spreadName }) : ""]
                   .filter(Boolean)
                   .join("\n\n")
               : undefined,
@@ -307,10 +331,10 @@ export const createStyledComponentsAdapter = (
           return {
             format: "styled-components",
             summary: [
-              "This theme is emitted as TypeScript/JavaScript modules: a literal `theme` object plus tree-shakeable `css` recipe exports (and a `GlobalStyle` if the theme defines globals).",
+              "This theme is emitted as TypeScript/JavaScript modules: a literal `theme` object plus tree-shakeable `css` recipe exports (and a `GlobalStyle` if the theme defines globals or keyframes).",
               'Wrap your app once in styled-components\' `ThemeProvider` with the exported `theme`: `import { theme } from "./theme";` then `<ThemeProvider theme={theme}>`.',
               "Apply a recipe by spreading its `css` export into a styled component: ``styled.button`${componentsButtonsPrimary}` ``. Recipes read their values from `props.theme`, so there is no `var()` and no separate stylesheet.",
-              "If the theme defines globals or uses modes other than the theme mode, render `<GlobalStyle />` once inside the provider (it sets the mode variables).",
+              "If the theme defines globals or keyframes, or uses modes other than the theme mode, render `<GlobalStyle />` once inside the provider (it sets the mode variables and the `@keyframes`).",
               ...(usesWithin
                 ? [
                     "Some recipes follow a state of an element around them (a title that changes when its list item is hovered). They find that element by Refract's class name, so give it one from the `classNames` export: ``styled.li.attrs({ className: classNames.components.list.item })`${componentsListItem}` ``.",
