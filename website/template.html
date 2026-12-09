@@ -649,6 +649,7 @@
           <a href="#p-layout">Layout</a>
           <a href="#p-components">Components</a>
           <a href="#p-globals">Globals</a>
+          <a href="#utilities">Utility classes</a>
         </nav>
       </div>
       <div class="side-group">
@@ -3538,6 +3539,30 @@ blockquote { color: <span class="k">var</span>(--dt-colors-accent); border-color
           </div>
         </section>
 
+        <section class="doc-section" id="utilities">
+          <div class="eyebrow">Subsystems <b>/ Utility classes</b></div>
+          <h2>Utility classes</h2>
+          <p class="lead">One class, one property, one token — generated from the scales the theme already has. A <code>utilities</code> block picks the categories and the variants; every value is the token's variable, so modes and child themes change them with no extra rule.</p>
+          <pre class="code">utilities: {
+  spacing: { breakpoints: [<span class="s">"padding"</span>, <span class="s">"gap"</span>] },   <span class="c">// padding, margin, gap ← layout.spacing</span>
+  colors: { states: [<span class="s">"hover"</span>, <span class="s">"focus-visible"</span>] }, <span class="c">// background, text, border ← colors.*</span>
+  typography: <span class="k">true</span>, borders: <span class="k">true</span>, effects: <span class="k">true</span>, aspect: <span class="k">true</span>,
+  sizing: { keywords: <span class="k">true</span> },  <span class="c">// w, h, min-/max- + full, screen, 1-2 …</span>
+  layout: <span class="k">true</span>,                <span class="c">// display, position, overflow, flex, items, justify, self, text-align</span>
+}</pre>
+          <pre class="code"><span class="c">/* built-in names — or df-p-md, df-md-p-lg, df-hover-bg-accent with shortNames() */</span>
+.df-utilities-padding-md { padding: <span class="k">var</span>(--df-layout-spacing-md); }
+.df-utilities-hover-background-accent:hover { background-color: <span class="k">var</span>(--df-colors-accent); }
+<span class="k">@media</span> (min-width: 768px) { .df-utilities-md-padding-lg { padding: <span class="k">var</span>(--df-layout-spacing-lg); } }</pre>
+          <ul>
+            <li><b><code>true</code></b> is every family and token of the category, no variants; <code>families</code>, <code>include</code> and <code>exclude</code> narrow; <code>states</code> and <code>breakpoints</code> (mobile-first <code>min-width</code>) add classes.</li>
+            <li><b>Fixed cascade order:</b> plain classes, then states, then breakpoints narrow to wide; a shorthand before its axes and sides. Written after the components — with a <code>layer</code>, in <code>&lt;layer&gt;.utilities</code> after <code>&lt;layer&gt;.components</code>.</li>
+            <li><b>Names</b> go through <code>naming.className</code> as <code>kind: "utility"</code>; <code>shortNames()</code> from <code>@theme-registry/refract/naming</code> gives Tailwind-style names (and short recipe classes).</li>
+            <li><b>Only what an app uses:</b> a build target's <code>content</code> globs (or <code>refract build --content</code>) keep just the classes found in the app's files, plus <code>keep</code>.</li>
+            <li><b>Formats:</b> CSS and SCSS write the classes (their <code>split</code> / <code>components</code> emit take a <code>utilities</code> file), JSON lists them, styled-components skips them.</li>
+          </ul>
+        </section>
+
         <section class="doc-section" id="naming">
           <div class="eyebrow">Core concepts <b>/ Token paths &amp; naming</b></div>
           <h2>Token paths &amp; naming</h2>
@@ -3600,12 +3625,12 @@ components: { recipes: { buttons: { primary: { css: { color: ref(<span class="s"
           <div class="note">Emitted <code>--dt-…</code> names shown throughout this site are the <b>CSS adapter</b> (the in-package default). The neutral identity behind each is the token path — flip the <a href="#output">adapter tabs</a> to see the same theme named other ways. Prefix options live on each adapter: <a href="#a-css">CSS</a> · <a href="#a-scss">SCSS</a>.</div>
 
           <h3 style="margin-top:32px">Naming overrides — full control of names</h3>
-          <p>When a prefix isn't enough — a host framework expects a specific class stem, or you need to match an existing variable convention — the two <b>text adapters</b> (<code>createCssAdapter</code> and <code>createStyledComponentsAdapter</code>) take an optional <code>naming</code> option: two formatters that each receive the <b>structured address</b> plus the computed <b>default</b>, and return a name to <i>decorate</i> or <i>replace</i>. Return <code>defaults.name</code> for the cases you don't want to touch — omit <code>naming</code> entirely and output is byte-identical.</p>
+          <p>When a prefix isn't enough — a host framework expects a specific class stem, or you need to match an existing variable convention — the two <b>text adapters</b> (<code>createCssAdapter</code> and <code>createStyledComponentsAdapter</code>) take an optional <code>naming</code> option (<code>createScssAdapter</code> takes its <code>className</code>): two formatters that each receive the <b>structured address</b> plus the computed <b>default</b>, and return a name to <i>decorate</i> or <i>replace</i>. Return <code>defaults.name</code> for the cases you don't want to touch — omit <code>naming</code> entirely and output is byte-identical.</p>
           <div class="tbl-wrap">
             <table class="doc-table">
               <thead><tr><th>Formatter</th><th>Address</th><th>Covers</th></tr></thead>
               <tbody>
-                <tr><td class="prop">className</td><td class="ty">{ kind, subsystem, group, variant }</td><td>Every class — recipe classes, and (via <code>kind: "container"</code>) the <code>-cq-&lt;name&gt;</code> container-context utilities.</td></tr>
+                <tr><td class="prop">className</td><td class="ty">{ kind, subsystem, group, variant, utility? }</td><td>Every class — recipe classes, (via <code>kind: "container"</code>) the <code>-cq-&lt;name&gt;</code> container-context utilities, and (via <code>kind: "utility"</code>, with <code>utility = { family, token, state?, breakpoint? }</code>) the <a href="#utilities">utility classes</a>. <code>shortNames()</code> is a ready-made one.</td></tr>
                 <tr><td class="prop">variableName</td><td class="ty">{ path, segments }</td><td>Every variable — its <code>:root</code> definition <b>and</b> every <code>var(--…)</code> usage.</td></tr>
               </tbody>
             </table>
@@ -4397,7 +4422,8 @@ createCssAdapter({ colorFormat: <span class="s">"oklch"</span> }); <span class="
                 <tr><td class="prop">prefix</td><td class="ty">string</td><td class="def">"dt"</td><td>Identifier prefix for <code>$variables</code> and class names.</td></tr>
                 <tr><td class="prop">inline</td><td class="ty">boolean</td><td class="def">false</td><td>Inline resolved values instead of <code>$var</code> references.</td></tr>
                 <tr><td class="prop">indent</td><td class="ty">number</td><td class="def">2</td><td>Indentation width (spaces).</td></tr>
-                <tr><td class="prop">layer</td><td class="ty">string | boolean</td><td class="def">—</td><td>Wrap all emitted SCSS in a named cascade <code>@layer</code> (<code>true</code> → <code>refract</code>) — compiles to a CSS <code>@layer</code> for deterministic precedence below unlayered app CSS. The SCSS twin of the CSS adapter's <code>layer</code>.</td></tr>
+                <tr><td class="prop">layer</td><td class="ty">string | boolean</td><td class="def">—</td><td>Wrap all emitted SCSS in a named cascade <code>@layer</code> (<code>true</code> → <code>refract</code>) — compiles to a CSS <code>@layer</code> for deterministic precedence below unlayered app CSS. The SCSS twin of the CSS adapter's <code>layer</code>. With <a href="#utilities">utility classes</a> it splits into <code>&lt;layer&gt;.components</code> and <code>&lt;layer&gt;.utilities</code>.</td></tr>
+                <tr><td class="prop">naming</td><td class="ty">{ className }</td><td class="def">—</td><td>Rename classes — the CSS adapter's <a href="#naming"><code>className</code></a> formatter (<code>shortNames()</code> works here too). Two classes that come out the same fail the build.</td></tr>
               </tbody>
             </table>
           </div>
@@ -5009,7 +5035,7 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
             <table class="doc-table">
               <thead><tr><th>Tool</th><th>Great at</th><th>How refract differs</th></tr></thead>
               <tbody>
-                <tr><td class="prop">Tailwind CSS v4</td><td>utility-first styling; CSS-first <code>@theme</code> config; superb iteration DX</td><td>refract isn't a utility framework — it emits <i>your</i> named tokens + recipes in <b>any</b> format, not utility classes. They compose: run refract's namespaced output alongside Tailwind (<a href="#faq">FAQ</a>).</td></tr>
+                <tr><td class="prop">Tailwind CSS v4</td><td>utility-first styling; CSS-first <code>@theme</code> config; superb iteration DX</td><td>refract generates utility classes from <i>your</i> tokens too (a <a href="#utilities"><code>utilities</code> block</a>: states, mobile-first breakpoints, a content scan), next to your recipes, in CSS and SCSS, from one theme. Tailwind is the bigger toolbox with its own build; both can also run side by side (<a href="#faq">FAQ</a>).</td></tr>
                 <tr><td class="prop">Panda CSS</td><td>build-time, type-safe recipes → atomic CSS + generated JS</td><td>a similar recipe idea, but Panda commits you to its own CSS/JS output and build step. refract's Model is <b>format-neutral</b> (one theme → CSS / styled-components / SCSS / JSON, pluggable) and carries a diffable reference graph.</td></tr>
                 <tr><td class="prop">vanilla-extract</td><td>zero-runtime, TypeScript-authored static CSS</td><td>CSS output only — no multi-format target, no DTCG interop, and no synthesized tonal ramps or <code>override()</code> delta-merge off a base.</td></tr>
                 <tr><td class="prop">Style Dictionary</td><td>transforms DTCG tokens into many platform formats</td><td>closest in spirit (one source, many outputs) — but it's a <b>value-level</b> transformer: no recipes/composition, and no reference graph, so no plan-then-apply diff.</td></tr>
@@ -5035,7 +5061,7 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
           <p>Lightness derivations (<code>lighten</code> / <code>darken</code> / the numeric ladder) run in <b>OKLCH</b>, a perceptual space: equal lightness moves look even to the eye, and one lightness reads the same across hues — so <code>blue.500</code> and <code>red.500</code> land at the same lightness for free, and ramps don't muddy or blow out the way fixed-percentage RGB steps do. The maths is <b>self-contained</b> (Björn Ottosson's public-domain matrices, no dependency) and round-trips through rgb only at the boundary, so the Model still stores each colour as a canonical <code>rgb()</code> / <code>rgba()</code> string and the runtime graph carries no colour-space library. (DTCG export converts to hex, the DTCG convention.) Colours out of the sRGB gamut are handled by holding lightness and hue and easing chroma down — never by clipping channels, which would shift both.</p>
 
           <h3>Can I use refract alongside Tailwind (or any other CSS)?</h3>
-          <p>Yes. refract emits its own namespaced surface — <code>--&lt;prefix&gt;-…</code> variables and <code>.&lt;prefix&gt;-…</code> classes (default <code>dt</code>, configurable) — so nothing collides with utilities or hand-written CSS. It contributes a stylesheet and class names; it doesn't take over the page. See <a href="#naming">Token paths &amp; naming</a>.</p>
+          <p>Yes. refract emits its own namespaced surface — <code>--&lt;prefix&gt;-…</code> variables and <code>.&lt;prefix&gt;-…</code> classes (default <code>dt</code>, configurable) — so nothing collides with utilities or hand-written CSS. If you only want utility classes for your own tokens, refract can <a href="#utilities">generate them</a> itself. It contributes a stylesheet and class names; it doesn't take over the page. See <a href="#naming">Token paths &amp; naming</a>.</p>
 
           <h3>Is the run-time compile safe for user-supplied themes?</h3>
           <p><code>createTheme</code> runs <b>no <code>eval</code></b> — it consumes a plain object (the <a href="#playground">Playground</a> uses <code>JSON.parse</code>, not code execution), so parsing an untrusted theme doesn't run untrusted code. The one thing to remember: injecting <code>theme.css</code> puts the theme author's <b>values</b> into a stylesheet, so treat an untrusted theme the way you'd treat untrusted CSS (it can style, not script). For fully-untrusted input, validate the shape and inject via a trusted <code>&lt;style&gt;</code>, not <code>&lt;link&gt;</code> to arbitrary URLs.</p>
@@ -5058,14 +5084,14 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
           <div class="note"><b>What the lineage proves — and doesn't.</b> The <b>design</b> (author → override → runtime-or-prebuilt, foundations included) is battle-tested across real multi-brand estates: a flagship + ~130 regional sites on one shared infrastructure; a multi-brand media group with per-brand child overrides side by side; a pan-European NGO federation, override-per-member at federation scale; and a multi-identity civic institution, distinct identities on one platform without forking. <b>The idea has the better part of a decade of production behind it; the published package is new</b> — a clean, standardized rewrite that earns its own miles. Client names are withheld — the credibility is in the shapes, not the logos.</div>
 
           <h3>Tested &amp; gated</h3>
-          <p>Beta doesn't mean untested. refract ships with a real safety net: <b data-q="testcases">1252</b> tests across <b data-q="testfiles">122</b> files (unit · golden-output · integration), and <b>every push to <code>main</code> runs five gates in CI</b> — a green run is a precondition for merge and for the docs deploy. The counts and budgets on this page are <b>drift-gated against a live compile</b>, so they can't quietly go stale.</p>
+          <p>Beta doesn't mean untested. refract ships with a real safety net: <b data-q="testcases">1261</b> tests across <b data-q="testfiles">123</b> files (unit · golden-output · integration), and <b>every push to <code>main</code> runs five gates in CI</b> — a green run is a precondition for merge and for the docs deploy. The counts and budgets on this page are <b>drift-gated against a live compile</b>, so they can't quietly go stale.</p>
           <div class="tbl-wrap">
             <table class="doc-table">
               <thead><tr><th>CI gate</th><th>What every push must pass</th></tr></thead>
               <tbody>
                 <tr><td class="prop">Build</td><td><code>pnpm -r build</code> — every package compiles</td></tr>
                 <tr><td class="prop">Typecheck</td><td><code>pnpm -r typecheck</code> — no <code>tsc</code> errors across the monorepo</td></tr>
-                <tr><td class="prop">Test</td><td><code>pnpm -r test</code> — the full <b data-q="testcases">1252</b>-case suite</td></tr>
+                <tr><td class="prop">Test</td><td><code>pnpm -r test</code> — the full <b data-q="testcases">1261</b>-case suite</td></tr>
                 <tr><td class="prop">Docs drift</td><td><code>docs:validate</code> — every documented error message, emitted name, perf figure, and the counts above are checked against the live library</td></tr>
                 <tr><td class="prop">Size budget</td><td><code>pnpm run size</code> — the gzip footprint stays under a committed ceiling (below)</td></tr>
               </tbody>
@@ -5082,8 +5108,8 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
                 <tr data-pkg="@theme-registry/refract-css"><td class="prop">@theme-registry/refract-css</td><td><b>≤&nbsp;13&nbsp;KB</b></td></tr>
                 <tr data-pkg="@theme-registry/refract-styled-components"><td class="prop">@theme-registry/refract-styled-components</td><td><b>≤&nbsp;9&nbsp;KB</b></td></tr>
                 <tr data-pkg="@theme-registry/refract/dtcg"><td class="prop">@theme-registry/refract/dtcg <span class="st-sub">interop subpath</span></td><td><b>≤&nbsp;20&nbsp;KB</b></td></tr>
-                <tr data-pkg="@theme-registry/refract-scss"><td class="prop">@theme-registry/refract-scss</td><td><b>≤&nbsp;5&nbsp;KB</b></td></tr>
-                <tr data-pkg="@theme-registry/refract-json"><td class="prop">@theme-registry/refract-json</td><td><b>≤&nbsp;3&nbsp;KB</b></td></tr>
+                <tr data-pkg="@theme-registry/refract-scss"><td class="prop">@theme-registry/refract-scss</td><td><b>≤&nbsp;6&nbsp;KB</b></td></tr>
+                <tr data-pkg="@theme-registry/refract-json"><td class="prop">@theme-registry/refract-json</td><td><b>≤&nbsp;3.5&nbsp;KB</b></td></tr>
               </tbody>
             </table>
           </div>

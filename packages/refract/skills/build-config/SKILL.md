@@ -61,10 +61,20 @@ Only `single` / `split` may omit `type`. Support matrix: **CSS** and **JSON** = 
 = single/split/components (subsystem throws); **styled-components** = single/split only (ES modules
 tree-shake, so the CSS-only modes are redundant).
 
+**Utility classes** (a `utilities` block in the raw theme): CSS and SCSS `split` / `components` take
+`utilities: "utilities.css"` for their own file; otherwise they end the rules. A target's `content`
+(globs, relative to the config file) keeps only the utility classes the app's files use, plus `keep`:
+
+```ts
+{ adapter, outDir: "src/styles", emit: { type: "split", file: "components.css", variables: "variables.css", utilities: "utilities.css" },
+  content: ["../src/**/*.{html,tsx,vue}"], keep: ["df-bg-danger"] }
+```
+
 ## The `refract` CLI
 
 - `refract init [--js|--mjs] [--force]` — scaffold a runnable `theme.config`.
-- `refract build [--config <path>] [--target <name|index>] [--out <dir>]` — emit each target.
+- `refract build [--config <path>] [--target <name|index>] [--out <dir>] [--content <glob>…]` — emit
+  each target; `--content` (repeatable, from the working directory) keeps only the utility classes used.
 - `refract import <tokens.json> […]` — seed a theme from a DTCG document (see **dtcg-import**).
 - `refract tokens [--config <path>] [--out <file>] [--profile]` — DTCG export; `--profile` writes
   Refract DTCG profile files (`tokens/resolver.json` + token files) instead (see **dtcg-import**).
