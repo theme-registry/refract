@@ -42,6 +42,7 @@ export type RefractErrorCode =
   | "REFRACT_E_REFERENCE" // a composition / rule-set reference didn't resolve
   | "REFRACT_E_NAMING" // a naming override / default path produced a collision
   | "REFRACT_E_DTCG_VERSION" // an unreadable DTCG refract-extension version
+  | "REFRACT_E_UTILITIES" // the `utilities` block named an unknown category, option, family, state or token
   | "REFRACT_E_PROFILE" // a Refract DTCG profile file is malformed, or uses something the reader can't read yet
   | "REFRACT_E_IMPORTER" // not an importer, or one written against another importer contract version
   | "REFRACT_E_AUDIT" // a strict contrast audit failed

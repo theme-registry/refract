@@ -127,7 +127,10 @@ export const createStyledComponentsAdapter = (
     version: 1,
     allowedStates: SC_KNOWN_STATES,
     allowedPseudos: SC_KNOWN_PSEUDOS,
-    bind(model: ThemeModel, ctx: RenderContext) {
+    bind(themeModel: ThemeModel, ctx: RenderContext) {
+      // Utility classes (§28) are class names for markup; a styled-components app composes recipes.
+      const { utilities: _utilities, ...subsystems } = themeModel.subsystems;
+      const model: ThemeModel = _utilities ? { ...themeModel, subsystems } : themeModel;
       const media = ctx.media as MediaDescriptor<string>;
       const ids = createIdentifiers(options.naming);
 

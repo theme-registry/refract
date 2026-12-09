@@ -80,6 +80,9 @@ export interface EmitOutput {
  *   concatenated into that file (default `` `${group}-${variant}.css` `` = one file per variant;
  *   `() => "components.css"` collapses all; a per-group fn bundles a group while others stay split).
  *
+ * - **utilities** (§28) — `split` and `components` take `utilities: "<file>"` for the utility classes'
+ *   own file. Without it, `split` keeps them at the end of the styles file and `components` writes none.
+ *
  * NOTE (docs location): post-cutover author docs (AGENT / examples) were removed in the clean-room
  * rebuild and not yet re-authored, so this TSDoc + the `tmp-build-example/theme.config.ts` comments
  * are the current author-facing reference for `emit`.
@@ -91,13 +94,14 @@ export type Emit =
   | "subsystem"
   | "components"
   | { type?: "single"; file?: string }
-  | { type?: "split"; file?: string; variables?: string }
+  | { type?: "split"; file?: string; variables?: string; utilities?: string }
   | { type: "subsystem"; filename?: (subsystem: string, kind: "styles" | "variables") => string }
   | {
       type: "components";
       inline?: boolean;
       filename?: (c: { group: string; variant: string }) => string;
       variables?: string | false;
+      utilities?: string;
     };
 
 /**
@@ -106,13 +110,14 @@ export type Emit =
  */
 export type NormalizedEmit =
   | { type: "single"; file: string }
-  | { type: "split"; file: string; variables: string }
+  | { type: "split"; file: string; variables: string; utilities?: string }
   | { type: "subsystem"; filename: (subsystem: string, kind: "styles" | "variables") => string }
   | {
       type: "components";
       inline: boolean;
       filename: (c: { group: string; variant: string }) => string;
       variables: string | false;
+      utilities?: string;
     };
 
 /** One recipe's real identity in a format — a CSS class, an SC export, a JSON key. */

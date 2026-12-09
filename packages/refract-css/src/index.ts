@@ -439,6 +439,16 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
         lowered.globals = { variableNodes: [], recipeNodes, selectors: {} };
       }
 
+      // ── Utility classes (§28): one class per token and family, generated in core. Lowered last, so
+      //    their refs resolve against every subsystem's variables; written last, so they follow the
+      //    components in the cascade. ──
+      const utilities = model.subsystems.utilities;
+      if (utilities) {
+        const { recipeNodes, selectors } = lowerRecipes("utilities", utilities.ruleSets ?? {}, globalPathToVar);
+        for (const node of recipeNodes) if (node.kind === "rule" && node.media) node.shareMedia = true;
+        lowered.utilities = { variableNodes: [], recipeNodes, selectors };
+      }
+
       // ── Container context (§10.5): the `.dt-cq-<name>` utility classes that establish each named
       //    containment context. Named via the §7B `kind:"container"` namer (default
       //    `<classToken>-cq-<name>`); the `@container` rules that respond to them are lowered inline
@@ -489,25 +499,45 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
       // `@layer` wrap, then an optional `prefers-reduced-motion` block (outside the layer). Both off →
       // byte-identical.
       const reducedMotion = options.reducedMotion ?? false;
-      // One file's layer wrap (+ the optional order statement first). An empty file stays empty.
-      const layerFile = (css: string): string => {
-        if (!layerName || !css) return css;
+      // §28 Q1: with utility classes, a layer splits in two — everything else in `<layer>.components`,
+      // the utilities in `<layer>.utilities` — so a utility follows any component rule in the cascade
+      // (a rule written straight in `<layer>` would beat every sublayer). Each file states the order.
+      const utilityNodes = new Set<CssNode>(lowered.utilities?.recipeNodes ?? []);
+      const isUtility = (node: CssNode): boolean => utilityNodes.has(node);
+      const subLayers = layerName && utilityNodes.size
+        ? { theme: `${layerName}.components`, utilities: `${layerName}.utilities` }
+        : undefined;
+      const wrapLayer = (css: string, name: string): string => {
         const body = css
           .trimEnd()
           .split("\n")
           .map(line => (line ? `  ${line}` : line))
           .join("\n");
-        const wrapped = `@layer ${layerName} {\n${body}\n}\n`;
-        return layerStatement ? `${layerStatement}\n\n${wrapped}` : wrapped;
+        return `@layer ${name} {\n${body}\n}\n`;
+      };
+      const layerHead = (): string =>
+        [layerStatement, subLayers && `@layer ${subLayers.theme}, ${subLayers.utilities};`].filter(Boolean).join("\n\n");
+      // One file's layer wrap (+ the order statements first). An empty file stays empty.
+      const layerFile = (css: string, part: "theme" | "utilities" = "theme"): string => {
+        if (!layerName || !css) return css;
+        const wrapped = wrapLayer(css, subLayers ? subLayers[part] : layerName);
+        const head = layerHead();
+        return head ? `${head}\n\n${wrapped}` : wrapped;
+      };
+      // A file holding both parts: the theme's rules, then the utilities (each in its sublayer).
+      const layerDoc = (themeCss: string, utilitiesCss: string): string => {
+        if (!utilitiesCss) return layerFile(themeCss);
+        if (!layerName) return themeCss ? `${themeCss}\n\n${utilitiesCss}` : utilitiesCss;
+        const parts = [themeCss && wrapLayer(themeCss, subLayers!.theme), wrapLayer(utilitiesCss, subLayers!.utilities)];
+        return `${layerHead()}\n\n${parts.filter(Boolean).join("\n")}`;
       };
       // The reduce block sits outside the layer, so its `!important` behaves predictably.
       const withReducedMotion = (css: string): string =>
         reducedMotion ? `${css.trimEnd()}${css.trim() ? "\n\n" : ""}${REDUCED_MOTION_BLOCK}` : css;
-      const finalizeDoc = (css: string): string => withReducedMotion(layerFile(css));
 
       // ── Delivery-mode CSS rendering (default / inline) ──
-      const renderCss = (nodes: CssNode[]): string => {
-        if (!inline) return renderToCssString(nodes);
+      const renderCss = (nodes: CssNode[], keep: (node: CssNode) => boolean = () => true): string => {
+        if (!inline) return renderToCssString(nodes.filter(keep));
         // Bake resolved values into rule + keyframe declarations; drop the variable blocks. Resolve
         // EACH `var(--…)` within a value (not just the first) so a composed shorthand — e.g. the
         // animation `duration easing name` — bakes every part; single-var declarations are unchanged.
@@ -522,6 +552,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
         };
         const inlined: CssNode[] = [];
         for (const n of nodes) {
+          if (!keep(n)) continue;
           if (n.kind === "rule") {
             inlined.push({ ...n, declarations: n.declarations.map(bake) });
           } else if (n.kind === "keyframes") {
@@ -530,6 +561,9 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
         }
         return renderToCssString(inlined);
       };
+      // The whole document: the theme, then the utilities; layered, then the reduced-motion block.
+      const renderDoc = (nodes: CssNode[]): string =>
+        withReducedMotion(layerDoc(renderCss(nodes, node => !isUtility(node)), renderCss(nodes, isUtility)));
 
       // ── classes: subsystem → group → variant → className. Recipe subsystems map to the plain
       //    class string; the composition subsystem maps to `{ className, classList }` (referenced
@@ -601,7 +635,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
         // Aggregators overridden so the full document renders through the node IR (delivery-aware).
         renderAllVariables: () => renderVariablesCss(collectNodes()),
         renderAllRecipes: () => renderRulesCss(collectNodes()),
-        renderAll: () => finalizeDoc(renderCss(collectNodes())),
+        renderAll: () => renderDoc(collectNodes()),
 
         // Self-documentation: the REAL class names (composition strings for components) via getClass,
         // plus CSS-specific consumption prose for the emitted guide (llms.txt).
@@ -796,7 +830,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
             // that mints no variable. The most useful question a CSS consumer/agent can ask a token path.
             varName: (path: string): string | undefined => globalPathToVar[path],
             get css() {
-              return finalizeDoc(renderCss(collectNodes()));
+              return renderDoc(collectNodes());
             },
             get variablesCss() {
               return renderVariablesCss(collectNodes());
@@ -837,7 +871,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
 
           if (type === "single") {
             const file = plan?.type === "single" ? plan.file : "theme.css";
-            return { files: { [file]: finalizeDoc(renderCss(collectNodes())) } };
+            return { files: { [file]: renderDoc(collectNodes()) } };
           }
 
           // `inline` bakes resolved values into the rules, leaving NO variables to emit — which
@@ -854,12 +888,13 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
             // Two files under a load-order contract — NO `@import` (that re-joins what we split).
             // The styles file references vars by name and assumes the variables file loads first.
             const nodes = collectNodes();
-            return {
-              files: {
-                [plan.file]: withReducedMotion(layerFile(renderRulesCss(nodes))),
-                [plan.variables]: layerFile(renderVariablesCss(nodes)),
-              },
-            };
+            const themeRules = renderRulesCss(nodes.filter(node => !isUtility(node)));
+            const utilityRules = renderRulesCss(nodes.filter(isUtility));
+            // `utilities` names the utility classes' own file; without it they end the styles file.
+            const files: Record<string, string> = plan.utilities
+              ? { [plan.file]: withReducedMotion(layerFile(themeRules)), ...(utilityRules ? { [plan.utilities]: layerFile(utilityRules, "utilities") } : {}) }
+              : { [plan.file]: withReducedMotion(layerDoc(themeRules, utilityRules)) };
+            return { files: { ...files, [plan.variables]: layerFile(renderVariablesCss(nodes)) } };
           }
 
           if (plan?.type === "subsystem") {
@@ -875,7 +910,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
               const variablesCss = renderVariablesCss(sub.variableNodes);
               const stylesCss = renderRulesCss(sub.recipeNodes);
               if (variablesCss) files[plan.filename(key, "variables")] = layerFile(variablesCss);
-              if (stylesCss) files[plan.filename(key, "styles")] = layerFile(stylesCss);
+              if (stylesCss) files[plan.filename(key, "styles")] = layerFile(stylesCss, key === "utilities" ? "utilities" : "theme");
             }
             if (reducedMotion) {
               const motion = plan.filename("animation", "styles");
@@ -979,6 +1014,24 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
               const files: Record<string, string> = {};
               for (const [name, parts] of Object.entries(filesByName)) files[name] = layerFile(parts.join("\n\n"));
 
+              // The utility classes' own file (§28), its variables joining the tree-shaken file.
+              if (plan.utilities && utilityNodes.size) {
+                const utilityRules = [...utilityNodes];
+                files[plan.utilities] = layerFile(renderRulesCss(utilityRules), "utilities");
+                for (const node of utilityRules) {
+                  if (node.kind !== "rule") continue;
+                  for (const decl of node.declarations) {
+                    for (const match of String(decl.value).match(/var\(--[^),\s]+/g) ?? []) {
+                      const varName = match.slice(4);
+                      if (!referencedVars.has(varName)) {
+                        referencedVars.add(varName);
+                        orderedVarNames.push(varName);
+                      }
+                    }
+                  }
+                }
+              }
+
               // Tree-shaken variables file, unless `variables: false` (consumer supplies the vars).
               // Base `:root` = resolved literal per referenced var (reusing the enrichment value map —
               // built from the non-responsive nodes so base values aren't shadowed by overrides); then
@@ -1063,6 +1116,13 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
 
             const files: Record<string, string> = {};
             for (const [name, parts] of Object.entries(filesByName)) files[name] = layerFile(parts.join("\n\n"));
+            // The utility classes' own file (§28), values baked like the components'.
+            if (plan.utilities && utilityNodes.size) {
+              const baked = [...utilityNodes].filter((n): n is CssRuleNode => n.kind === "rule").map(n => ({ ...n, declarations: n.declarations.map(d => ({ ...d })) }));
+              enrichDeclarationsWithRefs([...variableNodes, ...baked]);
+              const rules = baked.map(n => ({ ...n, declarations: n.declarations.map(d => ({ property: d.property, value: d.resolved ?? d.value })) }));
+              files[plan.utilities] = layerFile(renderToCssString(rules), "utilities");
+            }
             return { files };
           }
 
