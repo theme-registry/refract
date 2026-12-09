@@ -41,6 +41,8 @@ import {
   classSelector,
   composeEffect,
   effectColors,
+  FORCED_COLORS_QUERY,
+  forcedColorsFix,
 } from "@theme-registry/refract/adapter-kit";
 import type { ClassKind, ModeSelectorOptions, UtilityAddress } from "@theme-registry/refract/adapter-kit";
 import { RefractError } from "@theme-registry/refract";
@@ -491,6 +493,83 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
         return renderRuleSet(`.${cls}`, ruleSet.declarations, ruleSet.overrides, inline, within);
       };
 
+      // §30 — the forced-colors fixes of one rule set: its base rule and each state rule (not `within`,
+      // not a breakpoint), judged on the baked values. Rendered as one block outside the layer.
+      type ForcedRule = [selector: string, body: string];
+      const forcedColorsOf = (
+        selector: string,
+        declarations: Record<string, Ref>,
+        overrides: readonly RuleSetOverride[],
+        within?: { group: string; overrides: readonly RuleSetOverride[] },
+      ): ForcedRule[] => {
+        if (!options.forcedColors) return [];
+        const inputs = (decls: Record<string, Ref>) =>
+          Object.entries(decls).map(([property, ref]) => ({ property, value: renderValue(ref, true) }));
+        const rules: ForcedRule[] = [];
+        const add = (sel: string, decls: Record<string, Ref>): void => {
+          const fix = forcedColorsFix(sel, inputs(decls));
+          if (fix.length) rules.push([sel, fix.map(d => `    ${d.property}: ${d.value};`).join("\n")]);
+        };
+        add(selector, declarations);
+        for (const override of overrides) {
+          if (override.within || override.breakpoint !== undefined || !isStateCondition(override)) continue;
+          for (const suffix of conditionSuffixes(override, modes) || []) add(`${selector}${suffix}`, override.declarations ?? {});
+        }
+        // `within` rules: the part under each owner recipe (as renderWithin writes them).
+        for (const override of within?.overrides ?? []) {
+          if (override.breakpoint !== undefined) continue;
+          const owners = withinRecipes(model.subsystems.components?.ruleSets, within!.group, override.within!) ?? [];
+          const condition = elementConditionSuffix(override, modes) ?? "";
+          for (const pseudo of pseudoSuffixes(override.pseudo) ?? []) {
+            for (const [owner, recipe] of owners) {
+              add(`.${classNameOf("recipe", "components", owner, recipe)}${condition} ${selector}${pseudo}`, override.declarations ?? {});
+            }
+          }
+        }
+        return rules;
+      };
+      const forcedColorsBlock = (rules: readonly ForcedRule[]): string => {
+        const byBody = new Map<string, string[]>();
+        for (const [selector, body] of rules) {
+          const selectors = byBody.get(body) ?? [];
+          if (!selectors.includes(selector)) selectors.push(selector);
+          byBody.set(body, selectors);
+        }
+        if (!byBody.size) return "";
+        const blocks = [...byBody].map(([body, selectors]) => `  ${selectors.join(",\n  ")} {\n${body}\n  }`);
+        return `@media ${FORCED_COLORS_QUERY} {\n${blocks.join("\n\n")}\n}\n`;
+      };
+      const withForcedColors = (scss: string, rules: readonly ForcedRule[]): string => {
+        const block = forcedColorsBlock(rules);
+        return block ? `${scss.trimEnd()}${scss.trim() ? "\n\n" : ""}${block}` : scss;
+      };
+      /** Every recipe rule's fixes (not globals, resets or utilities), in document order. */
+      const allForcedColors = (): ForcedRule[] => {
+        if (!options.forcedColors) return [];
+        const rules: ForcedRule[] = [];
+        for (const [subsystem, subModel] of Object.entries(model.subsystems)) {
+          if (subsystem === "utilities") continue;
+          for (const [group, ruleSetGroup] of Object.entries(subModel.ruleSets ?? {})) {
+            for (const [variant, ruleSet] of Object.entries(ruleSetGroup)) {
+              if (ruleSet.kind === "globals" || ruleSet.kind === "reset") continue;
+              let selector: string | undefined;
+              if (ruleSet.child) {
+                const parent = selectors[subsystem]?.[group]?.[ruleSet.child.of];
+                selector = parent && ruleSet.child.class ? `.${parent} > ${classSelector(ruleSet.child.class)}` : undefined;
+              } else {
+                const cls = subsystem === "components" ? classNameOf("recipe", "components", group, variant) : selectors[subsystem]?.[group]?.[variant];
+                selector = cls ? `.${cls}` : undefined;
+              }
+              const within = subsystem === "components" && !ruleSet.child
+                ? { group, overrides: withinOverridesOf(model.subsystems.components!.ruleSets![group], variant) }
+                : undefined;
+              if (selector) rules.push(...forcedColorsOf(selector, ruleSet.declarations, ruleSet.overrides, within));
+            }
+          }
+        }
+        return rules;
+      };
+
       // Aggregate builders (reused by the aggregators, `extend`, and `emit`).
       const allVariables = (): string =>
         Object.keys(model.subsystems)
@@ -522,10 +601,12 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
        */
       const layeredScss = (): string => {
         const utilities = allRecipes("utilities");
-        if (!subLayers || !utilities) return layerDoc([allVariables(), allRecipes("theme")].filter(Boolean).join("\n\n"), utilities);
+        if (!subLayers || !utilities) {
+          return withForcedColors(layerDoc([allVariables(), allRecipes("theme")].filter(Boolean).join("\n\n"), utilities), allForcedColors());
+        }
         const variables = allVariables();
         const doc = layerDoc(allRecipes("theme"), utilities);
-        return variables ? `${variables}\n\n${doc}` : doc;
+        return withForcedColors(variables ? `${variables}\n\n${doc}` : doc, allForcedColors());
       };
 
       const collectClasses = (): Record<string, Record<string, Record<string, unknown>>> => {
@@ -647,13 +728,15 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
               const utilities = allRecipes("utilities");
               return {
                 files: {
-                  [rulesFile]: `${use}${wrapLayer(allRecipes("theme"))}`,
+                  [rulesFile]: withForcedColors(`${use}${wrapLayer(allRecipes("theme"))}`, allForcedColors()),
                   ...(utilities ? { [scssName(plan.utilities)]: `${use}${wrapLayer(utilities, "utilities")}` } : {}),
                   [varsFile]: allVariables(),
                 },
               };
             }
-            return { files: { [rulesFile]: `${use}${layerDoc(allRecipes("theme"), allRecipes("utilities"))}`, [varsFile]: allVariables() } };
+            return {
+              files: { [rulesFile]: withForcedColors(`${use}${layerDoc(allRecipes("theme"), allRecipes("utilities"))}`, allForcedColors()), [varsFile]: allVariables() },
+            };
           }
 
           if (plan?.type === "subsystem") {
@@ -669,6 +752,7 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
             const inline = plan.inline;
 
             const filesByName: Record<string, string[]> = {};
+            const forcedByFile: Record<string, ForcedRule[]> = {};
             const keyframesByFile: Record<string, Set<string>> = {};
             const referencedPaths: string[] = [];
             const seen = new Set<string>();
@@ -693,6 +777,7 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
                 const rule = renderRuleSet(selector, merged.base, overrides, inline, { group, overrides: orderWithin(merged.within) });
                 const filename = scssName(plan.filename({ group, variant }));
                 (filesByName[filename] ??= []).push(rule);
+                (forcedByFile[filename] ??= []).push(...forcedColorsOf(selector, merged.base, overrides, { group, overrides: orderWithin(merged.within) }));
 
                 for (const path of merged.referencedPaths) {
                   // A keyframe the part names goes in its file, and the tokens its steps read join the partial.
@@ -735,7 +820,7 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
             }
             for (const [name, parts] of Object.entries(filesByName)) {
               const body = wrapLayer(parts.join("\n\n"));
-              files[name] = usesVars ? `@use "${useRef(scssPartial(plan.variables as string))}" as *;\n\n${body}` : body;
+              files[name] = withForcedColors(usesVars ? `@use "${useRef(scssPartial(plan.variables as string))}" as *;\n\n${body}` : body, forcedByFile[name] ?? []);
             }
 
             // Tree-shaken variables partial — only the referenced token paths — unless `variables: false`.

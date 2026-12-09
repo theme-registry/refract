@@ -1150,22 +1150,48 @@ each bundle a distinct prefix), `classPrefix` (class names, defaults to `prefix`
 (bake resolved values instead of `var(--…)`), and `length` (px/rem for numeric values). See
 **[The CSS adapter](./css-adapter.md)** for the full options reference with examples.
 
-**Dropping into a page you don't own** — two opt-in options make refract safe next to app CSS:
+**Dropping into a page you don't own** — opt-in options make refract safe next to app CSS and for
+users who change how pages look:
 
 ```ts
 createCssAdapter({
   layer: true,          // wrap all output in `@layer refract { … }` (or a custom name) — refract's
                         //   rules sit deterministically below your unlayered CSS, whatever the load order
   reducedMotion: true,  // append a `@media (prefers-reduced-motion: reduce)` block that kills motion
+  forcedColors: true,   // append a `@media (forced-colors: active)` block for Windows High Contrast
 });
 ```
 
-Both default off (byte-identical output). `layer` wraps every emitted file in the same layer (the
+All default off (byte-identical output). `layer` wraps every emitted file in the same layer (the
 split, subsystem and `components` files too) and the runtime `theme.css`; a published package leaves
 the layer *order* to the app (see [`layer`](./css-adapter.md#layer--deterministic-precedence)).
 `layer` is also available on the SCSS adapter, which wraps its rules files but not a `$variables`
 partial. `reducedMotion` goes in the file with the animations and isn't available with the
 `components` emit mode.
+
+**`forcedColors`** — Windows High Contrast drops backgrounds and box-shadows, so a filled control loses
+its edges and a focus ring drawn with a box-shadow vanishes. Refract reads the recipes and writes the
+fixes in one block, outside any layer:
+
+```css
+@media (forced-colors: active) {
+  .df-components-button-solid:focus-visible,
+  .df-components-switch-root:has(:focus-visible) .df-components-switch-track {
+    outline: 4px solid transparent;  /* a box-shadow ring with no outline: as wide as its widest layer */
+  }
+  .df-components-badge-solid {
+    outline: 1px solid transparent;  /* a background with no border or outline: an edge … */
+    outline-offset: -1px;            /* … inside the box, so nothing moves */
+  }
+}
+```
+
+High Contrast paints a transparent outline in the system colour, so it shows only there. A rule with a
+pseudo-class other than focus (`:hover`, `:active`) gets nothing: its element has its edge from the base
+rule. A state written as an attribute (`[aria-selected="true"]`) is judged like a base rule. Globals and
+utility classes are left alone. The block goes in every file that holds recipe rules (each
+`components` file its own). The SCSS adapter takes the same option and writes the same selectors; the
+styled-components adapter ends each recipe with its own block.
 
 ## The runtime theme
 
@@ -1571,6 +1597,7 @@ importing one button pulls exactly the recipes it composes. Options:
 | `emit` (target) | `"single" \| "split"` | `"single"` | one module, or `theme.ts` / `recipes.ts` / `global.ts` split (ES modules tree-shake per export, so the CSS adapter's `subsystem`/`components` modes are neither needed nor supported) |
 | `scheme` | `"media" \| "attribute" \| "both"` | `"media"` | how modes realize dark: `@media (prefers-color-scheme)`, a `[data-theme]` toggle, or both |
 | `modePrefix` | `string` | — | a prefix for mode attributes (`data-df-tone`, `data-df-theme`); tokens with a non-theme mode become CSS variables set by `<GlobalStyle />` (see [Modes](#modes)) |
+| `forcedColors` | `boolean` | `false` | end each recipe with a `@media (forced-colors: active)` block for Windows High Contrast (see [`forcedColors`](#the-css-adapter)) |
 | `helpers` | `string[]` | `[]` | `["color-math"]` wires the `lighten`/`darken`/`alpha` import and surfaces them on `theme` |
 
 The **same renderer** backs the runtime: `createTheme(raw, { adapter })` returns the identical
