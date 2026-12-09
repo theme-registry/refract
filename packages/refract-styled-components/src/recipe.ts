@@ -22,7 +22,7 @@ import { themeAccess } from "./identifiers";
 import type { ThemeData } from "./theme-object";
 
 export type { SchemeOption } from "./scheme";
-import { schemeRealizations, type SchemeOption } from "./scheme";
+import { schemeGuard, schemeRealizations, type SchemeOption } from "./scheme";
 import { modeAttribute, THEME_MODE } from "@theme-registry/refract/adapter-kit";
 import type { ModeSelectorOptions } from "@theme-registry/refract/adapter-kit";
 
@@ -176,27 +176,77 @@ export const buildRecipeIR = (ruleSet: RuleSet, ctx: RecipeContext): RecipeNode[
     }
   }
 
-  // Colour-scheme blocks (§10.3) — one per mode whose fields this recipe reads.
-  for (const mode of ctx.data.modeNames) {
-    const baseMode = modeDeclNodes(ruleSet.declarations, mode, ctx.data);
-    const stateModeBlocks: RecipeNode[] = [];
-    for (const override of orderStateOverrides(stateOverrides)) {
-      const children = modeDeclNodes(override.declarations, mode, ctx.data);
-      if (!children.length) continue;
-      for (const stateSelector of conditionSuffixes(override, ctx.modes) ?? []) {
-        stateModeBlocks.push({ type: "block", selector: `&${stateSelector}`, children });
-      }
-    }
-    const children = [...baseMode, ...stateModeBlocks];
-    if (!children.length) continue;
-
-    const { media, attribute } = schemeRealizations(mode, ctx.scheme);
-    if (media) nodes.push({ type: "scheme", mode, children });
-    if (attribute) nodes.push({ type: "block", selector: `[${modeAttribute(THEME_MODE, ctx.modes)}="${mode}"] &`, children });
-  }
+  // Colour-scheme blocks (§10.3) — one per mode whose fields this recipe reads, plus the light restore.
+  nodes.push(
+    ...themeModeBlocks(ctx, lead => `${lead}&`, mode => {
+      const pick = (declarations: Record<string, Ref> | undefined, restore: boolean): RecipeNode[] => {
+        const moded = modeDeclNodes(declarations, mode, ctx.data);
+        if (!restore) return moded;
+        const props = new Set(moded.map(n => (n.type === "decl" ? n.property : "")));
+        return declNodes(declarations, ctx.data).filter(n => n.type === "decl" && props.has(n.property));
+      };
+      const build = (restore: boolean): RecipeNode[] => {
+        const out = [...pick(ruleSet.declarations, restore)];
+        for (const override of orderStateOverrides(stateOverrides)) {
+          const children = pick(override.declarations, restore);
+          if (!children.length) continue;
+          for (const stateSelector of conditionSuffixes(override, ctx.modes) ?? []) out.push({ type: "block", selector: `&${stateSelector}`, children });
+        }
+        return out;
+      };
+      return { mode: build(false), restore: build(true) };
+    }),
+  );
 
   return nodes;
 };
+
+/**
+ * A recipe's theme-mode blocks, every one at the same specificity (one `:root` or one extra attribute)
+ * so source order decides, nearest attribute first for two levels of nesting:
+ * 1. the OS block, `theme.scheme.<mode>` (guarded by `:root:not([…="light"])` in the helper);
+ * 2. the light restore, `:root[L] X, :root [L] X` (base values) — a light toggle beats the OS;
+ * 3. the attribute block, `:root[D] X, :root [D] X`;
+ * 4. light inside dark, `[D] [L] X`.
+ * Dark inside light inside dark resolves to light (a documented limit). `light` itself, when a theme
+ * authors values for it, keeps the plain attribute / OS blocks. `selectorFor(lead)` builds `X`.
+ */
+const themeModeBlocks = (
+  ctx: RecipeContext,
+  selectorFor: (lead: string) => string,
+  childrenOf: (mode: string) => { mode: RecipeNode[]; restore: RecipeNode[] },
+): RecipeNode[] => {
+  const attr = (value: string): string => `[${modeAttribute(THEME_MODE, ctx.modes)}="${value}"]`;
+  const L = attr("light");
+  const list = (...leads: string[]): string => leads.map(selectorFor).join(", ");
+  const out: RecipeNode[] = [];
+  const restore = new Map<string, RecipeNode>();
+  const attributeBlocks: Array<[string, RecipeNode[]]> = [];
+  for (const mode of ctx.data.modeNames) {
+    const { mode: children, restore: base } = childrenOf(mode);
+    if (!children.length) continue;
+    const { media, attribute } = schemeRealizations(mode, ctx.scheme);
+    if (media) out.push({ type: "scheme", mode, children });
+    if (mode === "light") {
+      if (attribute) out.push({ type: "block", selector: list(`${L} `), children });
+      continue;
+    }
+    for (const node of base) restore.set(nodeKey(node), node);
+    if (attribute) attributeBlocks.push([mode, children]);
+  }
+  if (!restore.size) return out;
+  const restored = [...restore.values()];
+  out.push({ type: "block", selector: list(`:root${L} `, `:root ${L} `), children: restored });
+  for (const [mode, children] of attributeBlocks) {
+    out.push({ type: "block", selector: list(`:root${attr(mode)} `, `:root ${attr(mode)} `), children });
+  }
+  for (const [mode] of attributeBlocks) out.push({ type: "block", selector: list(`${attr(mode)} ${L} `), children: restored });
+  return out;
+};
+
+/** A key that merges restore nodes: a declaration by property, a block by selector. */
+const nodeKey = (node: RecipeNode): string =>
+  node.type === "decl" ? `decl:${node.property}` : node.type === "block" ? `block:${node.selector}` : JSON.stringify(node);
 
 /**
  * A component part's `within` rules as blocks of its recipe: `.<owner><condition> &<pseudo>`, the
@@ -228,15 +278,15 @@ export const withinBlocks = (
       const selector = (lead: string) => owners.map(owner => `${lead}${owner}${condition} &${pseudo}`).join(", ");
       const children = declNodes(override.declarations, ctx.data);
       if (children.length) out.push(atBreakpoint(override, { type: "block", selector: selector(""), children }));
-      for (const mode of ctx.data.modeNames) {
-        const modeChildren = modeDeclNodes(override.declarations, mode, ctx.data);
-        if (!modeChildren.length) continue;
-        const { media, attribute } = schemeRealizations(mode, ctx.scheme);
-        if (media) out.push({ type: "scheme", mode, children: [atBreakpoint(override, { type: "block", selector: selector(""), children: modeChildren })] });
-        if (attribute) {
-          const lead = `[${modeAttribute(THEME_MODE, ctx.modes)}="${mode}"] `;
-          out.push(atBreakpoint(override, { type: "block", selector: selector(lead), children: modeChildren }));
-        }
+      const blocks = themeModeBlocks(ctx, selector, mode => {
+        const moded = modeDeclNodes(override.declarations, mode, ctx.data);
+        const props = new Set(moded.map(n => (n.type === "decl" ? n.property : "")));
+        return { mode: moded, restore: declNodes(override.declarations, ctx.data).filter(n => n.type === "decl" && props.has(n.property)) };
+      });
+      for (const block of blocks) {
+        // The OS block keeps the part's own selector inside the scheme helper; the others carry it.
+        if (block.type === "scheme") out.push({ ...block, children: [atBreakpoint(override, { type: "block", selector: selector(""), children: block.children })] });
+        else out.push(atBreakpoint(override, block));
       }
     }
   }
@@ -320,6 +370,12 @@ export const buildGlobalsIR = (
 
 const INDENT = "  ";
 
+/** `.md` for an identifier key, `["2xl"]` for any other. */
+const member = (key: string): string => (/^[A-Za-z_$][\w$]*$/.test(key) ? `.${key}` : `[${JSON.stringify(key)}]`);
+
+/** Text placed in a template literal's source: a backslash (`.\32 xl-6`), a backtick and `${` kept as written. */
+const templateText = (text: string): string => text.replace(/\\/g, "\\\\").replace(/`/g, "\\`").replace(/\$\{/g, "\\${");
+
 /** A theme read `theme.<subsystem>.<key>` (optionally under `modes.<mode>`). */
 const accessExpr = (path: string, mode?: string): string => {
   const { subsystem, key } = themeAccess(path);
@@ -331,7 +387,7 @@ const accessExpr = (path: string, mode?: string): string => {
 const fragmentsSource = (fragments: Fragment[], captured: boolean): string =>
   fragments
     .map(fragment => {
-      if ("lit" in fragment) return fragment.lit;
+      if ("lit" in fragment) return templateText(fragment.lit);
       const expr = "ref" in fragment ? accessExpr(fragment.ref) : accessExpr(fragment.modeRef.path, fragment.modeRef.mode);
       return captured ? `\${${expr}}` : `\${({ theme }) => ${expr}}`;
     })
@@ -350,12 +406,12 @@ const nodeSource = (node: RecipeNode, indent: string, captured: boolean, opts: S
       return `${indent}\${${opts.spreadName(node.subsystem, node.group, node.variant)}}`;
     case "block": {
       const inner = node.children.map(c => nodeSource(c, indent + INDENT, captured, opts)).join("\n");
-      return `${indent}${node.selector} {\n${inner}\n${indent}}`;
+      return `${indent}${templateText(node.selector)} {\n${inner}\n${indent}}`;
     }
     case "media": {
       const target = node.orientation
         ? `theme.media.${node.query}(${JSON.stringify(node.breakpoint)}, { orientation: ${JSON.stringify(node.orientation)} })`
-        : `theme.media.${node.breakpoint}.${node.query}`;
+        : `theme.media${member(node.breakpoint)}.${node.query}`;
       const inner = node.children.map(c => nodeSource(c, indent + INDENT, true, opts)).join("\n");
       return `${indent}\${({ theme }) => ${target}\`\n${inner}\n${indent}\`}`;
     }
@@ -421,7 +477,7 @@ const nodePlainCss = (
     case "scheme": {
       const query = ctx.prefers[node.mode] ?? "";
       const inner = node.children.map(c => nodePlainCss(c, theme, ctx, spread)).join(" ");
-      return query ? `${query} { ${inner} }` : inner;
+      return query ? `${query} { ${schemeGuard(node.mode, modeAttribute(THEME_MODE, ctx.modes))} { ${inner} } }` : inner;
     }
   }
 };

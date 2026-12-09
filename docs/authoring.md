@@ -836,7 +836,7 @@ the theme mode.
 | Adapter | Token modes | Recipe modes |
 | --- | --- | --- |
 | CSS | variable blocks per value, plus the `default` reset | attribute selectors |
-| SCSS | — (`$variables` hold the base value) | attribute selectors |
+| SCSS | — (`$variables` hold the base value, in every emit mode, the `components` partial included) | attribute selectors |
 | styled-components | a toned token reads `var(--…, <base>)`; `<GlobalStyle />` sets the variables | nested `&[data-size="sm"]` blocks |
 | JSON | a `modes` section: mode value → token path → value | a `mode` on each override |
 | DTCG profile | one resolver modifier per mode (`"mode": "tone"` in its marker), one file per value | — |
@@ -1492,7 +1492,7 @@ their own file. Without it, `split` keeps them at the end of the styles file and
 | `single` | `theme.css` | everything; the default. Global `inline` bakes values whole-file |
 | `split` | `styles.css` + `variables.css` | load `variables.css` first — **no `@import`** |
 | `subsystem` | `<sub>.css` + `<sub>.variables.css` per subsystem | `components` emits styles only |
-| `components` | one file per component variant | `inline: true` → zero `var(`; `inline: false` → `var(--…)` + a `variables.css` tree-shaken to only referenced tokens (`variables: false` suppresses). Filenames colliding are bundled into one file |
+| `components` | one file per component variant | `inline: true` → zero `var(`; `inline: false` → `var(--…)` + a `variables.css` tree-shaken to only referenced tokens, with their mode blocks (dark, `[data-theme]`, non-theme modes) and the variables their values read (`variables: false` suppresses). Filenames colliding are bundled into one file |
 
 An adapter throws a clear error for a mode it doesn't support (e.g. `split` + global
 `inline`, which would leave no variables to split out).
@@ -1527,8 +1527,10 @@ a category the CSS adapter already covers. `emit()` writes:
 - **`media.ts`** (always) / **`scheme.ts`** (iff appearance modes ride
   `prefers-color-scheme`) — vendored tagged templates with this theme's concrete `@media`
   strings baked in (only dependency: `styled-components`).
-- **`theme.d.ts`** (iff `language: "ts"`) — augments styled-components' `DefaultTheme` from
-  `typeof theme`, so `props.theme.…` is typed and autocompleted.
+- **`styled.d.ts`** (iff `language: "ts"`) — augments styled-components' `DefaultTheme` from
+  `typeof theme`, so `props.theme.…` is typed and autocompleted. (Named apart from `theme.ts`:
+  TypeScript skips a `.d.ts` that sits next to a `.ts` of the same name. Before 0.1.47 it was
+  `theme.d.ts`; delete that file from the output folder.)
 - **`color-math.ts`** (iff `helpers: ["color-math"]`) — the shared vendored helpers.
 
 ```ts
@@ -1539,7 +1541,16 @@ const Book = styled.button`${componentsButtonsPrimary}`;
 
 A recipe carries its **states**, **breakpoints** and **dark mode** as nested blocks — every
 value still read from the theme (breakpoints off `theme.media.<bp>.{min,max,exact,between}`,
-dark off `theme.scheme.dark` reading `theme.modes.dark.*`):
+`theme.media["2xl"]` for a name that isn't an identifier, dark off `theme.scheme.dark` reading
+`theme.modes.dark.*`).
+
+A theme set on the root beats the OS: `theme.scheme.dark` writes
+`@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) & { … } }`. With `scheme:
+"attribute"` or `"both"`, a recipe then writes, all at one specificity: a light restore
+(`:root[data-theme="light"] &, :root [data-theme="light"] &`), the dark block
+(`:root[data-theme="dark"] &, …`), and light inside dark (`[data-theme="dark"] [data-theme="light"] &`).
+So a light island in a dark page and a dark island in a light page both work; three levels (dark
+inside light inside dark) resolve to light.
 
 ```ts
 export const colorsSolidPrimary = css`
@@ -1555,7 +1566,7 @@ importing one button pulls exactly the recipes it composes. Options:
 
 | Option | Values | Default | Effect |
 | --- | --- | --- | --- |
-| `language` | `"ts" \| "js"` | `"ts"` | `ts` also emits `theme.d.ts` |
+| `language` | `"ts" \| "js"` | `"ts"` | `ts` also emits `styled.d.ts` |
 | `emit` (target) | `"single" \| "split"` | `"single"` | one module, or `theme.ts` / `recipes.ts` / `global.ts` split (ES modules tree-shake per export, so the CSS adapter's `subsystem`/`components` modes are neither needed nor supported) |
 | `scheme` | `"media" \| "attribute" \| "both"` | `"media"` | how modes realize dark: `@media (prefers-color-scheme)`, a `[data-theme]` toggle, or both |
 | `modePrefix` | `string` | — | a prefix for mode attributes (`data-df-tone`, `data-df-theme`); tokens with a non-theme mode become CSS variables set by `<GlobalStyle />` (see [Modes](#modes)) |

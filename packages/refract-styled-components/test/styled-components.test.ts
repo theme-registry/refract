@@ -136,11 +136,11 @@ describe("styled-components adapter — runtime surface", () => {
 });
 
 describe("styled-components adapter — emit()", () => {
-  it("writes theme.ts (object + recipes + barrel) + theme.d.ts + a vendored media.ts", () => {
+  it("writes theme.ts (object + recipes + barrel) + styled.d.ts + a vendored media.ts", () => {
     const theme = buildReactSc();
     const emitted = boundFor(theme, { prefix: "app" }).emit();
 
-    expect(Object.keys(emitted.files).sort()).toEqual(["theme.d.ts", "theme.ts"]);
+    expect(Object.keys(emitted.files).sort()).toEqual(["styled.d.ts", "theme.ts"]);
     expect(Object.keys(emitted.vendorHelpers)).toEqual(["media.ts"]);
 
     const src = emitted.files["theme.ts"];
@@ -166,8 +166,8 @@ describe("styled-components adapter — emit()", () => {
     expect(src).toContain("export const recipes = {");
     expect(src).toContain("primary: colorsSolidPrimary,");
 
-    // theme.d.ts augments DefaultTheme.
-    expect(emitted.files["theme.d.ts"]).toContain("export interface DefaultTheme extends Readonly<typeof theme>");
+    // styled.d.ts augments DefaultTheme.
+    expect(emitted.files["styled.d.ts"]).toContain("export interface DefaultTheme extends Readonly<typeof theme>");
 
     // Vendored media helper: self-contained (only styled-components), baked @media strings.
     const media = emitted.vendorHelpers["media.ts"];
@@ -181,7 +181,7 @@ describe("styled-components adapter — emit()", () => {
     const emitted = boundFor(theme, { prefix: "app" }).emit({ type: "split" });
 
     // reactSc defines globals → split also peels a global.ts alongside recipes.ts.
-    expect(Object.keys(emitted.files).sort()).toEqual(["global.ts", "recipes.ts", "theme.d.ts", "theme.ts"]);
+    expect(Object.keys(emitted.files).sort()).toEqual(["global.ts", "recipes.ts", "styled.d.ts", "theme.ts"]);
     expect(emitted.files["theme.ts"]).toContain("export const theme = {");
     expect(emitted.files["theme.ts"]).not.toContain("css`");
     expect(emitted.files["recipes.ts"]).toContain("export const colorsSolidPrimary = css`");
@@ -205,7 +205,7 @@ describe("styled-components adapter — emit()", () => {
     expect(src).not.toContain("var(");
   });
 
-  it("language: js emits .js modules and no theme.d.ts", () => {
+  it("language: js emits .js modules and no styled.d.ts", () => {
     const theme = buildReactSc();
     const emitted = boundFor(theme, { prefix: "app", language: "js" }).emit();
     expect(Object.keys(emitted.files)).toEqual(["theme.js"]);
@@ -286,8 +286,8 @@ describe("styled-components adapter — public surface (STAT-1)", () => {
     expect(src).toContain("theme.media.lg");
   });
 
-  it("theme.d.ts augments the styled-components DefaultTheme module", () => {
-    const dts = boundFor(buildReactSc(), { prefix: "app" }).emit().files["theme.d.ts"];
+  it("styled.d.ts augments the styled-components DefaultTheme module", () => {
+    const dts = boundFor(buildReactSc(), { prefix: "app" }).emit().files["styled.d.ts"];
     expect(dts).toContain('declare module "styled-components"');
     expect(dts).toContain("export interface DefaultTheme extends Readonly<typeof theme>");
   });

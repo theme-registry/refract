@@ -1058,22 +1058,51 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
               // (keeps breakpoint theming). Covered by the §11.5 responsive-overrides emit test
               // (the `responsiveComponents` fixture drives a component → responsive property var).
               if (plan.variables !== false) {
+                // Every conditional block (breakpoint `:root`, the light restore, prefers-color-scheme,
+                // `[data-theme]`, non-theme modes) keeps the used variables; a value it reads from another
+                // variable brings that one along, until every `var()` in the file is defined.
+                const conditional = variableNodes.filter(
+                  (node): node is Extract<CssNode, { kind: "variables" }> => node.kind === "variables" && !(node.selector === ":root" && !node.media),
+                );
+                // The base block keeps a reference as written (`--df-colors-tone: var(--df-colors-accent)`),
+                // as the single file does, so a mode that changes the target reaches it.
+                const written = new Map<string, string>();
+                for (const node of variableNodes) {
+                  if (node.kind === "variables" && node.selector === ":root" && !node.media) {
+                    for (const [name, value] of Object.entries(node.variables)) written.set(name, String(value));
+                  }
+                }
+                const base = { kind: "variables", selector: ":root", variables: Object.fromEntries(written) } as Extract<CssNode, { kind: "variables" }>;
+                for (let grew = true; grew; ) {
+                  grew = false;
+                  for (const node of [base, ...conditional]) {
+                    for (const [name, value] of Object.entries(node.variables)) {
+                      if (!referencedVars.has(name)) continue;
+                      for (const [, dep] of String(value).matchAll(/var\((--[^),\s]+)/g)) {
+                        if (referencedVars.has(dep)) continue;
+                        referencedVars.add(dep);
+                        orderedVarNames.push(dep);
+                        grew = true;
+                      }
+                    }
+                  }
+                }
+
                 const baseValueMap = buildVariableValueMap(variableNodes);
                 const baseVars: Record<string, string> = {};
                 for (const name of orderedVarNames) {
-                  const value = baseValueMap.get(name);
+                  const value = written.get(name) ?? baseValueMap.get(name);
                   if (value !== undefined) baseVars[name] = value;
                 }
 
                 const varsNodes: CssNode[] = [{ kind: "variables", selector: ":root", variables: baseVars }];
-                for (const node of variableNodes) {
-                  if (!node.media || node.selector !== ":root") continue;
+                for (const node of conditional) {
                   const filtered: Record<string, string> = {};
                   for (const [name, value] of Object.entries(node.variables)) {
                     if (referencedVars.has(name)) filtered[name] = value;
                   }
                   if (Object.keys(filtered).length) {
-                    varsNodes.push({ kind: "variables", selector: node.selector, media: node.media, variables: filtered });
+                    varsNodes.push({ ...node, variables: filtered });
                   }
                 }
 

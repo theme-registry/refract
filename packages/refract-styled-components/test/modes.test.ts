@@ -93,13 +93,16 @@ describe("recipe mode rules", () => {
   it("nest in ADR 0002 order, the theme re-read block last", async () => {
     const src = await themeTs(step, { scheme: "attribute" });
     const recipe = src.slice(src.indexOf("export const componentsStepRoot"));
-    const nested = recipe.split("\n").filter(l => /^\s+(&|\[)/.test(l)).map(l => l.trim().replace(/ \{$/, ""));
+    const nested = recipe.split("\n").filter(l => /^\s+(&|\[|:root)/.test(l)).map(l => l.trim().replace(/ \{$/, ""));
     expect(nested).toEqual([
       '&[data-size="sm"]',
       '&[data-density="compact"][data-size="sm"]',
       "&:hover",
       '&[data-size="sm"]:hover',
-      '[data-theme="dark"] &',
+      // the theme blocks, all at one specificity: light restore, dark, light inside dark
+      ':root[data-theme="light"] &, :root [data-theme="light"] &',
+      ':root[data-theme="dark"] &, :root [data-theme="dark"] &',
+      '[data-theme="dark"] [data-theme="light"] &',
     ]);
   });
 
