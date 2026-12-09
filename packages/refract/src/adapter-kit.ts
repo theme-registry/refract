@@ -367,6 +367,13 @@ const ringWidth = (shadow: ForcedColorsInput): string => {
 };
 
 /**
+ * Whether a rule's forced-colors fix is a focus fix. Write every focus fix after every edge fix: a focused
+ * part may also match an edge rule (`.button:focus-visible` and `.button[aria-pressed="true"]` have the same
+ * specificity), and the ring must win.
+ */
+export const isForcedColorsFocus = (selector: string): boolean => FOCUS.test(selector);
+
+/**
  * The declarations a recipe rule needs under `@media (forced-colors: active)`, where Windows High Contrast
  * drops backgrounds and box-shadows, or `[]`:
  * - a focus rule (`:focus`, `:focus-visible`, `:focus-within`) whose ring is a box-shadow and that sets no

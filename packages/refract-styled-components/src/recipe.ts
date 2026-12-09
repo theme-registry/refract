@@ -17,7 +17,7 @@
 import type { MediaDescriptor, MediaVariant } from "@theme-registry/refract";
 import type { Ref, RuleSet, RuleSetGroup, RuleSetOverride, ThemeModel } from "@theme-registry/refract";
 import { orderStateOverrides, resolveMediaQuery, DEFAULT_MEDIA_QUERY } from "./lowering";
-import { classSelector, conditionSuffixes, elementConditionSuffix, FORCED_COLORS_QUERY, forcedColorsFix, isStateCondition, pseudoSuffixes } from "@theme-registry/refract/adapter-kit";
+import { classSelector, conditionSuffixes, elementConditionSuffix, FORCED_COLORS_QUERY, forcedColorsFix, isForcedColorsFocus, isStateCondition, pseudoSuffixes } from "@theme-registry/refract/adapter-kit";
 import { themeAccess } from "./identifiers";
 import type { ThemeData } from "./theme-object";
 
@@ -144,13 +144,16 @@ const forcedColorsBlock = (ruleSet: RuleSet, stateOverrides: readonly RuleSetOve
   const decls = (fix: ReturnType<typeof forcedColorsFix>): RecipeNode[] =>
     fix.map(d => ({ type: "decl", property: d.property, value: [{ lit: d.value }] }));
   const children: RecipeNode[] = decls(forcedColorsFix("&", inputs(ruleSet.declarations)));
+  // Edges first, focus rings last, so a focused part that also matches an edge rule shows its ring.
+  const focus: RecipeNode[] = [];
   for (const override of orderStateOverrides([...stateOverrides])) {
     if (override.breakpoint) continue;
     for (const suffix of conditionSuffixes(override, ctx.modes) ?? []) {
       const fix = forcedColorsFix(`&${suffix}`, inputs(override.declarations));
-      if (fix.length) children.push({ type: "block", selector: `&${suffix}`, children: decls(fix) });
+      if (fix.length) (isForcedColorsFocus(suffix) ? focus : children).push({ type: "block", selector: `&${suffix}`, children: decls(fix) });
     }
   }
+  children.push(...focus);
   return children.length ? [{ type: "block", selector: `@media ${FORCED_COLORS_QUERY}`, children }] : [];
 };
 
@@ -339,7 +342,10 @@ export const withinBlocks = (
         if (fix.length) forced.push({ type: "block", selector, children: fix.map(d => ({ type: "decl", property: d.property, value: [{ lit: d.value }] })) });
       }
     }
-    if (forced.length) out.push({ type: "block", selector: `@media ${FORCED_COLORS_QUERY}`, children: forced });
+    // Edges first, focus rings last (see isForcedColorsFocus).
+    const isFocus = (node: RecipeNode): boolean => node.type === "block" && isForcedColorsFocus(node.selector);
+    const ordered = [...forced.filter(n => !isFocus(n)), ...forced.filter(isFocus)];
+    if (ordered.length) out.push({ type: "block", selector: `@media ${FORCED_COLORS_QUERY}`, children: ordered });
   }
   return out;
 };
