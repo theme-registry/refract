@@ -559,6 +559,7 @@ export function createTheme(
     ...collectComponentReferenceErrors(model),
     ...collectComponentCssRefErrors(model),
     ...collectGlobalsRefErrors(model),
+    ...collectRecipeRefErrors(model),
     ...collectLayoutRefErrors(model),
     ...collectGradientColorErrors(model),
     ...modeIssues.errors,
@@ -813,6 +814,47 @@ function collectGlobalsRefErrors(model: ThemeModel): string[] {
         for (const override of variant.overrides ?? []) {
           checkDecls(override.declarations, selector, `${where} (override)`);
         }
+      }
+    }
+  }
+  return errors;
+}
+
+/**
+ * Every other subsystem's recipes (borders, colours, typography, effects, animation): a declaration that
+ * reads a token must name a real one. A recipe field naming a variant the token lacks (`width: "nope"`)
+ * becomes such a read, and would otherwise lower to a dangling `var(borders.width.nope)`. Layout has
+ * its own check ({@link collectLayoutRefErrors}); components and globals are checked above.
+ */
+function collectRecipeRefErrors(model: ThemeModel): string[] {
+  const tokens = referenceablePaths(model);
+  const errors: string[] = [];
+  for (const [subsystem, sub] of Object.entries(model.subsystems)) {
+    if (subsystem === "components" || subsystem === "globals" || subsystem === "layout") continue;
+    for (const [group, ruleSetGroup] of Object.entries(sub.ruleSets ?? {})) {
+      for (const [variant, ruleSet] of Object.entries(ruleSetGroup)) {
+        const check = (declarations: Record<string, Ref> | undefined, where: string): void => {
+          for (const [property, value] of Object.entries(declarations ?? {})) {
+            for (const ref of value.join ?? [value]) {
+              if (ref.ref === undefined || ref.ref in tokens) continue;
+              const [owner, property0, name] = ref.ref.split(".");
+              const keyframe = owner === "animation" && property0 === "keyframes";
+              const prop = model.subsystems[owner]?.properties?.[property0];
+              const known = Object.keys((keyframe ? model.subsystems.animation?.keyframes : { ...prop?.variants, ...prop?.extras }) ?? {});
+              const hint =
+                `colors.${ref.ref}` in tokens
+                  ? ` — a colour is written in full: "colors.${ref.ref}"`
+                  : name !== undefined && known.length
+                    ? ` (known: ${known.map(k => `"${k}"`).join(", ")})`
+                    : "";
+              errors.push(
+                `${subsystem}.${group}.${variant}${where}: '${property}' ${keyframe ? `names keyframe '${name}'` : `reads '${ref.ref}'`}, which doesn't exist${hint}`,
+              );
+            }
+          }
+        };
+        check(ruleSet.declarations, "");
+        for (const override of ruleSet.overrides ?? []) check(override.declarations, " (override)");
       }
     }
   }

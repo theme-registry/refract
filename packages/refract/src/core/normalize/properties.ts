@@ -345,6 +345,21 @@ export const normalizePropertyValue = <
       : ({ base: value } as ExtendedProperty<TValue, TExtra, TBreakpoint>);
 
   const { base, responsive, variants, modes, ...rest } = extended;
+  // `modes` and `responsive` are lists of entries; an object (`modes: { dark: "#…" }`) is a common slip.
+  const where = options.propertyPath ?? "property";
+  if (modes !== undefined && !Array.isArray(modes)) {
+    const first = Object.keys(modes as object)[0] ?? "dark";
+    throw new RefractError(
+      "REFRACT_E_MODE",
+      `${where}: "modes" is a list of entries, not an object — write modes: [{ mode: "${first}", base: … }].`,
+    );
+  }
+  if (responsive !== undefined && !Array.isArray(responsive)) {
+    throw new RefractError(
+      "REFRACT_E_RESPONSIVE",
+      `${where}: "responsive" is a list of entries, not an object — write responsive: [{ breakpoint: "md", base: … }].`,
+    );
+  }
   // An aliased base has no value of its own: `aliasOf` carries the target, `base` stays unset, and the
   // post-build alias pass fills the value. The owning subsystem generates nothing from it.
   const aliasOf = aliasPathOf(base, options.propertyPath, `${options.propertyPath ?? "property"}.base`);
