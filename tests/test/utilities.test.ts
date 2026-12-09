@@ -182,6 +182,38 @@ describe("per-family lists, inset and keyword families", () => {
   });
 });
 
+describe("blur and motion", () => {
+  const motion = {
+    ...base,
+    effects: { ...base.effects, blur: { base: 8, variants: { sm: 4 } }, transitions: { base: { property: "opacity", duration: 150, timingFunction: "ease" }, variants: { slow: { property: "all", duration: 400 } } } },
+    animation: { duration: { base: 200, variants: { fast: 100 } }, easing: { base: "ease-out", variants: { in: "ease-in" } }, delay: { base: 0, variants: { short: 50 } } },
+  };
+  const themeOf = (utilities: unknown, adapter: ThemeAdapter = createCssAdapter({ prefix: "df" })) =>
+    createTheme({ ...motion, utilities } as never, { adapter }) as unknown as { css: string; scss: string; json: { ruleSets: Record<string, unknown> } };
+
+  it("blur and backdrop-blur wrap the token in blur()", () => {
+    const { css } = themeOf({ effects: { families: ["blur", "backdrop-blur"] } });
+    expect(css).toContain(".df-utilities-blur-sm {\n  filter: blur(var(--df-effects-blur-sm));\n}");
+    expect(css).toContain(".df-utilities-backdrop-blur-base {\n  backdrop-filter: blur(var(--df-effects-blur));\n}");
+    expect(themeOf({ effects: { families: ["blur"] } }, createScssAdapter({ prefix: "df" })).scss).toContain(".df-utilities-blur-sm {\n  filter: blur($df-effects-blur-sm);\n}");
+  });
+
+  it("motion: transition, duration, ease and delay; `none` with keywords", () => {
+    const { css } = themeOf({ motion: true });
+    expect(css).toContain(".df-utilities-transition-slow {\n  transition: var(--df-effects-transitions-slow);\n}");
+    expect(css).toContain(".df-utilities-duration-fast {\n  transition-duration: var(--df-animation-duration-fast);\n}");
+    expect(css).toContain(".df-utilities-ease-in {\n  transition-timing-function: var(--df-animation-easing-in);\n}");
+    expect(css).toContain(".df-utilities-delay-short {\n  transition-delay: var(--df-animation-delay-short);\n}");
+    expect(css).not.toContain("df-utilities-transition-none");
+    expect(themeOf({ motion: { families: ["transition"], keywords: true } }).css).toContain(".df-utilities-transition-none {\n  transition: none;\n}");
+  });
+
+  it("reducedMotion still neutralises them", () => {
+    const { css } = themeOf({ motion: { families: ["duration"] } }, createCssAdapter({ prefix: "df", reducedMotion: true }));
+    expect(css.indexOf("@media (prefers-reduced-motion: reduce)")).toBeGreaterThan(css.indexOf(".df-utilities-duration-fast"));
+  });
+});
+
 describe("the `utilities` block is checked", () => {
   it("lists every problem at once", () => {
     const error = errorOf(() =>
@@ -192,7 +224,7 @@ describe("the `utilities` block is checked", () => {
       }),
     );
     expect(error.code).toBe("REFRACT_E_UTILITIES");
-    expect(error.message).toContain("utilities.spacingg: unknown category (known: spacing, colors, typography, borders, effects, sizing, aspect, layout, interaction)");
+    expect(error.message).toContain("utilities.spacingg: unknown category (known: spacing, colors, typography, borders, effects, motion, sizing, aspect, layout, interaction)");
     expect(error.message).toContain("utilities.colors.famlies: unknown option");
     expect(error.message).toContain("utilities.colors.states: unknown state 'hovr'");
     expect(error.message).toContain("utilities.colors: 'acent' isn't a token under colors");

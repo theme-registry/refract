@@ -58,6 +58,12 @@ export const SHORT_FAMILY_NAMES: Readonly<Record<string, string>> = {
   cursor: "cursor",
   "pointer-events": "pointer-events",
   "user-select": "select",
+  blur: "blur",
+  "backdrop-blur": "backdrop-blur",
+  transition: "transition",
+  duration: "duration",
+  ease: "ease",
+  delay: "delay",
 };
 
 function sides(family: string, short: string): Record<string, string> {
