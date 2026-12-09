@@ -25,12 +25,12 @@
     "files": [
       "packages/refract-scss/dist/index.esm.js"
     ],
-    "maxGzip": 5120
+    "maxGzip": 6144
   },
   "@theme-registry/refract-json": {
     "files": [
       "packages/refract-json/dist/index.esm.js"
     ],
-    "maxGzip": 3072
+    "maxGzip": 3584
   }
 }

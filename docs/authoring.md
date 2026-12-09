@@ -1040,7 +1040,8 @@ utilities: {
   left and right. They're written after the components, in their own layer when `layer` is set
   ([css-adapter.md](./css-adapter.md)).
 - **Output:** CSS and SCSS write the classes, JSON lists them as rule-sets, styled-components skips them.
-  The CSS `split` and `components` emit modes take `utilities: "utilities.css"` for their own file.
+  The CSS and SCSS `split` and `components` emit modes take `utilities: "utilities.css"` (`.scss`) for
+  their own file; in SCSS it `@use`s the variables partial.
 - A mistake fails the build with `REFRACT_E_UTILITIES`, listing every problem in the block at once.
 
 **Short names.** `naming.className` sees each utility as `kind: "utility"` with
@@ -1053,6 +1054,7 @@ import { shortNames } from "@theme-registry/refract/naming";
 createCssAdapter({ prefix: "df", naming: shortNames() });
 // df-p-md · df-px-lg · df-md-p-lg · df-hover-bg-accent · df-rounded (a scale's base) · df-flex · df-button-solid
 createCssAdapter({ prefix: "df", naming: shortNames({ recipes: false, rename: { "font-size": "text-size" } }) });
+createScssAdapter({ prefix: "df", naming: shortNames() }); // the SCSS adapter takes the same option
 ```
 
 Two classes that come out the same fail the build, naming both: a colour group and a font-size step that

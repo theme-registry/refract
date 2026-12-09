@@ -80,6 +80,8 @@ export type JsonGlobalsVariant = {
  */
 export type JsonRuleSet = {
   kind?: "recipe" | "utility" | "reset" | "globals";
+  /** `kind:"utility"` only (§28): what the class sets — its family, token, and state or breakpoint. */
+  utility?: { family: string; token: string; state?: string; breakpoint?: string };
   selector?: string;
   references?: string[];
   /** components: the recipe this variant sibling belongs to (`root-lg` → `root`), so another component's
