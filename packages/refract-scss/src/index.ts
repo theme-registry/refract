@@ -88,16 +88,20 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
   const IND = " ".repeat(indentWidth);
   const pad = (level: number): string => IND.repeat(level);
   // §W9 — optional cascade-layer wrap for the full-document output (single emit + runtime `scss`).
-  const layerName =
-    options.layer === true ? "refract" : (typeof options.layer === "string" && options.layer) || undefined;
+  const layer = options.layer;
+  const layerName = layer === true ? "refract" : typeof layer === "object" ? layer.name : layer || undefined;
+  const order = typeof layer === "object" ? layer.order : undefined;
+  if (order && !order.includes(layerName!.split(".")[0])) {
+    throw new Error(`scss adapter: layer order [${order.join(", ")}] must include the theme's layer "${layerName!.split(".")[0]}".`);
+  }
   const wrapLayer = (scss: string): string => {
-    if (!layerName) return scss;
+    if (!layerName || !scss) return scss;
     const body = scss
       .trimEnd()
       .split("\n")
       .map(line => (line ? `${IND}${line}` : line))
       .join("\n");
-    return `@layer ${layerName} {\n${body}\n}\n`;
+    return `${order ? `@layer ${order.join(", ")};\n\n` : ""}@layer ${layerName} {\n${body}\n}\n`;
   };
 
   const spec: AdapterSpec<ScssUnit> = {
@@ -506,13 +510,6 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
         emit(plan) {
           const type = plan?.type ?? "single";
 
-          // §W9 — `layer` wraps one self-contained document; multi-file modes split the cascade.
-          if (layerName && type !== "single") {
-            throw new Error(
-              `scss adapter: the \`layer\` option is only supported with single-file emit (got "${type}").`,
-            );
-          }
-
           if (type === "single") {
             const file = plan?.type === "single" ? plan.file : "theme.scss";
             return { files: { [scssName(file)]: wrapLayer(allScss()) } };
@@ -531,7 +528,7 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
             // the banned `@import`), so the rules' `$dt-…` refs resolve.
             const varsFile = scssPartial(plan.variables);
             const rulesFile = scssName(plan.file);
-            const rules = `@use "${useRef(varsFile)}" as *;\n\n${allRecipes()}`;
+            const rules = `@use "${useRef(varsFile)}" as *;\n\n${wrapLayer(allRecipes())}`;
             return { files: { [rulesFile]: rules, [varsFile]: allVariables() } };
           }
 
@@ -581,7 +578,7 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
             const files: Record<string, string> = {};
             const usesVars = !inline && referencedPaths.length > 0 && plan.variables !== false;
             for (const [name, parts] of Object.entries(filesByName)) {
-              const body = parts.join("\n\n");
+              const body = wrapLayer(parts.join("\n\n"));
               files[name] = usesVars ? `@use "${useRef(scssPartial(plan.variables as string))}" as *;\n\n${body}` : body;
             }
 

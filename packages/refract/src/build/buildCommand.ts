@@ -131,6 +131,7 @@ export async function runBuild(options: BuildOptions = {}): Promise<BuildResult>
         baseFontSize: config.baseFontSize,
         guide: target.guide,
         preview: target.preview,
+        banner: target.banner,
       });
     const result = await emitWith(config.raw, outDir);
     summaries.push({

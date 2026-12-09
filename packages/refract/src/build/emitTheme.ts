@@ -16,8 +16,8 @@
  *    source via `VENDOR_HELPERS`. Explicit opt-in — a target names which it wants; never auto-emitted.
  */
 import type { RefractWarning } from "../core/modes";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import type { ThemeAdapter, Emit } from "../core/ThemeAdapter";
 import type { RawTheme } from "../core/rawTheme";
 import type { MediaConfig } from "../core/media";
@@ -25,7 +25,7 @@ import type { UnitsConfig } from "../core/units";
 import { createTheme } from "../core/createTheme";
 import { buildMediaDescriptor, buildContainerDescriptors, mediaQueryString, resolveMediaConfig } from "../core/media";
 import { VENDOR_HELPERS, findVendorHelper } from "./vendor";
-import { readVendorSource, transpileToEsm } from "./paths";
+import { findPackageRoot, readVendorSource, transpileToEsm } from "./paths";
 import { resolveEmitPlan } from "./emit";
 import { collectModeUsage } from "./modeUsage";
 import { buildGuide } from "./guide";
@@ -40,6 +40,50 @@ export type GuideConfig = {
   readonly llmsFile?: string;
   /** Machine index filename (default `"manifest.json"`); `false` suppresses it. */
   readonly manifestFile?: string | false;
+};
+
+/**
+ * A first-line `/*!` comment in every emitted CSS, SCSS, TS and JS file. `true` reads `name`, `version`
+ * and `license` from the `package.json` closest to `outDir`; the object sets them; a string is the exact text.
+ * The first two add the Refract version. No dates or hashes: the same input gives the same output.
+ */
+export type BannerConfig = boolean | string | { readonly name: string; readonly version: string; readonly license?: string };
+
+/**
+ * Files that take a banner: stylesheets and modules. JSON, the guide and the preview don't, and neither does
+ * a Sass partial (`_x.scss`): Sass copies a `/*!` comment from every file it `@use`s, so it would repeat.
+ */
+const BANNER_FILE = /(^|\/)[^_/][^/]*\.(css|scss|sass|ts|mts|cts|js|mjs|cjs)$/;
+
+const readJson = (path: string): Record<string, unknown> => JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
+
+/** The banner line for a target, or undefined when off. */
+export const bannerText = (banner: BannerConfig | undefined, outDir: string): string | undefined => {
+  if (!banner) return undefined;
+  let text: string;
+  if (typeof banner === "string") {
+    text = banner;
+  } else {
+    let fields: { name?: unknown; version?: unknown; license?: unknown } = banner === true ? {} : banner;
+    if (banner === true) {
+      let root: string;
+      try {
+        root = findPackageRoot(resolve(outDir));
+      } catch {
+        throw new Error(`banner: true needs a package.json in "${outDir}" or a folder above it; or set banner: { name, version }.`);
+      }
+      fields = readJson(join(root, "package.json"));
+      if (typeof fields.name !== "string" || typeof fields.version !== "string") {
+        throw new Error(`banner: true reads name and version from ${join(root, "package.json")}, which lacks one.`);
+      }
+    }
+    const refract = readJson(join(findPackageRoot(), "package.json")).version;
+    text = [`${String(fields.name)} ${String(fields.version)}`, typeof fields.license === "string" ? fields.license : undefined, `built with Refract ${String(refract)}`]
+      .filter(Boolean)
+      .join(" | ");
+  }
+  if (text.includes("*/") || text.includes("\n")) throw new Error("banner: the text must be one line without \"*/\".");
+  return `/*! ${text} */`;
 };
 
 export interface EmitThemeOptions {
@@ -63,6 +107,8 @@ export interface EmitThemeOptions {
   readonly guide?: boolean | GuideConfig;
   /** §20 — emit a human-facing `preview.html` specimen into `outDir`. Off by default. */
   readonly preview?: boolean | PreviewConfig;
+  /** A first-line comment naming the package and version in every emitted stylesheet and module. Off by default. */
+  readonly banner?: BannerConfig;
 }
 
 export interface EmitThemeResult {
@@ -74,7 +120,10 @@ export interface EmitThemeResult {
 }
 
 export async function emitTheme(options: EmitThemeOptions): Promise<EmitThemeResult> {
-  const { raw, adapter, outDir, helpers = [], emit, media: mediaConfig, units, baseFontSize, guide, preview } = options;
+  const { raw, adapter, outDir, helpers = [], emit, media: mediaConfig, units, baseFontSize, guide, preview, banner } = options;
+  const bannerLine = bannerText(banner, outDir);
+  const withBanner = (name: string, contents: string): string =>
+    bannerLine && BANNER_FILE.test(name) ? `${bannerLine}\n${contents}` : contents;
 
   const theme = createTheme(raw, { adapter, media: mediaConfig, units, baseFontSize });
 
@@ -104,9 +153,9 @@ export async function emitTheme(options: EmitThemeOptions): Promise<EmitThemeRes
   };
 
   // Static consume-as-is artifacts (theme.css, …).
-  for (const [name, contents] of Object.entries(emitted.files)) write(name, contents);
+  for (const [name, contents] of Object.entries(emitted.files)) write(name, withBanner(name, contents));
   // Theme-specific vendored helpers (SC media.ts) — always ride along with the adapter's output.
-  for (const [name, contents] of Object.entries(emitted.vendorHelpers ?? {})) write(name, contents);
+  for (const [name, contents] of Object.entries(emitted.vendorHelpers ?? {})) write(name, withBanner(name, contents));
 
   // Shared static vendored helpers — materialized from their single source (no adapter re-embed).
   for (const id of helpers) {
@@ -118,7 +167,7 @@ export async function emitTheme(options: EmitThemeOptions): Promise<EmitThemeRes
     }
     // `transpileToEsm` lazy-loads the optional `typescript` peer (Step 10e) — reached only here, on
     // an explicit `helpers` opt-in, so a helper-free CSS build never needs `typescript` installed.
-    write(helper.outfile, await transpileToEsm(readVendorSource(helper.source)));
+    write(helper.outfile, withBanner(helper.outfile, await transpileToEsm(readVendorSource(helper.source))));
   }
 
   // §C — self-documenting output: an llms.txt guide + manifest.json describing THIS theme's real

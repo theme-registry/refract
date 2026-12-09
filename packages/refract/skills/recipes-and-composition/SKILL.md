@@ -176,4 +176,5 @@ globals) and relies on **source order** at equal specificity — the delta class
 wins. If you compose refract with an existing stylesheet or utility framework and want precedence that
 doesn't depend on load order, wrap the output in a cascade **`@layer`** via the CSS adapter's `layer`
 option (`createCssAdapter({ layer: true })` → `@layer refract`). Layered rules always lose to unlayered
-app CSS, so your styles win by default. Single-file emit only; off by default (byte-identical).
+app CSS, so your styles win by default. Every emitted file gets the same layer; a published package
+leaves the layer order to the app's entry CSS (`@layer reset, theme, app;`). Off by default (byte-identical).

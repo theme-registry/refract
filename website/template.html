@@ -3633,7 +3633,7 @@ components: { recipes: { buttons: { primary: { css: { color: ref(<span class="s"
 
           <h3>Precedence &amp; cascade layers</h3>
           <p>refract emits <b>low, even specificity</b> — recipe rules are single classes and globals are zero-specificity <code>:where()</code> — and relies on <b>source order</b> at equal specificity (the later rule wins). That keeps its output easy to override with your own CSS, but source order depends on <i>where</i> the stylesheet loads.</p>
-          <div class="note"><b>Want precedence guaranteed regardless of load order? Reach for a cascade <code>@layer</code>.</b> The CSS adapter's <a href="#a-css"><code>layer</code></a> option wraps all output in a named layer (<code>layer: true</code> → <code>@layer refract</code>, or pass a name). Layered rules always lose to <b>unlayered</b> CSS, so your app styles win by default no matter the order they load in — while refract's internal ordering stays deterministic inside the layer. It's <b>single-file emit only</b> and <b>off by default</b> (output is byte-identical unless you opt in). This is the recommended way to compose refract with an existing stylesheet or a utility framework.</div>
+          <div class="note"><b>Want precedence guaranteed regardless of load order? Reach for a cascade <code>@layer</code>.</b> The CSS adapter's <a href="#a-css"><code>layer</code></a> option wraps all output in a named layer (<code>layer: true</code> → <code>@layer refract</code>, or pass a name). Layered rules always lose to <b>unlayered</b> CSS, so your app styles win by default no matter the order they load in — while refract's internal ordering stays deterministic inside the layer. Every emitted file gets the same layer (split, subsystem and per-component files too), so several files behave like one. A published package leaves the layer <i>order</i> to the app (<code>@layer reset, theme, app;</code> in its entry CSS). It's <b>off by default</b> (output is byte-identical unless you opt in). This is the recommended way to compose refract with an existing stylesheet or a utility framework.</div>
         </section>
 
         <section class="doc-section" id="c-responsive">
@@ -4323,8 +4323,8 @@ theme.media.md.min;             <span class="c">// "@media (min-width: 768px)"</
                 <tr><td class="prop">inline</td><td class="ty">boolean</td><td class="def">false</td><td>Bakes resolved values into rules and drops the <code>:root</code> variable blocks.</td></tr>
                 <tr><td class="prop">colorFormat</td><td class="ty">"rgb" | "hex" | "oklch"</td><td class="def">"rgb"</td><td>Output syntax for <b>palette colour</b> variables (see below).</td></tr>
                 <tr><td class="prop">naming</td><td class="ty">{ className?, variableName? }</td><td class="def">—</td><td>Full class / variable name control beyond the prefix — two formatters over the structured address. See <a href="#naming">Naming overrides</a>.</td></tr>
-                <tr><td class="prop">layer</td><td class="ty">string | boolean</td><td class="def">—</td><td>Wrap all output in a named cascade <code>@layer</code> (<code>true</code> → <code>refract</code>) for deterministic precedence below unlayered app CSS. Single-file emit only; off = byte-identical. Also on the SCSS adapter.</td></tr>
-                <tr><td class="prop">reducedMotion</td><td class="ty">boolean</td><td class="def">false</td><td>Append a <code>@media (prefers-reduced-motion: reduce)</code> block that neutralizes animation + transition durations.</td></tr>
+                <tr><td class="prop">layer</td><td class="ty">string | boolean | { name, order? }</td><td class="def">—</td><td>Wrap every emitted file in one named cascade <code>@layer</code> (<code>true</code> → <code>refract</code>; a dotted name nests) for deterministic precedence below unlayered app CSS. <code>order</code> also writes <code>@layer &lt;order&gt;;</code> first. Off = byte-identical. Also on the SCSS adapter.</td></tr>
+                <tr><td class="prop">reducedMotion</td><td class="ty">boolean</td><td class="def">false</td><td>Append a <code>@media (prefers-reduced-motion: reduce)</code> block that neutralizes animation + transition durations, in the file with the animations (not with <code>components</code> emit).</td></tr>
               </tbody>
             </table>
           </div>
@@ -5058,14 +5058,14 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
           <div class="note"><b>What the lineage proves — and doesn't.</b> The <b>design</b> (author → override → runtime-or-prebuilt, foundations included) is battle-tested across real multi-brand estates: a flagship + ~130 regional sites on one shared infrastructure; a multi-brand media group with per-brand child overrides side by side; a pan-European NGO federation, override-per-member at federation scale; and a multi-identity civic institution, distinct identities on one platform without forking. <b>The idea has the better part of a decade of production behind it; the published package is new</b> — a clean, standardized rewrite that earns its own miles. Client names are withheld — the credibility is in the shapes, not the logos.</div>
 
           <h3>Tested &amp; gated</h3>
-          <p>Beta doesn't mean untested. refract ships with a real safety net: <b data-q="testcases">1161</b> tests across <b data-q="testfiles">113</b> files (unit · golden-output · integration), and <b>every push to <code>main</code> runs five gates in CI</b> — a green run is a precondition for merge and for the docs deploy. The counts and budgets on this page are <b>drift-gated against a live compile</b>, so they can't quietly go stale.</p>
+          <p>Beta doesn't mean untested. refract ships with a real safety net: <b data-q="testcases">1178</b> tests across <b data-q="testfiles">114</b> files (unit · golden-output · integration), and <b>every push to <code>main</code> runs five gates in CI</b> — a green run is a precondition for merge and for the docs deploy. The counts and budgets on this page are <b>drift-gated against a live compile</b>, so they can't quietly go stale.</p>
           <div class="tbl-wrap">
             <table class="doc-table">
               <thead><tr><th>CI gate</th><th>What every push must pass</th></tr></thead>
               <tbody>
                 <tr><td class="prop">Build</td><td><code>pnpm -r build</code> — every package compiles</td></tr>
                 <tr><td class="prop">Typecheck</td><td><code>pnpm -r typecheck</code> — no <code>tsc</code> errors across the monorepo</td></tr>
-                <tr><td class="prop">Test</td><td><code>pnpm -r test</code> — the full <b data-q="testcases">1161</b>-case suite</td></tr>
+                <tr><td class="prop">Test</td><td><code>pnpm -r test</code> — the full <b data-q="testcases">1178</b>-case suite</td></tr>
                 <tr><td class="prop">Docs drift</td><td><code>docs:validate</code> — every documented error message, emitted name, perf figure, and the counts above are checked against the live library</td></tr>
                 <tr><td class="prop">Size budget</td><td><code>pnpm run size</code> — the gzip footprint stays under a committed ceiling (below)</td></tr>
               </tbody>

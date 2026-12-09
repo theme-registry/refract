@@ -22,8 +22,8 @@ one for classes — plus value/delivery knobs.
 | `classPrefix` | `string` | `prefix` | Every **class** name — recipe classes *and* container-query context classes. |
 | `inline` | `boolean` | `false` | Bakes resolved values into rules and drops the `:root` variable blocks. |
 | `colorFormat` | `"rgb" \| "hex" \| "oklch"` | `"rgb"` | Output syntax for **palette colour** variables. |
-| `layer` | `string \| boolean` | `—` | Wrap all output in a cascade `@layer` (`true` → `refract`, or a name) for deterministic precedence below unlayered app CSS. Single-file emit only; off = byte-identical. |
-| `reducedMotion` | `boolean` | `false` | Append a `@media (prefers-reduced-motion: reduce)` block that neutralizes animation/transitions. Single-file emit only. |
+| `layer` | `string \| boolean \| { name, order? }` | `—` | Wrap every emitted file in one cascade `@layer` (`true` → `refract`, or a name; a dotted name nests) for deterministic precedence below unlayered app CSS. `order` also writes `@layer <order>;` first. Off = byte-identical. |
+| `reducedMotion` | `boolean` | `false` | Append a `@media (prefers-reduced-motion: reduce)` block that neutralizes animation/transitions: in the single file, the split styles file, or the subsystem `animation` styles file. Not with the `components` emit mode. |
 | `naming` | `NamingOverrides` | `—` | Swap how variable/class names are generated (`{ variableName?, className? }`). Collision-checked — two addresses mapping to one name throw. |
 | `modePrefix` | `string` | — | A prefix for every mode attribute: `"df"` → `[data-df-tone="danger"]`, `[data-df-theme="dark"]`. Give every adapter of a theme the same one. See [Modes](authoring.md#modes). |
 
@@ -157,14 +157,44 @@ source order depends on where the stylesheet loads. To make precedence independe
 wrap the output in a cascade `@layer`:
 
 ```ts
-createCssAdapter({ layer: true });          // → @layer refract { … }
-createCssAdapter({ layer: "refract.base" }); // custom layer name
+createCssAdapter({ layer: true });              // → @layer refract { … }
+createCssAdapter({ layer: "diffract" });        // custom layer name
+createCssAdapter({ layer: "vendor.diffract" }); // nested in the app's `vendor` layer
 ```
 
 Layered rules always lose to **unlayered** CSS, so your app styles (authored unlayered, or in a
 later-declared layer) win by default — the recommended way to compose refract with an existing
-stylesheet or a utility framework. It's **single-file emit only** and **off by default** (output is
-byte-identical unless you opt in). `reducedMotion` shares the same single-file constraint.
+stylesheet or a utility framework. It's **off by default** (output is byte-identical unless you opt in).
+
+**Every emitted file is wrapped in the same layer** — the split `variables.css` and `styles.css`, each
+subsystem file, each `components` file. Blocks with one layer name merge across files, so several
+files behave exactly like one. The files share no property (one defines custom properties, the other
+reads them), so they can load in either order.
+
+**Who declares the layer order.** CSS fixes a layer's position at the *first* statement that names it,
+for the whole page. So a published theme package should only wrap its files and leave the order to the
+app, which writes it once in its entry CSS, before any import:
+
+```css
+/* the app has no layers: nothing to do — unlayered app CSS already wins */
+
+/* the app has its own layers */
+@layer reset, diffract, app;
+
+/* Tailwind v4: the theme above Tailwind's base, below its utilities */
+@layer theme, base, diffract, components, utilities;
+@import "tailwindcss";
+@import "@diffract/css/variables.css";
+@import "@diffract/css/styles.css";
+```
+
+A theme built for one app, whose team owns every layer on the page, can write the order itself:
+`layer: { name: "theme", order: ["reset", "theme", "app"] }` puts `@layer reset, theme, app;` first in
+every file (any of them may load first). The order must include the theme's layer.
+
+`reducedMotion` goes outside the layer, in the file with the animations: the single file, the split
+styles file, or the subsystem `animation` styles file. The `components` emit mode has no such file, so
+it fails there: add the reduce block in your app instead.
 
 ---
 
