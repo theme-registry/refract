@@ -129,12 +129,12 @@ describe("override() is a deep child theme", () => {
 
   it("fails when a removed token is still named by a recipe or reached by a reference", () => {
     const base = build(parent);
-    expect(() => base.override({ colors: { primary: { text: null } } })).toThrow(
-      "colors solid.primary: color still references 'colors.primary.text', which the child theme removed",
-    );
-    expect(() => base.override({ borders: { width: { variants: { thick: null } } } })).toThrow(
-      "borders box.thick: border-width still references 'borders.width.thick', which the child theme removed",
-    );
+    const removedText = () => base.override({ colors: { primary: { text: null } } });
+    expect(removedText).toThrow("colors.solid.primary: 'color' reads 'colors.primary.text', which doesn't exist");
+    expect(removedText).toThrow("(the child theme removed: colors.primary.text)");
+    const removedThick = () => base.override({ borders: { width: { variants: { thick: null } } } });
+    expect(removedThick).toThrow("'border-width' reads 'borders.width.thick', which doesn't exist");
+    expect(removedThick).toThrow("(the child theme removed: borders.width.variants.thick)");
     // removing the token and what uses it together is fine
     expect(() => base.override({ colors: { accent: null } })).not.toThrow();
     expect(() =>

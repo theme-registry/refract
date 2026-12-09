@@ -141,7 +141,7 @@ describe("animation — validation", () => {
           recipes: { boom: { default: { keyframes: "missing", duration: "base" } } },
         },
       }).css,
-    ).toThrow(/unknown keyframe 'missing'/);
+    ).toThrow(`animation.boom.default: 'animation-name' names keyframe 'missing', which doesn't exist (known: "fadeIn")`);
   });
 });
 
