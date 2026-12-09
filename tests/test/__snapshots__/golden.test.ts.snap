@@ -6012,12 +6012,12 @@ a.subtle:hover {
 }
 
 .dt-effects-card-default {
-  box-shadow: rgba(0, 0, 0, 0.1);
+  box-shadow: 0px 1px 3px rgba(0, 0, 0, 0.1);
   transition: all 150ms ease;
 }
 
 .dt-effects-card-elevated {
-  box-shadow: rgba(0, 0, 0, 0.1);
+  box-shadow: 0px 10px 20px rgba(0, 0, 0, 0.1);
 }
 
 .dt-effects-card-flat {
@@ -7287,7 +7287,7 @@ exports[`golden output — current-behavior baseline > reactSc > nodes 1`] = `
       {
         "property": "box-shadow",
         "ref": "--dt-effects-shadow",
-        "resolved": "rgba(0, 0, 0, 0.1)",
+        "resolved": "0px 1px 3px rgba(0, 0, 0, 0.1)",
         "value": "var(--dt-effects-shadow)",
       },
       {
@@ -7305,7 +7305,7 @@ exports[`golden output — current-behavior baseline > reactSc > nodes 1`] = `
       {
         "property": "box-shadow",
         "ref": "--dt-effects-shadow-lg",
-        "resolved": "rgba(0, 0, 0, 0.1)",
+        "resolved": "0px 10px 20px rgba(0, 0, 0, 0.1)",
         "value": "var(--dt-effects-shadow-lg)",
       },
     ],
