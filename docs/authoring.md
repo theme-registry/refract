@@ -374,7 +374,7 @@ components: { recipes: { field: {
 // .t-components-field-box:has([aria-invalid="true"]) { border-color: var(--t-colors-danger); }
 ```
 
-**`within` — a part follows its component** (components, CSS adapter). A component is usually
+**`within` — a part follows its component** (components, every adapter). A component is usually
 several recipes in one group (`root`, `box`, `tick`, `label`, …). With `within: "<recipe>"`, the
 entry's `state` / `has` belongs to that sibling recipe, not to the part itself:
 
@@ -436,8 +436,31 @@ components: { recipes: { checkbox: {
   its variants (`root`, `root-compact`); `within: "root.compact"` writes it for that variant only. The part's own variants inherit the entry; with `target`, it
   applies to that one variant only (`.root:hover .tick-big`).
 - The rules come after the parts' own states, in the state order above.
-- The SCSS and styled-components adapters fail on `within` for now (their recipe blocks don't know a
-  sibling's class), and so does the CSS adapter's flattened `components` export plan.
+- **Every output writes the same selectors.** The CSS adapter writes them as rules (in the per-part
+  file with the `components` emit mode: `list-title.css` holds `.list-item:hover .list-title`, and needs
+  no other file as long as the markup has the class). SCSS nests them under the part with the parent
+  selector:
+
+  ```scss
+  .df-components-list-title {
+    font-weight: 500;
+    .df-components-list-item:hover &,
+    .df-components-list-item-compact:hover & { color: $df-colors-accent; }
+  }
+  ```
+
+  styled-components nests them the same way inside the recipe's `css`. The parent is found by
+  **Refract's class name**, so the parent element must carry it: the adapter exports `classNames`
+  (typed, `as const`) whenever a recipe uses `within`:
+
+  ```ts
+  import { classNames, recipes } from "./theme";
+  const Item  = styled.li.attrs({ className: classNames.components.list.item })`${recipes.components.list.item}`;
+  const Title = styled.span`${recipes.components.list.title}`; // follows Item's hover
+  ```
+
+  The runtime theme has the same `classNames`. A dark value in a `within` rule gets its own block, with
+  the theme attribute above the parent (`[data-theme="dark"] .list-item:hover &`).
 
 The JSON adapter keeps any state name as a data key.
 
@@ -520,7 +543,7 @@ A vendor family is written as **separate rules** with the same declarations: a b
 rule if any selector in its group is unknown to it, so a comma-grouped rule would work nowhere.
 
 The CSS, SCSS and styled-components adapters render every name (SCSS / styled-components nest
-`&::placeholder`; their `within` limit above still applies inside a block). The JSON adapter keeps
+`&::placeholder`, and a `within` rule's pseudo-element after the `&`). The JSON adapter keeps
 any name as data (`{ pseudo: "placeholder", … }` on the override). The DTCG profile carries `pseudo`
 blocks on recipes and globals elements.
 

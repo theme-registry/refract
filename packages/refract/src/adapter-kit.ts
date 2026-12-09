@@ -10,6 +10,9 @@
  */
 
 import { RefractError } from "./core/errors";
+import { collectWithin } from "./core/within";
+import { orderStateOverrides } from "./core/states";
+import type { RuleSetGroup, RuleSetOverride } from "./core/model";
 
 /** Kebab/underscore-safe identifier segment. */
 export const sanitizeSegment = (segment: string): string =>
@@ -221,5 +224,16 @@ export {
   modeSelector,
 } from "./core/states";
 export type { StateCondition, ModeSelectorOptions } from "./core/states";
+// `within`: the recipes a part's condition names, and the `within` rules each recipe carries.
+export { withinRecipes } from "./core/within";
+
+/** `within` rules in writing order: a recipe's own in canonical state order, then those aimed at it (`target`). */
+export const orderWithin = (overrides: readonly RuleSetOverride[]): RuleSetOverride[] => [
+  ...orderStateOverrides(overrides.filter(o => !o.target)),
+  ...orderStateOverrides(overrides.filter(o => o.target)),
+];
+
+/** The `within` rules a recipe's own selector carries, in writing order (see {@link orderWithin}). */
+export const withinOverridesOf = (group: RuleSetGroup, name: string): RuleSetOverride[] => orderWithin(collectWithin(group, name));
 // General modes: parse a mode value (`"size.sm"`; a bare value is the theme mode) and the reserved names.
 export { splitMode, modeNameOf, modeValues, THEME_MODE, RESET_MODE_VALUE } from "./core/modes";
