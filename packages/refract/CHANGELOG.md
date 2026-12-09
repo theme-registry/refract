@@ -1,5 +1,13 @@
 # @theme-registry/refract
 
+## 0.1.46
+
+### Patch Changes
+
+- b22e0ff: The content scan's unknown-utility warning no longer flags Sass / Less variables (`$df-…`, `@df-…`) or
+  mixin names (`@include df-…`), and `refract build` reports each file once per build instead of once per
+  target.
+
 ## 0.1.45
 
 ### Patch Changes
