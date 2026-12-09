@@ -1,5 +1,11 @@
 # @theme-registry/refract-styled-components
 
+## 0.1.39
+
+### Patch Changes
+
+- @theme-registry/refract@0.1.39
+
 ## 0.1.38
 
 ### Patch Changes
