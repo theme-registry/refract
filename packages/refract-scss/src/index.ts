@@ -43,6 +43,7 @@ import {
   effectColors,
   FORCED_COLORS_QUERY,
   forcedColorsFix,
+  isForcedColorsFocus,
 } from "@theme-registry/refract/adapter-kit";
 import type { ClassKind, ModeSelectorOptions, UtilityAddress } from "@theme-registry/refract/adapter-kit";
 import { RefractError } from "@theme-registry/refract";
@@ -536,7 +537,10 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
           byBody.set(body, selectors);
         }
         if (!byBody.size) return "";
-        const blocks = [...byBody].map(([body, selectors]) => `  ${selectors.join(",\n  ")} {\n${body}\n  }`);
+        // Edges first, focus rings last, so a focused part that also matches an edge rule shows its ring.
+        const groups = [...byBody];
+        const ordered = [...groups.filter(([, s]) => !isForcedColorsFocus(s[0])), ...groups.filter(([, s]) => isForcedColorsFocus(s[0]))];
+        const blocks = ordered.map(([body, selectors]) => `  ${selectors.join(",\n  ")} {\n${body}\n  }`);
         return `@media ${FORCED_COLORS_QUERY} {\n${blocks.join("\n\n")}\n}\n`;
       };
       const withForcedColors = (scss: string, rules: readonly ForcedRule[]): string => {
