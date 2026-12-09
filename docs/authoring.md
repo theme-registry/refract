@@ -825,6 +825,7 @@ Some problems aren't errors. They land in `theme.warnings` (and `refract build` 
 | `REFRACT_W_MODE_NEAR_DUPLICATE` | two mode names or values differ by a typo (`compact` / `compcat`) |
 | `REFRACT_W_MODE_ARIA` | a mode named like an ARIA state; use a `state` |
 | `REFRACT_W_DEPRECATED` | an authored form that still builds but goes at 1.0 (`layout.columns.gutter` → `gap: { x }`) |
+| `REFRACT_W_UTILITY_UNKNOWN` | a build's `content` file uses a name that looks like a utility class but isn't one (a typo, or a token the theme lacks); only in the build's `warnings`, one per file |
 
 ### Attributes and adapters
 
@@ -1072,7 +1073,10 @@ targets: [{ adapter, outDir: "src/styles", emit: { type: "split", file: "compone
 ```
 
 `refract build --content "src/**/*.tsx"` does the same for every target, globs from the working
-directory. A published theme package has no app to scan: it ships the set its raw theme declares, and an
+directory. A word in those files that starts like the utility classes (`df-`) but is no class of the
+theme (`df-p-smm`, `df-bg-brand`) gets a `REFRACT_W_UTILITY_UNKNOWN` warning naming the file: a typo,
+or a token the theme doesn't have. Variables (`--df-…`), mode attributes (`data-df-…`) and keyframe
+names don't count. A published theme package has no app to scan: it ships the set its raw theme declares, and an
 app that wants fewer builds the theme itself with `content`.
 
 ## Extending a published theme — external tokens

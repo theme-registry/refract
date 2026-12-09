@@ -74,7 +74,8 @@ tree-shake, so the CSS-only modes are redundant).
 
 - `refract init [--js|--mjs] [--force]` — scaffold a runnable `theme.config`.
 - `refract build [--config <path>] [--target <name|index>] [--out <dir>] [--content <glob>…]` — emit
-  each target; `--content` (repeatable, from the working directory) keeps only the utility classes used.
+  each target; `--content` (repeatable, from the working directory) keeps only the utility classes used,
+  and warns (`REFRACT_W_UTILITY_UNKNOWN`, per file) about names that look like utilities but aren't any.
 - `refract import <tokens.json> […]` — seed a theme from a DTCG document (see **dtcg-import**).
 - `refract tokens [--config <path>] [--out <file>] [--profile]` — DTCG export; `--profile` writes
   Refract DTCG profile files (`tokens/resolver.json` + token files) instead (see **dtcg-import**).
