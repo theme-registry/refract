@@ -1,5 +1,5 @@
-// Recipe states in the styled-components adapter: aria states and `has` become `&…` blocks;
-// `within` fails the build until it is implemented (it needs the sibling recipe's component).
+// Recipe states in the styled-components adapter: aria states and `has` become `&…` blocks; `within`
+// finds the parent by Refract's class (`.<root>:hover &`), exported as `classNames`.
 import { describe, it, expect } from "vitest";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -34,11 +34,25 @@ describe("styled-components recipe states", () => {
     expect(out).toContain("&:has(:checked)");
   });
 
-  it("fails on within", () => {
-    expect(() => {
-      const theme = build([{ state: "hover", within: "root", css: { color: "gold" } }]);
-      renderLive(theme.recipes.components.field.box, theme.theme);
-    }).toThrow(/within: "root".*not supported yet/);
+  it("renders within with the parent's Refract class, and exports the class names", () => {
+    const theme = build([{ state: "hover", within: "root", css: { color: "gold" } }]);
+    expect(renderLive(theme.recipes.components.field.box, theme.theme)).toMatch(/\.t-components-field-root:hover & \{\s*color: gold;/);
+    expect(theme.classNames).toEqual({ components: { field: { root: "t-components-field-root", box: "t-components-field-box" } } });
+  });
+
+  it("emits classNames only when a recipe uses within, and plain JS without `as const`", () => {
+    const raw = { components: { recipes: { field: { root: { css: {} }, box: { css: { borderWidth: "1px" }, states: [{ state: "hover", within: "root", css: { color: "gold" } }] } } } } };
+    const files = (language: "ts" | "js", r: unknown) => {
+      const adapter = createStyledComponentsAdapter({ prefix: "t", language });
+      const theme = createTheme(r as never, { adapter }) as any;
+      return adapter.bind(theme.model, { media: {} as never, resolve: theme.resolveToken }).emit({ type: "single" } as never).files;
+    };
+    expect(files("ts", raw)["theme.ts"]).toContain('export const classNames = {\n  "components": {');
+    expect(files("ts", raw)["theme.ts"]).toMatch(/"box": "t-components-field-box"\n {4}\}\n {2}\}\n\} as const;/);
+    const js = files("js", raw)["theme.js"];
+    expect(js).toContain("export const classNames = {");
+    expect(js).not.toContain("as const");
+    expect(files("ts", { components: { recipes: { field: { root: { css: { color: "red" } } } } } })["theme.ts"]).not.toContain("classNames");
   });
 });
 
