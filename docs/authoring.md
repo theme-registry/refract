@@ -731,7 +731,12 @@ colors: {
 
 - **A token reacts to one mode:** `theme` or one other, never both (ADR 0003). When a toned value
   must also follow dark, point it at a token that has the dark value, as `fill` does above. The
-  `ref` follows `danger` into dark mode, with no extra rule.
+  `ref` follows `danger` into dark mode, with no extra rule. The same split works for a brand: put the
+  `brand` mode on the palette steps (`accent.400`) and keep dark on the role tokens that point at them
+  (`solid` → `accent.400` in light, `accent.300` in dark). Each mode block re-declares the variables
+  that read what it changes, so a `data-brand` area re-points every role. A brand that changes many
+  tokens adds a block per changed token; for a brand that lives outside the theme (a child package, a
+  micro-frontend), a scoped child theme is planned.
 - **The nearest attribute wins.** Token values are CSS variables, so a `data-tone="danger"` area
   inside another one works as you'd expect.
 - **`default` returns an area to the base values.** `data-tone="default"` inside a danger area brings
@@ -811,6 +816,9 @@ typos:
 modes: ["dark", "light", "hc"],                          // a list: the theme mode's values
 modes: { theme: ["dark", "light"], tone: ["danger"] },   // a map: every mode; anything else fails
 ```
+
+A map closes the set: once you write one, list **every** mode the theme uses (`tone`, `hue`, …), or
+each one left out fails as an unknown mode. A list only checks the theme mode's values.
 
 Mode names are lowercase letters, digits and hyphens (they become attribute names); `theme` is
 reserved for the theme mode.
@@ -1186,7 +1194,9 @@ fixes in one block, outside any layer:
 }
 ```
 
-High Contrast paints a transparent outline in the system colour, so it shows only there. A rule with a
+High Contrast paints a transparent outline in the system colour, so it shows only there. A focus
+fix also sets `outline-offset` (the focus rule's own, else `0`), so a ring on a part that has an edge
+doesn't start inside it. A rule with a
 pseudo-class other than focus (`:hover`, `:active`) gets nothing: its element has its edge from the base
 rule. A state written as an attribute (`[aria-selected="true"]`) is judged like a base rule. Globals and
 utility classes are left alone. The block goes in every file that holds recipe rules (each

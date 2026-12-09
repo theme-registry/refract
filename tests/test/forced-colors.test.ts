@@ -26,13 +26,16 @@ describe("forcedColorsFix", () => {
 
   it("a focus ring drawn with a box-shadow gets an outline as wide as the ring", () => {
     expect(forcedColorsFix(".b:focus-visible", [{ property: "box-shadow", value: "var(--ring)", resolved: "0 0 0 3px rgb(0, 0, 255)" }, { property: "outline", value: "none" }]))
-      .toEqual([{ property: "outline", value: "3px solid transparent" }]);
+      .toEqual([{ property: "outline", value: "3px solid transparent" }, { property: "outline-offset", value: "0" }]);
     // Width unknown (no literal): 2px.
-    expect(forcedColorsFix(".b:focus", [{ property: "box-shadow", value: "var(--ring)" }])).toEqual([{ property: "outline", value: "2px solid transparent" }]);
-    expect(forcedColorsFix(".r:has(:focus-visible) .m", [{ property: "box-shadow", value: "0 0 0 2px blue" }])).toEqual([{ property: "outline", value: "2px solid transparent" }]);
+    expect(forcedColorsFix(".b:focus", [{ property: "box-shadow", value: "var(--ring)" }])).toEqual([{ property: "outline", value: "2px solid transparent" }, { property: "outline-offset", value: "0" }]);
+    expect(forcedColorsFix(".r:has(:focus-visible) .m", [{ property: "box-shadow", value: "0 0 0 2px blue" }])).toEqual([{ property: "outline", value: "2px solid transparent" }, { property: "outline-offset", value: "0" }]);
+    // The rule's own offset is kept (it would otherwise inherit an edge's -1px).
+    expect(forcedColorsFix(".b:focus-visible", [{ property: "box-shadow", value: "0 0 0 2px blue" }, { property: "outline-offset", value: "var(--o)", resolved: "2px" }]))
+      .toEqual([{ property: "outline", value: "2px solid transparent" }, { property: "outline-offset", value: "2px" }]);
     // A ring with a gap: the widest layer.
     expect(forcedColorsFix(".b:focus-visible", [{ property: "box-shadow", value: "0px 0px 0px 2px var(--canvas), 0px 0px 0px 4px var(--ring)" }]))
-      .toEqual([{ property: "outline", value: "4px solid transparent" }]);
+      .toEqual([{ property: "outline", value: "4px solid transparent" }, { property: "outline-offset", value: "0" }]);
   });
 
   it("a focus rule that keeps an outline, or has no box-shadow, needs nothing", () => {
@@ -84,6 +87,7 @@ const BLOCK = `@media (forced-colors: active) {
   .df-components-button-solid:focus-visible,
   .df-components-switch-root:has(:focus-visible) .df-components-switch-track {
     outline: 3px solid transparent;
+    outline-offset: 0;
   }
 
   .df-components-badge-solid {
@@ -110,7 +114,7 @@ describe("CSS adapter", () => {
 
   it("each per-component file holds its own fixes", async () => {
     const files = await emit(createCssAdapter({ prefix: "df", forcedColors: true } as never), { type: "components", inline: false, filename: ({ group }: { group: string }) => `${group}.css` });
-    expect(files["button.css"]).toContain("@media (forced-colors: active) {\n  .df-components-button-solid:focus-visible {\n    outline: 3px solid transparent;");
+    expect(files["button.css"]).toContain("@media (forced-colors: active) {\n  .df-components-button-solid:focus-visible {\n    outline: 3px solid transparent;\n    outline-offset: 0;");
     expect(files["badge.css"]).toContain("@media (forced-colors: active) {\n  .df-components-badge-solid {\n    outline: 1px solid transparent;");
     expect(files["variables.css"]).not.toContain("forced-colors");
   });
@@ -126,7 +130,7 @@ describe("SCSS adapter", () => {
 describe("styled-components adapter", () => {
   it("each recipe ends with its own block; a `within` rule's fix follows it", async () => {
     const theme = (await emit(createStyledComponentsAdapter({ prefix: "df", forcedColors: true } as never), { type: "single" }))["theme.ts"];
-    expect(theme).toMatch(/export const componentsButtonSolid = css`[\s\S]*?  @media \(forced-colors: active\) \{\n    &:focus-visible \{\n      outline: 3px solid transparent;\n    \}\n  \}\n`;/);
+    expect(theme).toMatch(/export const componentsButtonSolid = css`[\s\S]*?  @media \(forced-colors: active\) \{\n    &:focus-visible \{\n      outline: 3px solid transparent;\n      outline-offset: 0;\n    \}\n  \}\n`;/);
     expect(theme).toMatch(/export const componentsBadgeSolid = css`[\s\S]*?  @media \(forced-colors: active\) \{\n    outline: 1px solid transparent;\n    outline-offset: -1px;\n  \}\n`;/);
     expect(theme).toMatch(/export const componentsSwitchTrack = css`[\s\S]*?  @media \(forced-colors: active\) \{\n    \.df-components-switch-root:has\(:focus-visible\) & \{\n      outline: 3px solid transparent;/);
     const off = (await emit(createStyledComponentsAdapter({ prefix: "df" } as never), { type: "single" }))["theme.ts"];

@@ -130,7 +130,7 @@ const valueProblem = (written: string, registry: ModeRegistry): string | undefin
   return (
     shapeProblem(mode, value) ??
     (mode !== THEME_MODE && registry.others && !known
-      ? `unknown mode '${mode}' (not in the \`modes\` registry)`
+      ? `unknown mode '${mode}' (not in the \`modes\` registry: a registry map lists every mode the theme uses, e.g. \`modes: { theme: [...], ${mode}: [...] }\`)`
       : known && !known.has(value)
         ? `unknown ${mode === THEME_MODE ? "appearance mode" : `value for mode '${mode}':`} '${value}' — declare it in the top-level 'modes' registry (known: ${[...known].join(", ")})`
         : undefined)
@@ -202,7 +202,10 @@ export function collectModeIssues(
         if (name) modes.add(name);
       }
       if (modes.size > 1) {
-        errors.push(`${path}: a token reacts to one mode, not ${[...modes].join(" and ")} — reach the other through a 'ref' (ADR 0003)`);
+        errors.push(
+          `${path}: a token reacts to one mode, not ${[...modes].join(" and ")} — reach the other through a 'ref' ` +
+            `(put one mode on the palette token and point a role token at it, e.g. a brand on the steps, dark on the roles; ADR 0003)`,
+        );
       }
     }
     // Recipes: non-theme modes only; a list is a combination of distinct modes.
