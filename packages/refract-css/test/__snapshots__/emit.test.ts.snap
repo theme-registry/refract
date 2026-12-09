@@ -35,7 +35,7 @@ exports[`emitTheme — CSS adapter \`components\` mode, inline (9d) > writes one
   padding-bottom: 12px;
   padding-left: 24px;
   padding-right: 24px;
-  box-shadow: rgba(0, 0, 0, 0.1);
+  box-shadow: 0px 1px 3px rgba(0, 0, 0, 0.1);
   transition: all 150ms ease;
   border-radius: 6px;
   cursor: pointer;
@@ -102,14 +102,14 @@ exports[`emitTheme — CSS adapter \`components\` mode, non-inline (9e) > styles
   --dt-typography-fontweight-medium: 500;
   --dt-layout-spacing-md: 12px;
   --dt-layout-spacing-xl: 24px;
-  --dt-effects-shadow: rgba(0, 0, 0, 0.1);
+  --dt-effects-shadow: 0px 1px 3px rgba(0, 0, 0, 0.1);
   --dt-effects-transitions: all 150ms ease;
   --dt-borders-radius: 6px;
   --dt-typography-fontsize-sm: 14px;
   --dt-layout-spacing-sm: 6px;
   --dt-colors-danger: rgb(255, 107, 107);
   --dt-colors-danger-text: rgb(255, 255, 255);
-  --dt-effects-shadow-lg: rgba(0, 0, 0, 0.1);
+  --dt-effects-shadow-lg: 0px 10px 20px rgba(0, 0, 0, 0.1);
   --dt-borders-radius-lg: 12px;
   --dt-colors-neutral-light: rgb(241, 243, 245);
   --dt-colors-neutral-dark: rgb(52, 58, 64);
