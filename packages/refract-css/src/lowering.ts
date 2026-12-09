@@ -41,6 +41,7 @@ import {
   splitMode,
   THEME_MODE,
   RESET_MODE_VALUE,
+  classSelector,
 } from "@theme-registry/refract/adapter-kit";
 import type { ModeSelectorOptions } from "@theme-registry/refract/adapter-kit";
 import type { CssDeclaration, CssKeyframesNode, CssRuleNode, CssVariablesNode } from "./nodes";
@@ -1313,7 +1314,7 @@ export const lowerRecipeGroup = <TBreakpoint extends string = string>(
     const child = group[name]?.child;
     if (!child) return ownSelector(name);
     const parent = ownSelector(child.of);
-    return child.class ? `${parent} > .${child.class}` : `:where(${parent} > *)`;
+    return child.class ? `${parent} > ${classSelector(child.class)}` : `:where(${parent} > *)`;
   };
 
   for (const [name, ruleSet] of Object.entries(group)) {

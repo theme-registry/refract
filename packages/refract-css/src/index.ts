@@ -8,13 +8,13 @@
  * via `extend`. Core stays CSS-independent; all naming, the node IR, state selectors, and
  * class minting live here.
  */
-import type { PropertyModel, ThemeModel } from "@theme-registry/refract";
+import type { MergedRuleSet, PropertyModel, ThemeModel } from "@theme-registry/refract";
 import { mergeComponentRuleSet } from "@theme-registry/refract";
 import { toHexColor, toOklchColor } from "@theme-registry/refract/color-math";
 import type { AdapterSpec, PreviewDescriptor, RenderContext, ThemeAdapter, UsageRecipe } from "@theme-registry/refract";
 import { defineAdapter } from "@theme-registry/refract";
 import { modeAttribute, THEME_MODE, withinRecipes } from "@theme-registry/refract/adapter-kit";
-import type { CssDeclaration, CssNode, CssRuleNode, CssVariablesNode } from "./nodes";
+import type { CssDeclaration, CssKeyframesNode, CssNode, CssRuleNode, CssVariablesNode } from "./nodes";
 import {
   deriveColorsVariableNodes,
   buildColorsPathToVar,
@@ -339,6 +339,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
       //    resolve against the global path→var union. ──
       const animation = model.subsystems.animation;
       const keyframeNames = new Map<string, string>(); // authored → emitted keyframe identifier
+      let keyframeNodes: CssKeyframesNode[] = []; // every `@keyframes`, by emitted name, for the components files
       if (animation) {
         const props = propsOf(animation);
         const pathToVar = buildAnimationPathToVar(props, varName);
@@ -350,7 +351,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
         for (const name of Object.keys(keyframes)) {
           keyframeNames.set(name, `${namer.naming.classToken}-${sanitizeIdentifierSegment(name)}`);
         }
-        const keyframeNodes = lowerKeyframes(keyframes, globalPathToVar, keyframeNames);
+        keyframeNodes = lowerKeyframes(keyframes, globalPathToVar, keyframeNames);
 
         const recipeNodes: CssNode[] = [...keyframeNodes];
         const selectors: Record<string, Record<string, string>> = {};
@@ -891,6 +892,26 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
             // `inline` is the plan-level control (defaults true). The global adapter `inline` option
             // is irrelevant here — the plan decides.
             const componentRuleSets = model.subsystems.components?.ruleSets ?? {};
+            // A keyframe ref (`animationName: ref("animation.keyframes.spin")`) is the keyframe's name,
+            // not a variable; each file gets the `@keyframes` it names, once.
+            const KEYFRAME_REF = "animation.keyframes.";
+            const keyframesByFile: Record<string, Set<string>> = {};
+            const mergeWithKeyframes = (group: string, variant: string, filename: string): MergedRuleSet => {
+              const swap = (value: unknown): unknown => {
+                if (Array.isArray(value)) return value.map(swap);
+                if (!value || typeof value !== "object") return value;
+                const { ref, ...rest } = value as Record<string, unknown>;
+                const name = typeof ref === "string" && ref.startsWith(KEYFRAME_REF) ? keyframeNames.get(ref.slice(KEYFRAME_REF.length)) : undefined;
+                if (name !== undefined) {
+                  (keyframesByFile[filename] ??= new Set()).add(name);
+                  return { ...rest, value: name };
+                }
+                return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, swap(inner)]));
+              };
+              return swap(mergeComponentRuleSet(model, group, variant)) as MergedRuleSet;
+            };
+            const keyframesFor = (filename: string): CssKeyframesNode[] =>
+              keyframeNodes.filter(node => keyframesByFile[filename]?.has(node.name));
             // A `within` names other recipes: their selectors, each variant its own.
             const withinOwnersOf = (group: string) => (within: string) =>
               withinRecipes(componentRuleSets, group, within)?.map(([owner, n]) => lowered.components!.selectors[owner][n]);
@@ -916,12 +937,12 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
 
               for (const [group, ruleSetGroup] of Object.entries(componentRuleSets)) {
                 for (const variant of Object.keys(ruleSetGroup)) {
-                  const merged = mergeComponentRuleSet(model, group, variant);
                   const selector = lowered.components?.selectors[group]?.[variant];
                   if (!selector) continue;
+                  const filename = plan.filename({ group, variant });
+                  const merged = mergeWithKeyframes(group, variant, filename);
 
                   const ruleNodes = lowerMergedRuleSet(merged, { selector, media, pathToVar: globalPathToVar, containers: ctx.containers, modes, withinOwners: withinOwnersOf(group) });
-                  const filename = plan.filename({ group, variant });
                   (filesByName[filename] ??= []).push(renderToCssString(ruleNodes));
 
                   // Tree-shake set: referenced token paths → var names, stable first-appearance order.
@@ -930,6 +951,25 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
                     if (varName && !referencedVars.has(varName)) {
                       referencedVars.add(varName);
                       orderedVarNames.push(varName);
+                    }
+                  }
+                }
+              }
+
+              // A file's keyframes, after its rules; their variables join the tree-shaken file.
+              for (const name of Object.keys(filesByName)) {
+                const frames = keyframesFor(name);
+                if (!frames.length) continue;
+                filesByName[name].push(renderToCssString(frames));
+                for (const frame of frames) {
+                  for (const step of frame.steps) {
+                    for (const decl of step.declarations) {
+                      for (const [, varName] of String(decl.value).matchAll(/var\((--[^),\s]+)/g)) {
+                        if (!referencedVars.has(varName)) {
+                          referencedVars.add(varName);
+                          orderedVarNames.push(varName);
+                        }
+                      }
                     }
                   }
                 }
@@ -945,7 +985,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
               // (keeps breakpoint theming). Covered by the §11.5 responsive-overrides emit test
               // (the `responsiveComponents` fixture drives a component → responsive property var).
               if (plan.variables !== false) {
-                const baseValueMap = buildVariableValueMap(variableNodes.filter(n => !n.media));
+                const baseValueMap = buildVariableValueMap(variableNodes);
                 const baseVars: Record<string, string> = {};
                 for (const name of orderedVarNames) {
                   const value = baseValueMap.get(name);
@@ -976,9 +1016,9 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
             const filesByName: Record<string, string[]> = {};
             for (const [group, ruleSetGroup] of Object.entries(componentRuleSets)) {
               for (const variant of Object.keys(ruleSetGroup)) {
-                const merged = mergeComponentRuleSet(model, group, variant);
                 const selector = lowered.components?.selectors[group]?.[variant];
                 if (!selector) continue;
+                const merged = mergeWithKeyframes(group, variant, plan.filename({ group, variant }));
 
                 const ruleNodes = lowerMergedRuleSet(merged, { selector, media, pathToVar: globalPathToVar, containers: ctx.containers, modes, withinOwners: withinOwnersOf(group) });
                 // Populate `resolved` on each declaration from the variable map, then bake it.
@@ -1004,6 +1044,20 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
                 const filename = plan.filename({ group, variant });
                 (filesByName[filename] ??= []).push(renderToCssString(inlined));
               }
+            }
+
+            // A file's keyframes, after its rules, with their values baked like the rules'.
+            for (const name of Object.keys(filesByName)) {
+              const frames = keyframesFor(name);
+              if (!frames.length) continue;
+              const baked = frames.map(frame => ({ ...frame, steps: frame.steps.map(step => ({ ...step, declarations: step.declarations.map(decl => ({ ...decl })) })) }));
+              enrichDeclarationsWithRefs([...variableNodes, ...baked]);
+              filesByName[name].push(
+                renderToCssString(baked.map(frame => ({
+                  ...frame,
+                  steps: frame.steps.map(step => ({ stop: step.stop, declarations: step.declarations.map(decl => ({ property: decl.property, value: decl.resolved ?? decl.value })) })),
+                }))),
+              );
             }
 
             const files: Record<string, string> = {};
