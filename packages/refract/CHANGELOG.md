@@ -1,5 +1,7 @@
 # @theme-registry/refract
 
+## 0.1.39
+
 ## 0.1.38
 
 ### Patch Changes
