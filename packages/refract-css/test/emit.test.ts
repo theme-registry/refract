@@ -9,7 +9,7 @@
  *  3. The CSS adapter throws a clear "not yet implemented" for split/subsystem/components (9b–9e).
  */
 import { afterAll, describe, expect, it } from "vitest";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createCssAdapter } from "../src";
@@ -27,6 +27,14 @@ const varDefinitions = (css: string): Set<string> =>
 /** Every `var(--name)` reference in a stylesheet. */
 const varReferences = (css: string): Set<string> =>
   new Set([...css.matchAll(/var\((--[A-Za-z0-9-]+)\)/g)].map(m => m[1]));
+
+/** Every `var(--name)` the styles files of a components emit read (all but variables.css). */
+const varReferencesOfStyles = (dir: string): Set<string> =>
+  new Set(
+    readdirSync(dir, { recursive: true, encoding: "utf8" })
+      .filter(f => f.endsWith(".css") && !f.endsWith("variables.css"))
+      .flatMap(f => [...varReferences(readFileSync(join(dir, f), "utf8"))]),
+  );
 
 const tmpDirs: string[] = [];
 const makeTmp = (prefix: string): string => {
@@ -467,8 +475,13 @@ describe("emitTheme — CSS adapter `components` mode, non-inline (9e)", () => {
     }
     expect(variablesCss).not.toContain("@import");
 
+    // Every var the styles use is defined, and so is every var those definitions read (a reference
+    // stays a reference, as in the single file); nothing else.
     const definedByVars = varDefinitions(variablesCss);
-    expect([...definedByVars].sort()).toEqual([...usedByStyles].sort());
+    for (const name of usedByStyles) expect(definedByVars).toContain(name);
+    const readByVars = varReferences(variablesCss);
+    for (const name of readByVars) expect(definedByVars).toContain(name);
+    expect([...definedByVars].sort()).toEqual([...new Set([...usedByStyles, ...readByVars])].sort());
   });
 
   it("variables.css is tree-shaken — only referenced tokens, unreferenced ones absent", async () => {
@@ -493,8 +506,9 @@ describe("emitTheme — CSS adapter `components` mode, non-inline (9e)", () => {
     expect(defined).not.toContain("--dt-typography-fontsize-2xl");
     expect(defined).not.toContain("--dt-typography-fontsize-3xl");
 
-    // The def count matches the union of every emitted variant's `referencedPaths` (1 var per path).
-    expect(defined.size).toBe(unionReferencedPaths().length);
+    // One var per referenced path, plus the vars their values read (`--dt-colors-shadow-a10` in a shadow).
+    const readByVars = new Set([...varReferences(variablesCss)].filter(name => !varReferencesOfStyles(outDir).has(name)));
+    expect(defined.size).toBe(unionReferencedPaths().length + readByVars.size);
 
     // And it is a strict subset of the full theme's variables (tree-shake actually removed vars).
     const fullOut = makeTmp("tk-comp-full-");

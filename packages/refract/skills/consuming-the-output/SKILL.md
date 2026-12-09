@@ -34,9 +34,11 @@ The SC adapter emits **TS/JS modules**, not a stylesheet.
   (`${({ theme }) => theme.colors.primary}`): `styled.button\`${componentsButtonsPrimary}\``, or
   import the grouped `recipes` barrel.
 - `GlobalStyle` (from the globals `preset` + element rules) mounts once.
+- A root `data-theme="light"` beats a dark OS; with `scheme: "attribute" | "both"`, light and dark
+  islands nest two levels deep.
 - `theme.media.<bp>.{min,max}` and `theme.scheme.dark` are tagged-template helpers for responsive
   and dark blocks inside a recipe.
-- `theme.d.ts` (ts only) augments `DefaultTheme`, so `props.theme.*` is typed.
+- `styled.d.ts` (ts only) augments `DefaultTheme`, so `props.theme.*` is typed.
 
 ## SCSS / JSON
 

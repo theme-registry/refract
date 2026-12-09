@@ -40,6 +40,7 @@ describe("effects.gradient in styled-components", () => {
     expect(run(theme.recipes.effects.bg.hero)).toBe("background-image: radial-gradient(rgb(255, 214, 166), transparent);");
     const page = run(theme.recipes.effects.bg.page);
     expect(page).toContain("background-image: linear-gradient(90deg, rgb(255, 255, 255), rgb(0, 46, 88) 100%);");
-    expect(page).toMatch(/prefers-color-scheme: dark\) \{ background-image: linear-gradient\(90deg, rgb\(17, 17, 17\)/);
+    // The OS block sits under the root guard, so a light toggle on the root wins.
+    expect(page).toMatch(/prefers-color-scheme: dark\) \{ :root:not\(\[data-theme="light"\]\) & \{ background-image: linear-gradient\(90deg, rgb\(17, 17, 17\)/);
   });
 });

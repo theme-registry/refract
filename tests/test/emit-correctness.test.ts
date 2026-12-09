@@ -81,7 +81,9 @@ describe("a composite token (a shadow) keeps every part", () => {
   it("in the components variables file", async () => {
     const files = await emit(createCssAdapter({ prefix: "df" }), { type: "components", inline: false, variables: "variables.css" });
     expect(files["link-root.css"]).toContain("box-shadow: var(--df-effects-shadow-sm);");
-    expect(files["variables.css"]).toContain(`--df-effects-shadow-sm: ${shadow};`);
+    // Every part kept; the colour stays a reference (as in the single file), defined in the same file.
+    expect(files["variables.css"]).toContain("--df-effects-shadow-sm: 0px 1px 2px var(--df-colors-ink), 0px 1px 3px var(--df-colors-ink);");
+    expect(files["variables.css"]).toContain("--df-colors-ink: rgb(17, 17, 17);");
   });
 });
 

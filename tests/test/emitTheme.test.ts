@@ -74,7 +74,7 @@ describe("emitTheme — CSS adapter", () => {
 });
 
 describe("emitTheme — styled-components adapter", () => {
-  it("writes theme.ts (module) + theme.d.ts + a self-contained vendored media.ts", async () => {
+  it("writes theme.ts (module) + styled.d.ts + a self-contained vendored media.ts", async () => {
     const outDir = makeTmp("tk-emit-sc-");
     const result = await emitTheme({
       raw: reactSc.rawTheme,
@@ -83,7 +83,7 @@ describe("emitTheme — styled-components adapter", () => {
     });
 
     // §8: the SC target emits TS/JS modules, not a stylesheet.
-    expect(relFiles(result.files, outDir)).toEqual(["media.ts", "theme.d.ts", "theme.ts"]);
+    expect(relFiles(result.files, outDir)).toEqual(["media.ts", "styled.d.ts", "theme.ts"]);
 
     const theme = readFileSync(join(outDir, "theme.ts"), "utf8");
     expect(theme).toContain("export const theme = {");
