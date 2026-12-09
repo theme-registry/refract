@@ -4354,6 +4354,7 @@ theme.media.md.min;             <span class="c">// "@media (min-width: 768px)"</
                 <tr><td class="prop">naming</td><td class="ty">{ className?, variableName? }</td><td class="def">—</td><td>Full class / variable name control beyond the prefix — two formatters over the structured address. See <a href="#naming">Naming overrides</a>.</td></tr>
                 <tr><td class="prop">layer</td><td class="ty">string | boolean | { name, order? }</td><td class="def">—</td><td>Wrap every emitted file in one named cascade <code>@layer</code> (<code>true</code> → <code>refract</code>; a dotted name nests) for deterministic precedence below unlayered app CSS. <code>order</code> also writes <code>@layer &lt;order&gt;;</code> first. Off = byte-identical. Also on the SCSS adapter.</td></tr>
                 <tr><td class="prop">reducedMotion</td><td class="ty">boolean</td><td class="def">false</td><td>Append a <code>@media (prefers-reduced-motion: reduce)</code> block that neutralizes animation + transition durations, in the file with the animations (not with <code>components</code> emit).</td></tr>
+                <tr><td class="prop">forcedColors</td><td class="ty">boolean</td><td class="def">false</td><td>Append a <code>@media (forced-colors: active)</code> block for Windows High Contrast, derived from the recipes: an inset transparent outline for a rule that paints a background with no border, and a transparent outline as wide as the ring for a focus ring drawn with a box-shadow. Outside the layer, in every file with recipe rules. Also on the SCSS and styled-components adapters.</td></tr>
               </tbody>
             </table>
           </div>
@@ -4428,6 +4429,7 @@ createCssAdapter({ colorFormat: <span class="s">"oklch"</span> }); <span class="
                 <tr><td class="prop">indent</td><td class="ty">number</td><td class="def">2</td><td>Indentation width (spaces).</td></tr>
                 <tr><td class="prop">layer</td><td class="ty">string | boolean</td><td class="def">—</td><td>Wrap all emitted SCSS in a named cascade <code>@layer</code> (<code>true</code> → <code>refract</code>) — compiles to a CSS <code>@layer</code> for deterministic precedence below unlayered app CSS. The SCSS twin of the CSS adapter's <code>layer</code>. With <a href="#utilities">utility classes</a> it splits into <code>&lt;layer&gt;.components</code> and <code>&lt;layer&gt;.utilities</code>.</td></tr>
                 <tr><td class="prop">naming</td><td class="ty">{ className }</td><td class="def">—</td><td>Rename classes — the CSS adapter's <a href="#naming"><code>className</code></a> formatter (<code>shortNames()</code> works here too). Two classes that come out the same fail the build.</td></tr>
+                <tr><td class="prop">forcedColors</td><td class="ty">boolean</td><td class="def">false</td><td>The CSS adapter's High Contrast block, with the same selectors, outside the layer.</td></tr>
               </tbody>
             </table>
           </div>
@@ -4522,6 +4524,7 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
                 <tr><td class="prop">emit <span style="opacity:.6">(target)</span></td><td class="ty">"single" | "split"</td><td class="def">"single"</td><td>One module, or <code>theme.ts</code> / <code>recipes.ts</code> / <code>global.ts</code> split.</td></tr>
                 <tr><td class="prop">prefix</td><td class="ty">string</td><td class="def">—</td><td>Accepted for parity with the CSS adapter's namer. SC identifiers carry <b>no</b> prefix (the literal <code>theme</code> object is the isolation boundary), so in v1 this does not alter emitted identifiers.</td></tr>
                 <tr><td class="prop">classPrefix</td><td class="ty">string</td><td class="def">—</td><td>As <code>prefix</code> — accepted for parity, structural in v1.</td></tr>
+                <tr><td class="prop">forcedColors</td><td class="ty">boolean</td><td class="def">false</td><td>End each recipe with its own <code>@media (forced-colors: active)</code> block for Windows High Contrast — the CSS adapter's fixes.</td></tr>
                 <tr><td class="prop">naming</td><td class="ty">NamingOverrides</td><td class="def">—</td><td>Shared naming-override type with the CSS adapter. <code>className</code> remaps a recipe's export identity (camelCased); <code>variableName</code> has no coherent target on the nested theme object and is accepted-but-structural (keys stay derived from the token address).</td></tr>
               </tbody>
             </table>
@@ -5088,14 +5091,14 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
           <div class="note"><b>What the lineage proves — and doesn't.</b> The <b>design</b> (author → override → runtime-or-prebuilt, foundations included) is battle-tested across real multi-brand estates: a flagship + ~130 regional sites on one shared infrastructure; a multi-brand media group with per-brand child overrides side by side; a pan-European NGO federation, override-per-member at federation scale; and a multi-identity civic institution, distinct identities on one platform without forking. <b>The idea has the better part of a decade of production behind it; the published package is new</b> — a clean, standardized rewrite that earns its own miles. Client names are withheld — the credibility is in the shapes, not the logos.</div>
 
           <h3>Tested &amp; gated</h3>
-          <p>Beta doesn't mean untested. refract ships with a real safety net: <b data-q="testcases">1280</b> tests across <b data-q="testfiles">124</b> files (unit · golden-output · integration), and <b>every push to <code>main</code> runs five gates in CI</b> — a green run is a precondition for merge and for the docs deploy. The counts and budgets on this page are <b>drift-gated against a live compile</b>, so they can't quietly go stale.</p>
+          <p>Beta doesn't mean untested. refract ships with a real safety net: <b data-q="testcases">1288</b> tests across <b data-q="testfiles">125</b> files (unit · golden-output · integration), and <b>every push to <code>main</code> runs five gates in CI</b> — a green run is a precondition for merge and for the docs deploy. The counts and budgets on this page are <b>drift-gated against a live compile</b>, so they can't quietly go stale.</p>
           <div class="tbl-wrap">
             <table class="doc-table">
               <thead><tr><th>CI gate</th><th>What every push must pass</th></tr></thead>
               <tbody>
                 <tr><td class="prop">Build</td><td><code>pnpm -r build</code> — every package compiles</td></tr>
                 <tr><td class="prop">Typecheck</td><td><code>pnpm -r typecheck</code> — no <code>tsc</code> errors across the monorepo</td></tr>
-                <tr><td class="prop">Test</td><td><code>pnpm -r test</code> — the full <b data-q="testcases">1280</b>-case suite</td></tr>
+                <tr><td class="prop">Test</td><td><code>pnpm -r test</code> — the full <b data-q="testcases">1288</b>-case suite</td></tr>
                 <tr><td class="prop">Docs drift</td><td><code>docs:validate</code> — every documented error message, emitted name, perf figure, and the counts above are checked against the live library</td></tr>
                 <tr><td class="prop">Size budget</td><td><code>pnpm run size</code> — the gzip footprint stays under a committed ceiling (below)</td></tr>
               </tbody>
@@ -5109,10 +5112,10 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
               <thead><tr><th>Package</th><th>Budget (gzip)</th></tr></thead>
               <tbody>
                 <tr data-pkg="@theme-registry/refract"><td class="prop">@theme-registry/refract <span class="st-sub">runtime core</span></td><td><b>≤&nbsp;44&nbsp;KB</b></td></tr>
-                <tr data-pkg="@theme-registry/refract-css"><td class="prop">@theme-registry/refract-css</td><td><b>≤&nbsp;13&nbsp;KB</b></td></tr>
+                <tr data-pkg="@theme-registry/refract-css"><td class="prop">@theme-registry/refract-css</td><td><b>≤&nbsp;14&nbsp;KB</b></td></tr>
                 <tr data-pkg="@theme-registry/refract-styled-components"><td class="prop">@theme-registry/refract-styled-components</td><td><b>≤&nbsp;10&nbsp;KB</b></td></tr>
                 <tr data-pkg="@theme-registry/refract/dtcg"><td class="prop">@theme-registry/refract/dtcg <span class="st-sub">interop subpath</span></td><td><b>≤&nbsp;20&nbsp;KB</b></td></tr>
-                <tr data-pkg="@theme-registry/refract-scss"><td class="prop">@theme-registry/refract-scss</td><td><b>≤&nbsp;6&nbsp;KB</b></td></tr>
+                <tr data-pkg="@theme-registry/refract-scss"><td class="prop">@theme-registry/refract-scss</td><td><b>≤&nbsp;6.5&nbsp;KB</b></td></tr>
                 <tr data-pkg="@theme-registry/refract-json"><td class="prop">@theme-registry/refract-json</td><td><b>≤&nbsp;3.5&nbsp;KB</b></td></tr>
               </tbody>
             </table>

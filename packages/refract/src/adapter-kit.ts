@@ -317,3 +317,75 @@ export const orderWithin = (overrides: readonly RuleSetOverride[]): RuleSetOverr
 export const withinOverridesOf = (group: RuleSetGroup, name: string): RuleSetOverride[] => orderWithin(collectWithin(group, name));
 // General modes: parse a mode value (`"size.sm"`; a bare value is the theme mode) and the reserved names.
 export { splitMode, modeNameOf, modeValues, THEME_MODE, RESET_MODE_VALUE } from "./core/modes";
+
+// ---------------------------------------------------------------------------
+// §30 forced colors — the High Contrast fix one recipe rule needs (shared by every adapter)
+// ---------------------------------------------------------------------------
+
+/** One declaration, as an adapter holds it: a kebab-case property, its value, its resolved literal if known. */
+export type ForcedColorsInput = { readonly property: string; readonly value: unknown; readonly resolved?: unknown };
+
+/** A declaration of a forced-colors fix. */
+export type ForcedColorsDeclaration = { readonly property: string; readonly value: string };
+
+/** The `@media` query a forced-colors block is written under. */
+export const FORCED_COLORS_QUERY = "(forced-colors: active)";
+
+const EMPTY_VALUE = /^(none|0|0px|transparent|initial|unset|inherit|revert|revert-layer)$/i;
+const BORDER_PROPERTY = /^border(-(top|right|bottom|left|block|inline)(-(start|end))?)?(-(width|style))?$/;
+const PSEUDO_CLASS = /(^|[^:]):[a-z]/i;
+const FOCUS = /:focus(-visible|-within)?(?![\w-])/;
+
+const literalOf = (d: ForcedColorsInput): string => String(d.resolved ?? d.value).trim();
+const paints = (d: ForcedColorsInput): boolean => !EMPTY_VALUE.test(literalOf(d));
+const declares = (decls: readonly ForcedColorsInput[], test: (property: string) => boolean): boolean =>
+  decls.some(d => test(d.property) && paints(d));
+
+/** The ring's width: the widest spread over its shadow layers, when they're literal lengths, else 2px. */
+const ringWidth = (shadow: ForcedColorsInput): string => {
+  // A variable's name isn't a length: `var(--x)` goes, `var(--x, <fallback>)` keeps its fallback.
+  const text = literalOf(shadow).replace(/var\(--[\w-]+\)/g, "").replace(/var\(--[\w-]+\s*,\s*/g, "(");
+  // Layers: the commas outside parentheses.
+  const layers: string[] = [""];
+  let depth = 0;
+  for (const ch of text) {
+    if (ch === "(") depth += 1;
+    else if (ch === ")") depth = Math.max(0, depth - 1);
+    if (ch === "," && depth === 0) layers.push("");
+    else layers[layers.length - 1] += ch;
+  }
+  let widest: { px: number; text: string } | undefined;
+  for (const layer of layers) {
+    const lengths = layer.replace(/\binset\b/, "").match(/-?\d*\.?\d+(px|rem|em)?(?![\w(])/g) ?? [];
+    const spread = lengths[3];
+    if (!spread) continue;
+    const unit = spread.match(/[a-z]+$/)?.[0] ?? "px";
+    const px = parseFloat(spread) * (unit === "px" ? 1 : 16);
+    if (px > 0 && (!widest || px > widest.px)) widest = { px, text: /[a-z]$/.test(spread) ? spread : `${spread}px` };
+  }
+  return widest?.text ?? "2px";
+};
+
+/**
+ * The declarations a recipe rule needs under `@media (forced-colors: active)`, where Windows High Contrast
+ * drops backgrounds and box-shadows, or `[]`:
+ * - a focus rule (`:focus`, `:focus-visible`, `:focus-within`) whose ring is a box-shadow and that sets no
+ *   outline gets `outline: <ring width> solid transparent` (High Contrast paints it in the system colour);
+ * - any other rule without a pseudo-class that paints a background and sets no border or outline gets
+ *   `outline: 1px solid transparent; outline-offset: -1px` — an edge, with no layout shift.
+ * State rules other than focus are skipped: their element already got its edge from the base rule.
+ */
+export const forcedColorsFix = (selector: string, decls: readonly ForcedColorsInput[]): ForcedColorsDeclaration[] => {
+  if (declares(decls, p => p === "outline" || p === "outline-style" || p === "outline-width")) return [];
+  if (FOCUS.test(selector)) {
+    const shadow = decls.find(d => d.property === "box-shadow" && paints(d));
+    return shadow ? [{ property: "outline", value: `${ringWidth(shadow)} solid transparent` }] : [];
+  }
+  if (PSEUDO_CLASS.test(selector)) return [];
+  if (!declares(decls, p => p === "background" || p === "background-color" || p === "background-image")) return [];
+  if (declares(decls, p => BORDER_PROPERTY.test(p))) return [];
+  return [
+    { property: "outline", value: "1px solid transparent" },
+    { property: "outline-offset", value: "-1px" },
+  ];
+};

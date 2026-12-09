@@ -13,7 +13,7 @@
     "files": [
       "packages/refract-css/dist/index.esm.js"
     ],
-    "maxGzip": 13312
+    "maxGzip": 14336
   },
   "@theme-registry/refract-styled-components": {
     "files": [
@@ -25,7 +25,7 @@
     "files": [
       "packages/refract-scss/dist/index.esm.js"
     ],
-    "maxGzip": 6144
+    "maxGzip": 6656
   },
   "@theme-registry/refract-json": {
     "files": [
