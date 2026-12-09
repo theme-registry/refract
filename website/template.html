@@ -1685,7 +1685,7 @@ button.className = theme.classes.components.buttons.primary.className;</pre>
           </div>
           <div class="codeblock">
             <div class="cb-head"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-file">override.ts</span><button class="cb-copy" data-copy>Copy</button></div>
-            <pre><span class="c">// derive a CHILD theme — only the delta is re-normalized, parent untouched</span>
+            <pre><span class="c">// derive a CHILD theme — only what changes; it merges to any depth, parent untouched</span>
 <span class="k">const</span> dark = theme.<span class="n">override</span>({
   colors: { brand: { base: <span class="s">"#8aa2ff"</span>, text: <span class="s">"#0b1020"</span> } },
 });
@@ -2010,7 +2010,7 @@ root.<span class="n">removeAttribute</span>(<span class="s">"data-theme"</span>)
           </div>
 
           <h3>Why <code>override()</code>, not N full themes</h3>
-          <p><code>override()</code> is a <b>delta merge</b>, not a re-run: only the changed subsystem slices re-normalize, everything untouched keeps its reference (structural sharing), and the base is left byte-identical. So spinning up dozens of brands off one base is cheap — each is a thin delta, not a full theme rebuild.</p>
+          <p>A child is the base plus <b>only what differs</b>: plain objects merge to any depth (change one token's base and keep its variants; change one <code>css</code> declaration and keep the recipe's composition and states), values and arrays replace, and <code>null</code> removes — failing the build if something still references what was removed. The base is left untouched. The same child can be written as <code>theme.override(partial)</code>, as <code>extendTheme(base, partial)</code>, or as <code>parent: "@acme/base-theme"</code> in <code>theme.config.ts</code>, so a published theme package can be extended without copying it.</p>
           <div class="note">This site's preset switcher <i>is</i> white-labeling: four themes with identical class names, and “Halcyon Noir” is a <code>theme.override()</code> child. See <a href="#d-runtime">Run-time</a> for the <code>override()</code> mechanics and <a href="#g-react">React</a> for wiring the swap.</div>
         </section>
 
@@ -4721,7 +4721,7 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
                 <tr><td><code>Unsupported hex length: "…". Use 3 or 6 digits.</code></td><td>A 4- or 8-digit hex. <b>Fix:</b> 3- or 6-digit hex; alpha via an <code>alpha</code> variant.</td></tr>
                 <tr><td><code>colors.&lt;name&gt;.steps must be numbers in 0–1000 (e.g. [50, …, 950]); got …</code></td><td>A <code>steps</code> entry was non-numeric or outside <code>0–1000</code> (the ladder maps each label to <code>L = (1000 − label)/10</code>). <b>Fix:</b> use ladder labels in <code>0–1000</code>; for named tonal steps omit <code>steps</code> (you get <code>light/lighter/dark/darker</code>) or declare them as <code>variants</code>.</td></tr>
                 <tr><td><code>colors.lightness must be [hi, lo] with 0 ≤ lo &lt; hi ≤ 100 (label 0 → hi, 1000 → lo, e.g. [98, 12]); got …</code></td><td>A malformed theme-wide lightness range: reversed, out of 0–100, or not two numbers. <b>Fix:</b> <code>colors: { lightness: [98, 12] }</code>.</td></tr>
-                <tr><td><code>colors.lightness is a root-theme setting: set it on the theme override() is called on, not in the override (children inherit it).</code></td><td>An <code>override()</code> partial set <code>colors.lightness</code>. <b>Fix:</b> set the range on the root theme; children inherit it so the same label keeps the same lightness.</td></tr>
+                <tr><td><code>&lt;subsystem&gt; &lt;group.item&gt;: &lt;property&gt; still references '&lt;token&gt;', which the child theme removed</code></td><td>A child theme set a token to <code>null</code> that a recipe still names or references. <b>Fix:</b> remove or change that recipe in the same child, or keep the token.</td></tr>
                 <tr><td><code>colors.&lt;name&gt;.variants.&lt;v&gt; needs one of darken / lighten / alpha / adjust.</code></td><td>A derivation-spec variant object with no fn. <b>Fix:</b> give it exactly one of <code>{ darken }</code> / <code>{ lighten }</code> / <code>{ alpha }</code> / <code>{ adjust }</code>.</td></tr>
                 <tr><td><code>colors.&lt;name&gt;.variants.&lt;v&gt;.adjust.l must be an absolute OKLCH lightness in 0–100; got …</code></td><td>An <code>adjust</code> dial out of range (<code>l</code> outside 0–100, <code>c</code> negative, or a non-numeric dial). <b>Fix:</b> <code>l</code> 0–100, <code>c</code> ≥ 0 (a multiplier), <code>h</code> a number of degrees.</td></tr>
                 <tr><td><code>colors.&lt;name&gt;.harmony: unknown scheme "…". Use one of complement, analogous, split-complement, triadic, tetradic.</code></td><td>A <code>harmony</code> value that isn't a built-in scheme (or an object naming more than one). <b>Fix:</b> use one scheme name, or the <code>{ scheme: [names] }</code> object form.</td></tr>
@@ -4960,12 +4960,12 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
             <table class="doc-table">
               <thead><tr><th>Operation</th><th>Cost</th></tr></thead>
               <tbody>
-                <tr><td class="prop">createTheme() + theme.css</td><td>~<b>1.2&nbsp;ms</b> median — fast enough to run on page load or per request</td></tr>
-                <tr><td class="prop">override(delta) + .css</td><td>~<b>0.8&nbsp;ms</b> median (reuses the base — only the delta recompiles)</td></tr>
+                <tr><td class="prop">createTheme() + theme.css</td><td>~<b>1.4&nbsp;ms</b> median — fast enough to run on page load or per request</td></tr>
+                <tr><td class="prop">override(delta) + .css</td><td>~<b>1.2&nbsp;ms</b> median (a full build of the merged theme)</td></tr>
               </tbody>
             </table>
           </div>
-          <p><code>override()</code> is cheaper because it's a <b>delta merge</b> with structural sharing — only the changed subsystem slices re-normalize, everything else keeps its reference. That's the number behind the "delta merge, not a re-run" claim, and why spinning up many <a href="#cb-whitelabel">brand children</a> off one base is close to free.</p>
+          <p><code>override()</code> builds the merged theme in full, so it costs about what <code>createTheme</code> does — little enough to spin up many <a href="#cb-whitelabel">brand children</a> off one base on page load.</p>
 
           <h3>Emitted CSS size</h3>
           <p>Per preset — the stylesheet a browser actually downloads:</p>
@@ -5058,14 +5058,14 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
           <div class="note"><b>What the lineage proves — and doesn't.</b> The <b>design</b> (author → override → runtime-or-prebuilt, foundations included) is battle-tested across real multi-brand estates: a flagship + ~130 regional sites on one shared infrastructure; a multi-brand media group with per-brand child overrides side by side; a pan-European NGO federation, override-per-member at federation scale; and a multi-identity civic institution, distinct identities on one platform without forking. <b>The idea has the better part of a decade of production behind it; the published package is new</b> — a clean, standardized rewrite that earns its own miles. Client names are withheld — the credibility is in the shapes, not the logos.</div>
 
           <h3>Tested &amp; gated</h3>
-          <p>Beta doesn't mean untested. refract ships with a real safety net: <b data-q="testcases">1178</b> tests across <b data-q="testfiles">114</b> files (unit · golden-output · integration), and <b>every push to <code>main</code> runs five gates in CI</b> — a green run is a precondition for merge and for the docs deploy. The counts and budgets on this page are <b>drift-gated against a live compile</b>, so they can't quietly go stale.</p>
+          <p>Beta doesn't mean untested. refract ships with a real safety net: <b data-q="testcases">1194</b> tests across <b data-q="testfiles">116</b> files (unit · golden-output · integration), and <b>every push to <code>main</code> runs five gates in CI</b> — a green run is a precondition for merge and for the docs deploy. The counts and budgets on this page are <b>drift-gated against a live compile</b>, so they can't quietly go stale.</p>
           <div class="tbl-wrap">
             <table class="doc-table">
               <thead><tr><th>CI gate</th><th>What every push must pass</th></tr></thead>
               <tbody>
                 <tr><td class="prop">Build</td><td><code>pnpm -r build</code> — every package compiles</td></tr>
                 <tr><td class="prop">Typecheck</td><td><code>pnpm -r typecheck</code> — no <code>tsc</code> errors across the monorepo</td></tr>
-                <tr><td class="prop">Test</td><td><code>pnpm -r test</code> — the full <b data-q="testcases">1178</b>-case suite</td></tr>
+                <tr><td class="prop">Test</td><td><code>pnpm -r test</code> — the full <b data-q="testcases">1194</b>-case suite</td></tr>
                 <tr><td class="prop">Docs drift</td><td><code>docs:validate</code> — every documented error message, emitted name, perf figure, and the counts above are checked against the live library</td></tr>
                 <tr><td class="prop">Size budget</td><td><code>pnpm run size</code> — the gzip footprint stays under a committed ceiling (below)</td></tr>
               </tbody>
@@ -5078,7 +5078,7 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
             <table class="doc-table">
               <thead><tr><th>Package</th><th>Budget (gzip)</th></tr></thead>
               <tbody>
-                <tr data-pkg="@theme-registry/refract"><td class="prop">@theme-registry/refract <span class="st-sub">runtime core</span></td><td><b>≤&nbsp;39&nbsp;KB</b></td></tr>
+                <tr data-pkg="@theme-registry/refract"><td class="prop">@theme-registry/refract <span class="st-sub">runtime core</span></td><td><b>≤&nbsp;40&nbsp;KB</b></td></tr>
                 <tr data-pkg="@theme-registry/refract-css"><td class="prop">@theme-registry/refract-css</td><td><b>≤&nbsp;12&nbsp;KB</b></td></tr>
                 <tr data-pkg="@theme-registry/refract-styled-components"><td class="prop">@theme-registry/refract-styled-components</td><td><b>≤&nbsp;8&nbsp;KB</b></td></tr>
                 <tr data-pkg="@theme-registry/refract/dtcg"><td class="prop">@theme-registry/refract/dtcg <span class="st-sub">interop subpath</span></td><td><b>≤&nbsp;20&nbsp;KB</b></td></tr>

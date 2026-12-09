@@ -104,28 +104,23 @@ describe("override — parent stays byte-identical (real child themes)", () => {
     expect(JSON.stringify(parent.model)).toBe(modelBefore);
   });
 
-  it("produces genuinely new Model objects for touched branches; shares untouched ones", () => {
+  it("builds a new Model; untouched subsystems come out equal to the parent's", () => {
     const parent = build();
     const child = parent.override({ colors: { danger: { base: "#ee0000", text: "#fff" } } });
 
-    // New Model + new touched subsystem; the parent's references are preserved.
+    // A child is a full build of the merged raw theme: a new Model, the parent's untouched.
     expect(child.model).not.toBe(parent.model);
-    expect(child.model.subsystems.colors).not.toBe(parent.model.subsystems.colors);
-    // Untouched subsystems share their reference (structural sharing — no re-normalization).
-    expect(child.model.subsystems.typography).toBe(parent.model.subsystems.typography);
-    expect(child.model.subsystems.layout).toBe(parent.model.subsystems.layout);
-    expect(child.model.subsystems.effects).toBe(parent.model.subsystems.effects);
-    expect(child.model.subsystems.components).toBe(parent.model.subsystems.components);
-    // Within colors: the untouched palette entries + rule-sets keep their references.
-    expect(child.model.subsystems.colors!.properties!.primary).toBe(
-      parent.model.subsystems.colors!.properties!.primary,
-    );
-    expect(child.model.subsystems.colors!.ruleSets).toBe(parent.model.subsystems.colors!.ruleSets);
+    expect(child.model.subsystems.colors!.properties!.danger).not.toEqual(parent.model.subsystems.colors!.properties!.danger);
+    for (const key of ["typography", "layout", "effects", "components"] as const) {
+      expect(child.model.subsystems[key]).toEqual(parent.model.subsystems[key]);
+    }
+    expect(child.model.subsystems.colors!.properties!.primary).toEqual(parent.model.subsystems.colors!.properties!.primary);
+    expect(child.model.subsystems.colors!.ruleSets).toEqual(parent.model.subsystems.colors!.ruleSets);
   });
 });
 
 describe("override — rule-set / component delta merges without disturbing untouched groups", () => {
-  it("component delta replaces only the touched variant; sibling variants + groups shared", () => {
+  it("component delta changes only the touched recipe; siblings and groups stay as they were", () => {
     const parent = build();
     const child = parent.override({
       components: {
@@ -146,30 +141,29 @@ describe("override — rule-set / component delta merges without disturbing unto
     const parentComp = parent.model.subsystems.components!.ruleSets!;
     const childComp = child.model.subsystems.components!.ruleSets!;
 
-    // Touched group + variant are new; untouched siblings/groups are the same reference.
-    expect(childComp.buttons).not.toBe(parentComp.buttons);
-    expect(childComp.buttons.primary).not.toBe(parentComp.buttons.primary);
-    expect(childComp.buttons.danger).toBe(parentComp.buttons.danger);
-    expect(childComp.cards).toBe(parentComp.cards);
-    expect(childComp.badges).toBe(parentComp.badges);
+    expect(childComp.buttons.primary).not.toEqual(parentComp.buttons.primary);
+    expect(childComp.buttons.danger).toEqual(parentComp.buttons.danger);
+    expect(childComp.cards).toEqual(parentComp.cards);
+    expect(childComp.badges).toEqual(parentComp.badges);
 
-    // The delta's css reaches the output; the referenced classList (composition) is preserved.
+    // The delta's css reaches the output; a deep merge keeps the fields the delta didn't write
+    // (the parent's `borders`), so the classList keeps its composition.
     expect(child.recipesCss).toContain("border: 3px solid red;");
     expect(child.classes.components.buttons.primary.classList).toEqual([
       "app-colors-solid-primary",
       "app-typography-button-large",
       "app-layout-padding-button-lg",
       "app-effects-card-default",
+      "app-borders-box-default",
       "app-components-buttons-primary",
     ]);
     // Parent keeps its original delta (`border: none`).
     expect(parent.recipesCss).toContain("border: none;");
   });
 
-  it("colors recipe delta resolves refs against the parent's Model-reconstructed properties (no raw)", () => {
+  it("a colors recipe delta resolves refs against the parent's palette", () => {
     const parent = build();
-    // The partial carries ONLY the recipe — `danger` / `primary.dark` must resolve from the parent
-    // Model (there is no retained raw theme).
+    // The partial carries ONLY the recipe — `danger` / `primary.dark` resolve from the parent's tokens.
     const child = parent.override({
       colors: { recipes: { outline: { primary: { borderColor: "danger", color: "primary.dark" } } } },
     }) as CssTheme;
@@ -178,11 +172,9 @@ describe("override — rule-set / component delta merges without disturbing unto
     expect(outline.declarations["border-color"]).toEqual({ ref: "colors.danger" });
     expect(outline.declarations["color"]).toEqual({ ref: "colors.primary.dark" });
 
-    // Untouched: the solid group + colors properties keep their references (properties not re-normalized).
-    expect(child.model.subsystems.colors!.ruleSets!.solid).toBe(
-      parent.model.subsystems.colors!.ruleSets!.solid,
-    );
-    expect(child.model.subsystems.colors!.properties).toBe(parent.model.subsystems.colors!.properties);
+    // Untouched: the solid group + colors properties come out the same.
+    expect(child.model.subsystems.colors!.ruleSets!.solid).toEqual(parent.model.subsystems.colors!.ruleSets!.solid);
+    expect(child.model.subsystems.colors!.properties).toEqual(parent.model.subsystems.colors!.properties);
 
     // The refs lower to the right vars in the child's css.
     expect(child.recipesCss).toContain("border-color: var(--app-colors-danger);");
@@ -212,9 +204,9 @@ describe("override — effects property delta (retires the old per-subsystem sta
     expect(child.variablesCss).not.toContain("--app-borders-radius: 6px;");
 
     // Structural sharing: only borders is a new branch; the rest keep their references.
-    expect(child.model.subsystems.borders).not.toBe(parent.model.subsystems.borders);
-    expect(child.model.subsystems.colors).toBe(parent.model.subsystems.colors);
-    expect(child.model.subsystems.layout).toBe(parent.model.subsystems.layout);
+    expect(child.model.subsystems.borders).not.toEqual(parent.model.subsystems.borders);
+    expect(child.model.subsystems.colors).toEqual(parent.model.subsystems.colors);
+    expect(child.model.subsystems.layout).toEqual(parent.model.subsystems.layout);
   });
 });
 
