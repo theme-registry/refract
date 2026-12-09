@@ -104,14 +104,18 @@ globals: {
 
 A `utilities` block turns token scales into one-property classes (`df-utilities-padding-md`, or
 `df-p-md` with `shortNames()`). Each category is `true` (every family and token, no variants) or an
-object narrowing it: `families`, `include` / `exclude` (tokens), `states`, `breakpoints` (`true` or a
-family list; mobile-first `min-width`), and `keywords` (sizing's `full`, `screen`, fractions…).
+object narrowing it: `families` (a list, or a map giving a family its own `include` / `exclude`),
+`include` / `exclude` (tokens), `states`, `breakpoints` (`true` or a family list; mobile-first
+`min-width`; axes and sides are their own families, so `padding` doesn't cover `padding-x`), and
+`keywords` (spacing's `auto`, sizing's `full` / `screen` / fractions, typography's text-transform,
+text-decoration, font-style, white-space). `layout` and `interaction` (cursor, pointer-events,
+user-select) are keywords only. Spacing also has inset families (`inset`, `top`, `inset-start`…).
 
 ```ts
 utilities: {
   spacing: { breakpoints: ["padding", "gap"] },        // ← layout.spacing
-  colors: { states: ["hover"], exclude: ["shadow"] },  // ← colors.*
-  typography: true, borders: true, effects: true, aspect: true, layout: true,
+  colors: { states: ["hover"], families: { background: true, text: { include: ["ink", "muted"] } } }, // ← colors.*
+  typography: true, borders: true, effects: true, aspect: true, layout: true, interaction: true,
   sizing: { keywords: true },
 }
 ```
