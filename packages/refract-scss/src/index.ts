@@ -20,7 +20,7 @@
  *
  * Worked reference: `src/adapters/css/`. Core stays format-agnostic; all naming + state handling live here.
  */
-import type { GradientLayer, Literal, Ref, RuleSet, RuleSetOverride, ThemeModel } from "@theme-registry/refract";
+import type { GradientLayer, Literal, Ref, RuleSet, RuleSetOverride, ShadowLayer, ThemeModel, TransitionPart } from "@theme-registry/refract";
 import { buildTokenMap, mergeComponentRuleSet, parseRuleSetReference } from "@theme-registry/refract";
 import type { MergedRuleSet } from "@theme-registry/refract";
 import type { MediaDescriptor, MediaVariant } from "@theme-registry/refract";
@@ -38,6 +38,7 @@ import {
   withinRecipes,
   withinOverridesOf,
   orderWithin,
+  classSelector,
 } from "@theme-registry/refract/adapter-kit";
 import type { ModeSelectorOptions } from "@theme-registry/refract/adapter-kit";
 import type { ResolvedComponentClass, ScssAdapterOptions, ScssUnit } from "./types";
@@ -170,6 +171,62 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
           })
           .join(", ");
 
+      /** A colour token in a composed value: its `$variable`, or its resolved value when inlined. */
+      const colorText = (path: string, inline: boolean): string =>
+        inline ? String(safeResolve(path) ?? path) : scssVarName(path, prefix);
+
+      /** A structured shadow or transition token (§15): its layers / parts, or undefined. */
+      const structOf = (ref: Ref | undefined): ShadowLayer[] | TransitionPart[] | undefined =>
+        ref?.struct?.length && !gradientOf(ref) ? (ref.struct as ShadowLayer[] | TransitionPart[]) : undefined;
+
+      /** Compose a shadow (`[inset] x y [blur] [spread] [color]`) or a transition (`property 200ms ease 0ms`),
+       *  the same text the CSS adapter writes, with colours as `$variables` (or resolved when inlined). */
+      const composeStruct = (struct: ShadowLayer[] | TransitionPart[], inline: boolean): string => {
+        const first = struct[0] as object;
+        if ("property" in first) {
+          return (struct as TransitionPart[])
+            .map(part =>
+              [
+                part.property,
+                part.duration != null || part.delay != null ? `${part.duration ?? 0}ms` : undefined,
+                part.timingFunction,
+                part.delay != null ? `${part.delay}ms` : undefined,
+              ]
+                .filter(Boolean)
+                .join(" "),
+            )
+            .join(", ");
+        }
+        return (struct as ShadowLayer[])
+          .map(layer => {
+            const geometry = [layer.offsetX, layer.offsetY, layer.blur, layer.spread];
+            const unit = geometry.find(dim => dim !== undefined && typeof dim !== "number") as { unit: string } | undefined;
+            const len = (dim: ShadowLayer["offsetX"]): string =>
+              dim === undefined ? `0${unit?.unit ?? "px"}` : typeof dim === "number" ? String(dim) : `${dim.value}${dim.unit}`;
+            const parts: string[] = layer.inset ? ["inset"] : [];
+            parts.push(len(layer.offsetX), len(layer.offsetY));
+            if (layer.spread != null) parts.push(len(layer.blur), len(layer.spread));
+            else if (layer.blur != null) parts.push(len(layer.blur));
+            if (layer.color) parts.push(colorText(layer.color, inline));
+            return parts.join(" ");
+          })
+          .join(", ");
+      };
+
+      /** The colour tokens a composed token reads (a gradient's stops, a shadow's layers). */
+      const colorDeps = (ref: Ref | undefined): string[] => [
+        ...(gradientOf(ref)?.flatMap(layer => layer.stops.map(stop => stop.color)) ?? []),
+        ...((structOf(ref) as ShadowLayer[] | undefined)?.map(layer => layer.color) ?? []),
+      ].filter((color): color is string => !!color && color !== "transparent");
+
+      /** `animation.keyframes.<name>` → the emitted keyframe name (`df-spin`), the CSS adapter's. */
+      const KEYFRAME_REF = "animation.keyframes.";
+      const keyframes = model.subsystems.animation?.keyframes ?? {};
+      const keyframeName = (path: string): string | undefined => {
+        const name = path.startsWith(KEYFRAME_REF) ? path.slice(KEYFRAME_REF.length) : undefined;
+        return name !== undefined && keyframes[name] ? `${prefix}-${sanitizeSegment(name)}` : undefined;
+      };
+
       /** A component-local variable's CSS name, from its address (`components.checkbox.on`). */
       const localVar = (address: string): string => scssVarName(address, prefix).replace("$", "--");
       /** Sass reads a `$var` as text inside a custom property or a composite string unless it's interpolated. */
@@ -181,6 +238,10 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
         if (ref.join) return ref.join.map(part => interpolate(part, renderValue(part, inline))).join("");
         if (ref.local !== undefined) return `var(${localVar(ref.local)})`;
         if (ref.ref !== undefined) {
+          const frame = keyframeName(ref.ref);
+          if (frame !== undefined) return frame;
+          const struct = inline ? structOf(tokenMap[ref.ref]) : undefined;
+          if (struct) return applyWrap(composeStruct(struct, true), ref.wrap);
           // §W6b — an external token has no `$var`; reference the parent's CSS variable directly.
           const external = tokenMap[ref.ref]?.external;
           if (external !== undefined) return applyWrap(`var(${external})`, ref.wrap);
@@ -384,25 +445,44 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
       }
 
       // ── Primitives ──
+      /** One token's `$variable: value;` line (composed for a gradient, shadow or transition). */
+      const definitionOf = (path: string): string | undefined => {
+        const ref = tokenMap[path];
+        if (!ref || ref.external !== undefined) return undefined; // §W6b — parent owns the var
+        const gradient = gradientOf(ref);
+        if (gradient) return `${scssVarName(path, prefix)}: ${composeGradient(gradient, false)};`;
+        const struct = structOf(ref);
+        if (struct) return `${scssVarName(path, prefix)}: ${composeStruct(struct, false)};`;
+        const value = safeResolve(path) ?? ref.value;
+        return value === undefined ? undefined : `${scssVarName(path, prefix)}: ${formatTokenValue(path, value)};`;
+      };
+
       const renderVariablesFor = (subsystem: string): string => {
         // Inline bakes values into declarations, so there are no `$variables` to define.
         if (optionInline) return "";
         const prefixDot = `${subsystem}.`;
         const lines: string[] = [];
-        for (const [path, ref] of Object.entries(tokenMap)) {
+        for (const path of Object.keys(tokenMap)) {
           if (!path.startsWith(prefixDot)) continue;
-          if (ref.external !== undefined) continue; // §W6b — parent owns the var; define no `$var`
-          const gradient = gradientOf(ref);
-          if (gradient) {
-            lines.push(`${scssVarName(path, prefix)}: ${composeGradient(gradient, false)};`);
-            continue;
-          }
-          const value = safeResolve(path) ?? ref.value;
-          if (value === undefined) continue;
-          lines.push(`${scssVarName(path, prefix)}: ${formatTokenValue(path, value)};`);
+          const line = definitionOf(path);
+          if (line) lines.push(line);
         }
         return lines.join("\n");
       };
+
+      /** `@keyframes df-spin { … }` for the named keyframes (all of them by default). */
+      const renderKeyframes = (inline: boolean, names: Iterable<string> = Object.keys(keyframes)): string =>
+        [...names]
+          .map(name => {
+            const steps = keyframes[name].steps.map(step => {
+              const decls = Object.entries(step.declarations)
+                .map(([property, ref]) => `${pad(2)}${property}: ${renderValue(ref, inline)};`)
+                .join("\n");
+              return `${pad(1)}${step.stop} {\n${decls}\n${pad(1)}}`;
+            });
+            return `@keyframes ${prefix}-${sanitizeSegment(name)} {\n${steps.join("\n")}\n}`;
+          })
+          .join("\n\n");
 
       const renderRecipeFor = (subsystem: string, group: string, variant: string, inline: boolean): string => {
         const ruleSet = model.subsystems[subsystem]?.ruleSets?.[group]?.[variant];
@@ -417,7 +497,7 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
         if (ruleSet.child) {
           const parent = selectors[subsystem]?.[group]?.[ruleSet.child.of];
           if (!parent) return "";
-          const selector = ruleSet.child.class ? `.${parent} > .${ruleSet.child.class}` : `:where(.${parent} > *)`;
+          const selector = ruleSet.child.class ? `.${parent} > ${classSelector(ruleSet.child.class)}` : `:where(.${parent} > *)`;
           return renderRuleSet(selector, ruleSet.declarations, ruleSet.overrides, inline);
         }
         const cls =
@@ -449,7 +529,8 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
             }
           }
         }
-        return parts.join("\n\n");
+        const frames = renderKeyframes(optionInline);
+        return [frames, ...parts].filter(Boolean).join("\n\n");
       };
 
       const allScss = (): string => [allVariables(), allRecipes()].filter(Boolean).join("\n\n");
@@ -584,8 +665,14 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
             const inline = plan.inline;
 
             const filesByName: Record<string, string[]> = {};
+            const keyframesByFile: Record<string, Set<string>> = {};
             const referencedPaths: string[] = [];
             const seen = new Set<string>();
+            const reference = (path: string): void => {
+              if (seen.has(path)) return;
+              seen.add(path);
+              referencedPaths.push(path);
+            };
 
             for (const [group, ruleSetGroup] of Object.entries(componentRuleSets)) {
               for (const variant of Object.keys(ruleSetGroup)) {
@@ -603,16 +690,21 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
                 const filename = scssName(plan.filename({ group, variant }));
                 (filesByName[filename] ??= []).push(rule);
 
-                if (!inline) {
-                  for (const path of merged.referencedPaths) {
-                    if (!seen.has(path)) {
-                      seen.add(path);
-                      referencedPaths.push(path);
+                for (const path of merged.referencedPaths) {
+                  // A keyframe the part names goes in its file, and the tokens its steps read join the partial.
+                  if (keyframeName(path) !== undefined) {
+                    const name = path.slice(KEYFRAME_REF.length);
+                    (keyframesByFile[filename] ??= new Set()).add(name);
+                    for (const step of keyframes[name].steps) {
+                      for (const ref of Object.values(step.declarations)) if (ref.ref !== undefined && !inline) reference(ref.ref);
                     }
+                  } else if (!inline) {
+                    reference(path);
                   }
                 }
               }
             }
+            for (const [filename, names] of Object.entries(keyframesByFile)) filesByName[filename].push(renderKeyframes(inline, names));
 
             const files: Record<string, string> = {};
             const usesVars = !inline && referencedPaths.length > 0 && plan.variables !== false;
@@ -623,12 +715,17 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
 
             // Tree-shaken variables partial — only the referenced token paths — unless `variables: false`.
             if (!inline && plan.variables !== false) {
+              // A composed token's colours are defined first, so Sass finds them.
+              const defined = new Set<string>();
               const lines: string[] = [];
-              for (const path of referencedPaths) {
-                const value = safeResolve(path) ?? tokenMap[path]?.value;
-                if (value === undefined) continue;
-                lines.push(`${scssVarName(path, prefix)}: ${formatTokenValue(path, value)};`);
-              }
+              const define = (path: string): void => {
+                if (defined.has(path)) return;
+                defined.add(path);
+                colorDeps(tokenMap[path]).forEach(define);
+                const line = definitionOf(path);
+                if (line) lines.push(line);
+              };
+              referencedPaths.forEach(define);
               if (lines.length) files[scssPartial(plan.variables)] = lines.join("\n");
             }
 

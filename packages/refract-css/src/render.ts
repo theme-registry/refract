@@ -151,12 +151,16 @@ export const renderRulesCss = (nodes: CssNode[]): string =>
 const VAR_PATTERN = /var\((--[^)]+)\)/;
 
 /**
- * Build the `var name → resolved literal value` map from a node set's variable blocks: direct
- * literals first, then a second pass resolving one level of `var(--…)` indirection. Shared by
+ * Build the `var name → resolved literal value` map from a node set's base variable blocks: direct
+ * literals first, then `var(--…)` aliases followed to any depth. Shared by
  * `enrichDeclarationsWithRefs` (inline baking) and the `components` non-inline tree-shaken
  * variables file, so both source values the same way (no re-derived formatting).
  */
-export const buildVariableValueMap = (nodes: CssNode[]): Map<string, string> => {
+export const buildVariableValueMap = (allNodes: CssNode[]): Map<string, string> => {
+  // Base values only: the `:root` blocks outside any media query. A mode block (`[data-theme="dark"]`,
+  // `[data-tone="danger"]`) or a breakpoint block re-values a variable under a condition; read here, the
+  // last one written would win and inline output would bake a dark or toned value as the base.
+  const nodes = allNodes.filter(n => n.kind !== "variables" || (n.selector === ":root" && !n.media));
   const variableMap = new Map<string, string>();
   for (const node of nodes) {
     if (node.kind !== "variables") continue;
@@ -165,14 +169,19 @@ export const buildVariableValueMap = (nodes: CssNode[]): Map<string, string> => 
     }
   }
 
-  for (const node of nodes) {
-    if (node.kind !== "variables") continue;
-    for (const [name, value] of Object.entries(node.variables)) {
-      if (variableMap.has(name)) continue;
-      const match = value.match(VAR_PATTERN);
-      if (match) {
-        const resolved = variableMap.get(match[1]);
-        if (resolved) variableMap.set(name, resolved);
+  // Aliases (`var(--a)` → `var(--b)` → literal), to any depth: repeat while a pass resolves something.
+  for (let resolvedOne = true; resolvedOne; ) {
+    resolvedOne = false;
+    for (const node of nodes) {
+      if (node.kind !== "variables") continue;
+      for (const [name, value] of Object.entries(node.variables)) {
+        if (variableMap.has(name)) continue;
+        const match = value.match(VAR_PATTERN);
+        const resolved = match ? variableMap.get(match[1]) : undefined;
+        if (resolved) {
+          variableMap.set(name, resolved);
+          resolvedOne = true;
+        }
       }
     }
   }

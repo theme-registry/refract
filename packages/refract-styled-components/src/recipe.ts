@@ -17,7 +17,7 @@
 import type { MediaDescriptor, MediaVariant } from "@theme-registry/refract";
 import type { Ref, RuleSet, RuleSetGroup, RuleSetOverride, ThemeModel } from "@theme-registry/refract";
 import { orderStateOverrides, resolveMediaQuery, DEFAULT_MEDIA_QUERY } from "./lowering";
-import { conditionSuffixes, elementConditionSuffix, isStateCondition, pseudoSuffixes } from "@theme-registry/refract/adapter-kit";
+import { classSelector, conditionSuffixes, elementConditionSuffix, isStateCondition, pseudoSuffixes } from "@theme-registry/refract/adapter-kit";
 import { themeAccess } from "./identifiers";
 import type { ThemeData } from "./theme-object";
 
@@ -250,7 +250,7 @@ export const childBlocks = (group: Record<string, RuleSet>, parent: string, ctx:
   const out: RecipeNode[] = [];
   for (const ruleSet of Object.values(group)) {
     if (ruleSet.child?.of !== parent) continue;
-    const selector = ruleSet.child.class ? `& > .${ruleSet.child.class}` : ":where(& > *)";
+    const selector = ruleSet.child.class ? `& > ${classSelector(ruleSet.child.class)}` : ":where(& > *)";
     const base = declNodes(ruleSet.declarations, ctx.data);
     if (base.length) out.push({ type: "block", selector, children: base });
     for (const override of ruleSet.overrides) {
