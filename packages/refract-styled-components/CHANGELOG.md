@@ -1,5 +1,13 @@
 # @theme-registry/refract-styled-components
 
+## 0.1.48
+
+### Patch Changes
+
+- efc9cb5: TS output: every emitted module starts with `/// <reference path="./styled.d.ts" />`, so `props.theme` is
+  typed even when an app compiles `theme.ts` on its own (a tsconfig `files` list, or `tsc theme.ts`).
+  - @theme-registry/refract@0.1.48
+
 ## 0.1.47
 
 ### Patch Changes
