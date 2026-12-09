@@ -1078,7 +1078,9 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
                   for (const node of [base, ...conditional]) {
                     for (const [name, value] of Object.entries(node.variables)) {
                       if (!referencedVars.has(name)) continue;
-                      for (const [, dep] of String(value).matchAll(/var\((--[^),\s]+)/g)) {
+                      const deps = /var\((--[^),\s]+)/g;
+                      for (let match = deps.exec(String(value)); match; match = deps.exec(String(value))) {
+                        const dep = match[1];
                         if (referencedVars.has(dep)) continue;
                         referencedVars.add(dep);
                         orderedVarNames.push(dep);
