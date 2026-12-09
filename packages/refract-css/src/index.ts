@@ -13,7 +13,7 @@ import { mergeComponentRuleSet } from "@theme-registry/refract";
 import { toHexColor, toOklchColor } from "@theme-registry/refract/color-math";
 import type { AdapterSpec, PreviewDescriptor, RenderContext, ThemeAdapter, UsageRecipe } from "@theme-registry/refract";
 import { defineAdapter } from "@theme-registry/refract";
-import { FORCED_COLORS_QUERY, forcedColorsFix, modeAttribute, THEME_MODE, withinRecipes } from "@theme-registry/refract/adapter-kit";
+import { FORCED_COLORS_QUERY, forcedColorsFix, isForcedColorsFocus, modeAttribute, THEME_MODE, withinRecipes } from "@theme-registry/refract/adapter-kit";
 import type { CssDeclaration, CssKeyframesNode, CssNode, CssRuleNode, CssVariablesNode } from "./nodes";
 import {
   deriveColorsVariableNodes,
@@ -585,7 +585,10 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
           bySerialized.set(body, selectors);
         }
         if (!bySerialized.size) return "";
-        const rules = [...bySerialized].map(([body, selectors]) => `  ${selectors.join(",\n  ")} {\n${body}\n  }`);
+        // Edges first, focus rings last, so a focused part that also matches an edge rule shows its ring.
+        const groups = [...bySerialized];
+        const ordered = [...groups.filter(([, s]) => !isForcedColorsFocus(s[0])), ...groups.filter(([, s]) => isForcedColorsFocus(s[0]))];
+        const rules = ordered.map(([body, selectors]) => `  ${selectors.join(",\n  ")} {\n${body}\n  }`);
         return `@media ${FORCED_COLORS_QUERY} {\n${rules.join("\n\n")}\n}\n`;
       };
       const withForcedColors = (css: string, nodes: readonly CssNode[]): string => {

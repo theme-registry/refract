@@ -63,7 +63,10 @@ const raw = {
       button: {
         solid: {
           css: { background: ref("colors.accent"), border: "1px solid transparent" },
-          states: [{ state: "focus-visible", css: { boxShadow: ref("effects.shadow.focus"), outline: "none" } }],
+          states: [
+            { state: "focus-visible", css: { boxShadow: ref("effects.shadow.focus"), outline: "none" } },
+            { state: "pressed", css: { background: ref("colors.ring") } },
+          ],
         },
       },
       badge: { solid: { css: { background: ref("colors.accent") } }, dot: { css: { width: "6px" }, states: [{ state: "hover", within: "solid", css: { background: ref("colors.ring") } }] } },
@@ -83,16 +86,18 @@ const emit = async (adapter: Parameters<typeof emitTheme>[0]["adapter"], plan: R
   }
 };
 
+// Edges first, focus rings last: a focused, pressed button matches both at one specificity.
 const BLOCK = `@media (forced-colors: active) {
+  .df-components-button-solid[aria-pressed="true"],
+  .df-components-badge-solid {
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+  }
+
   .df-components-button-solid:focus-visible,
   .df-components-switch-root:has(:focus-visible) .df-components-switch-track {
     outline: 3px solid transparent;
     outline-offset: 0;
-  }
-
-  .df-components-badge-solid {
-    outline: 1px solid transparent;
-    outline-offset: -1px;
   }
 }
 `;
@@ -114,7 +119,10 @@ describe("CSS adapter", () => {
 
   it("each per-component file holds its own fixes", async () => {
     const files = await emit(createCssAdapter({ prefix: "df", forcedColors: true } as never), { type: "components", inline: false, filename: ({ group }: { group: string }) => `${group}.css` });
-    expect(files["button.css"]).toContain("@media (forced-colors: active) {\n  .df-components-button-solid:focus-visible {\n    outline: 3px solid transparent;\n    outline-offset: 0;");
+    expect(files["button.css"]).toContain(
+      "@media (forced-colors: active) {\n  .df-components-button-solid[aria-pressed=\"true\"] {\n    outline: 1px solid transparent;\n    outline-offset: -1px;\n  }\n\n" +
+        "  .df-components-button-solid:focus-visible {\n    outline: 3px solid transparent;\n    outline-offset: 0;\n  }\n}\n",
+    );
     expect(files["badge.css"]).toContain("@media (forced-colors: active) {\n  .df-components-badge-solid {\n    outline: 1px solid transparent;");
     expect(files["variables.css"]).not.toContain("forced-colors");
   });
@@ -130,7 +138,7 @@ describe("SCSS adapter", () => {
 describe("styled-components adapter", () => {
   it("each recipe ends with its own block; a `within` rule's fix follows it", async () => {
     const theme = (await emit(createStyledComponentsAdapter({ prefix: "df", forcedColors: true } as never), { type: "single" }))["theme.ts"];
-    expect(theme).toMatch(/export const componentsButtonSolid = css`[\s\S]*?  @media \(forced-colors: active\) \{\n    &:focus-visible \{\n      outline: 3px solid transparent;\n      outline-offset: 0;\n    \}\n  \}\n`;/);
+    expect(theme).toMatch(/export const componentsButtonSolid = css`[\s\S]*?  @media \(forced-colors: active\) \{\n    &\[aria-pressed="true"\] \{\n      outline: 1px solid transparent;\n      outline-offset: -1px;\n    \}\n    &:focus-visible \{\n      outline: 3px solid transparent;\n      outline-offset: 0;\n    \}\n  \}\n`;/);
     expect(theme).toMatch(/export const componentsBadgeSolid = css`[\s\S]*?  @media \(forced-colors: active\) \{\n    outline: 1px solid transparent;\n    outline-offset: -1px;\n  \}\n`;/);
     expect(theme).toMatch(/export const componentsSwitchTrack = css`[\s\S]*?  @media \(forced-colors: active\) \{\n    \.df-components-switch-root:has\(:focus-visible\) & \{\n      outline: 3px solid transparent;/);
     const off = (await emit(createStyledComponentsAdapter({ prefix: "df" } as never), { type: "single" }))["theme.ts"];
