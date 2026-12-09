@@ -150,10 +150,14 @@ const scanContent = (
       } catch {
         continue; // a folder, or a file that went away
       }
+      // Every word keeps a class; only a word that isn't a Sass / Less variable, an at-rule or a
+      // mixin (`$df-…`, `@df-…`, `@include df-…`) can be warned about as an unknown utility.
       const own = new Set<string>();
-      for (const word of text.split(/[^A-Za-z0-9_-]+/)) {
-        if (!word) continue;
+      for (const match of text.matchAll(/(^|[^A-Za-z0-9_-])([A-Za-z0-9_-]+)/g)) {
+        const [, before, word] = match;
         words.add(word);
+        if (before === "$" || before === "@") continue;
+        if (/@(?:include|mixin|extend)\s*$/.test(text.slice(Math.max(0, match.index - 16), match.index + before.length))) continue;
         own.add(word);
       }
       byFile.set(file, own);
@@ -181,7 +185,8 @@ const UNKNOWN_SHOWN = 10;
  * §28 — words in the scanned files that look like this theme's utility classes but aren't any class
  * it has (a typo, or a token the theme lacks): one warning per file. "Look like" is the namespace the
  * utility classes share (`df-`), skipped when their names don't share one. A word that is any class of
- * the theme, one the emitted files declare (`.df-cq-card`), or a keyframe name is not reported.
+ * the theme, one the emitted files declare (`.df-cq-card`), a keyframe name, or a variable (`--df-…`,
+ * `$df-…`, `@df-…`) is not reported.
  */
 const unknownUtilityWarnings = (
   byFile: Map<string, Set<string>>,
