@@ -75,6 +75,17 @@ describe("shortNames()", () => {
     );
   });
 
+  it("short names for blur and motion", () => {
+    const theme = {
+      ...raw,
+      effects: { blur: { base: 8, variants: { sm: 4 } }, transitions: { base: { property: "opacity", duration: 150 } } },
+      animation: { duration: { base: 200, variants: { fast: 100 } }, easing: { base: "ease-out" }, delay: { base: 0, variants: { short: 50 } } },
+      utilities: { effects: { families: ["blur", "backdrop-blur"] }, motion: { keywords: true } },
+    };
+    const names = (cssOf(shortNames(), theme).match(/\.df-[\w-]+/g) ?? []).map(n => n.slice(1));
+    expect(names).toEqual(expect.arrayContaining(["df-blur", "df-blur-sm", "df-backdrop-blur-sm", "df-transition", "df-transition-none", "df-duration-fast", "df-ease", "df-delay-short"]));
+  });
+
   it("`rename` and `recipes: false`", () => {
     const css = cssOf(shortNames({ recipes: false, rename: { "padding-x": "pi" } }));
     expect(css).toContain(".df-pi-lg {");
