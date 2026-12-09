@@ -80,6 +80,12 @@ export type StyledComponentsAdapterOptions = {
    * Give every adapter of a theme the same prefix. Default none.
    */
   modePrefix?: string;
+  /**
+   * §30 — end each recipe with a `@media (forced-colors: active)` block for Windows High Contrast, as the
+   * CSS adapter's `forcedColors` does: an edge for a recipe that paints a background with no border or
+   * outline, a transparent outline for a focus ring drawn with a box-shadow. Off by default.
+   */
+  forcedColors?: boolean;
 };
 
 const isValidIdentifier = (name: string): boolean => /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name);
@@ -148,7 +154,7 @@ export const createStyledComponentsAdapter = (
         ...buildThemeData(model, ctx.resolve, { varToken: resolveNaming({ prefix: options.prefix }).varToken, scheme, modes, backPaths: keyframeRefs }),
         keyframeNames,
       };
-      const recipeCtx: RecipeContext = { model, media, data, scheme, prefers: PREFERS, modes };
+      const recipeCtx: RecipeContext = { model, media, data, scheme, prefers: PREFERS, modes, forcedColors: options.forcedColors ?? false };
       const readThemeValue = (tree: Record<string, Record<string, unknown>>, path: string): unknown => {
         const { subsystem, key } = themeAccess(path);
         return tree[subsystem]?.[key];

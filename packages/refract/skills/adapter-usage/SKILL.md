@@ -66,7 +66,9 @@ Options are passed when constructing the adapter, never as CLI flags. The common
   override hook), `layer: string | boolean | { name, order }` (wrap every emitted file in one `@layer`
   for deterministic precedence under app CSS; `order` writes the order statement, for an app's own theme
   only), `reducedMotion: true` (append a `prefers-reduced-motion` reduce block in the file with the
-  animations; not with `components` emit). Both off by default (byte-identical). `modePrefix` (all CSS-family
+  animations; not with `components` emit), `forcedColors: true` (append a `@media (forced-colors: active)`
+  block for Windows High Contrast, derived from the recipes; also on SCSS and styled-components). All off
+  by default (byte-identical). `modePrefix` (all CSS-family
   adapters) prefixes mode attributes (`data-df-tone`); use the same one on every adapter.
 - **styled-components** — `language: "ts" | "js"`, `emit: "single" | "split"`,
   `scheme: "media" | "attribute" | "both"` (dark realization), `helpers: ["color-math"]`,

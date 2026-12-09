@@ -13,7 +13,7 @@ import { mergeComponentRuleSet } from "@theme-registry/refract";
 import { toHexColor, toOklchColor } from "@theme-registry/refract/color-math";
 import type { AdapterSpec, PreviewDescriptor, RenderContext, ThemeAdapter, UsageRecipe } from "@theme-registry/refract";
 import { defineAdapter } from "@theme-registry/refract";
-import { modeAttribute, THEME_MODE, withinRecipes } from "@theme-registry/refract/adapter-kit";
+import { FORCED_COLORS_QUERY, forcedColorsFix, modeAttribute, THEME_MODE, withinRecipes } from "@theme-registry/refract/adapter-kit";
 import type { CssDeclaration, CssKeyframesNode, CssNode, CssRuleNode, CssVariablesNode } from "./nodes";
 import {
   deriveColorsVariableNodes,
@@ -109,6 +109,15 @@ export type CssAdapterOptions = {
    * `!important` behaves predictably. Applies to single-file emit and the runtime `theme.css` surface.
    */
   reducedMotion?: boolean;
+  /**
+   * §30 — append a `@media (forced-colors: active)` block for Windows High Contrast, which drops
+   * backgrounds and box-shadows: a recipe rule that paints a background with no border or outline gets a
+   * transparent 1px outline inset by 1px (an edge, no layout shift); a focus rule whose ring is a box-shadow
+   * gets a transparent outline as wide as the ring (High Contrast paints both in the system colour). Written
+   * outside any `layer`, in every file that holds recipe rules (each per-component file holds its own).
+   * Globals and utility classes are left alone. Off by default (byte-identical).
+   */
+  forcedColors?: boolean;
   /**
    * General modes — an optional prefix for the mode attributes, against clashes with other `data-`
    * attributes: `"df"` → `[data-df-size="sm"]`, and `[data-df-theme="dark"]` for the theme mode. Off by
@@ -553,6 +562,36 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
       // The reduce block sits outside the layer, so its `!important` behaves predictably.
       const withReducedMotion = (css: string): string =>
         reducedMotion ? `${css.trimEnd()}${css.trim() ? "\n\n" : ""}${REDUCED_MOTION_BLOCK}` : css;
+      // §30 — the forced-colors block for the given rules, outside the layer. Rules with one fix share a
+      // selector list. Globals, utilities and rules under a media query are left alone.
+      const forcedColors = options.forcedColors ?? false;
+      const globalsNodes = new Set<CssNode>(lowered.globals?.recipeNodes ?? []);
+      // A declaration's literal, for the check: its resolved value, else its `var()`s read off the base values.
+      let baseValues: Map<string, string> | undefined;
+      const literalOf = (decl: CssDeclaration): string => {
+        if (decl.resolved !== undefined) return String(decl.resolved);
+        baseValues ??= buildVariableValueMap(Object.values(lowered).flatMap(sub => sub?.variableNodes ?? []));
+        return String(decl.value).replace(/var\((--[^),\s]+)\)/g, (match, name: string) => baseValues!.get(name) ?? match);
+      };
+      const forcedColorsBlock = (nodes: readonly CssNode[]): string => {
+        const bySerialized = new Map<string, string[]>();
+        for (const node of nodes) {
+          if (node.kind !== "rule" || node.media || isUtility(node) || globalsNodes.has(node)) continue;
+          const fix = forcedColorsFix(node.selector, node.declarations.map(d => ({ property: d.property, value: d.value, resolved: literalOf(d) })));
+          if (!fix.length) continue;
+          const body = fix.map(d => `    ${d.property}: ${d.value};`).join("\n");
+          const selectors = bySerialized.get(body) ?? [];
+          if (!selectors.includes(node.selector)) selectors.push(node.selector);
+          bySerialized.set(body, selectors);
+        }
+        if (!bySerialized.size) return "";
+        const rules = [...bySerialized].map(([body, selectors]) => `  ${selectors.join(",\n  ")} {\n${body}\n  }`);
+        return `@media ${FORCED_COLORS_QUERY} {\n${rules.join("\n\n")}\n}\n`;
+      };
+      const withForcedColors = (css: string, nodes: readonly CssNode[]): string => {
+        const block = forcedColors ? forcedColorsBlock(nodes) : "";
+        return block ? `${css.trimEnd()}${css.trim() ? "\n\n" : ""}${block}` : css;
+      };
 
       // ── Delivery-mode CSS rendering (default / inline) ──
       const renderCss = (nodes: CssNode[], keep: (node: CssNode) => boolean = () => true): string => {
@@ -582,7 +621,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
       };
       // The whole document: the theme, then the utilities; layered, then the reduced-motion block.
       const renderDoc = (nodes: CssNode[]): string =>
-        withReducedMotion(layerDoc(renderCss(nodes, node => !isUtility(node)), renderCss(nodes, isUtility)));
+        withReducedMotion(withForcedColors(layerDoc(renderCss(nodes, node => !isUtility(node)), renderCss(nodes, isUtility)), nodes));
 
       // ── classes: subsystem → group → variant → className. Recipe subsystems map to the plain
       //    class string; the composition subsystem maps to `{ className, classList }` (referenced
@@ -911,8 +950,8 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
             const utilityRules = renderRulesCss(nodes.filter(isUtility));
             // `utilities` names the utility classes' own file; without it they end the styles file.
             const files: Record<string, string> = plan.utilities
-              ? { [plan.file]: withReducedMotion(layerFile(themeRules)), ...(utilityRules ? { [plan.utilities]: layerFile(utilityRules, "utilities") } : {}) }
-              : { [plan.file]: withReducedMotion(layerDoc(themeRules, utilityRules)) };
+              ? { [plan.file]: withReducedMotion(withForcedColors(layerFile(themeRules), nodes)), ...(utilityRules ? { [plan.utilities]: layerFile(utilityRules, "utilities") } : {}) }
+              : { [plan.file]: withReducedMotion(withForcedColors(layerDoc(themeRules, utilityRules), nodes)) };
             return { files: { ...files, [plan.variables]: layerFile(renderVariablesCss(nodes)) } };
           }
 
@@ -929,7 +968,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
               const variablesCss = renderVariablesCss(sub.variableNodes);
               const stylesCss = renderRulesCss(sub.recipeNodes);
               if (variablesCss) files[plan.filename(key, "variables")] = layerFile(variablesCss);
-              if (stylesCss) files[plan.filename(key, "styles")] = layerFile(stylesCss, key === "utilities" ? "utilities" : "theme");
+              if (stylesCss) files[plan.filename(key, "styles")] = withForcedColors(layerFile(stylesCss, key === "utilities" ? "utilities" : "theme"), sub.recipeNodes);
             }
             if (reducedMotion) {
               const motion = plan.filename("animation", "styles");
@@ -986,6 +1025,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
               //    variant's `referencedPaths`), so every emitted `var(--…)` resolves. Load-order
               //    contract — NO `@import`. ──
               const filesByName: Record<string, string[]> = {};
+              const rulesByName: Record<string, CssNode[]> = {};
               const orderedVarNames: string[] = [];
               const referencedVars = new Set<string>();
 
@@ -998,6 +1038,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
 
                   const ruleNodes = lowerMergedRuleSet(merged, { selector, media, pathToVar: globalPathToVar, containers: ctx.containers, modes, withinOwners: withinOwnersOf(group) });
                   (filesByName[filename] ??= []).push(renderToCssString(ruleNodes));
+                  (rulesByName[filename] ??= []).push(...ruleNodes);
 
                   // Tree-shake set: referenced token paths → var names, stable first-appearance order.
                   for (const path of merged.referencedPaths) {
@@ -1031,7 +1072,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
               }
 
               const files: Record<string, string> = {};
-              for (const [name, parts] of Object.entries(filesByName)) files[name] = layerFile(parts.join("\n\n"));
+              for (const [name, parts] of Object.entries(filesByName)) files[name] = withForcedColors(layerFile(parts.join("\n\n")), rulesByName[name] ?? []);
 
               // The utility classes' own file (§28), its variables joining the tree-shaken file.
               if (plan.utilities && utilityNodes.size) {
@@ -1118,6 +1159,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
             // Variants returning the same filename concatenate into that one file — so a per-group
             // `filename` fn bundles (buttons → buttons.css), and `() => "components.css"` collapses all.
             const filesByName: Record<string, string[]> = {};
+            const inlinedByName: Record<string, CssNode[]> = {};
             for (const [group, ruleSetGroup] of Object.entries(componentRuleSets)) {
               for (const variant of Object.keys(ruleSetGroup)) {
                 const selector = lowered.components?.selectors[group]?.[variant];
@@ -1147,6 +1189,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
 
                 const filename = plan.filename({ group, variant });
                 (filesByName[filename] ??= []).push(renderToCssString(inlined));
+                (inlinedByName[filename] ??= []).push(...inlined);
               }
             }
 
@@ -1165,7 +1208,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
             }
 
             const files: Record<string, string> = {};
-            for (const [name, parts] of Object.entries(filesByName)) files[name] = layerFile(parts.join("\n\n"));
+            for (const [name, parts] of Object.entries(filesByName)) files[name] = withForcedColors(layerFile(parts.join("\n\n")), inlinedByName[name] ?? []);
             // The utility classes' own file (§28), values baked like the components'.
             if (plan.utilities && utilityNodes.size) {
               const baked = [...utilityNodes].filter((n): n is CssRuleNode => n.kind === "rule").map(n => ({ ...n, declarations: n.declarations.map(d => ({ ...d })) }));
