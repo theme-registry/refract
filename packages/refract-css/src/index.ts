@@ -442,10 +442,29 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
       // ── Utility classes (§28): one class per token and family, generated in core. Lowered last, so
       //    their refs resolve against every subsystem's variables; written last, so they follow the
       //    components in the cascade. ──
+      //    Named through the `utility` kind (short names); a build's `content` scan drops unused ones.
       const utilities = model.subsystems.utilities;
       if (utilities) {
-        const { recipeNodes, selectors } = lowerRecipes("utilities", utilities.ruleSets ?? {}, globalPathToVar);
-        for (const node of recipeNodes) if (node.kind === "rule" && node.media) node.shareMedia = true;
+        const recipeNodes: CssRuleNode[] = [];
+        const selectors: Record<string, Record<string, string>> = {};
+        for (const [group, ruleSetGroup] of Object.entries(utilities.ruleSets ?? {})) {
+          const nameOf = (variant: string): string =>
+            namer.className("utility", "utilities", group, variant, ruleSetGroup[variant]?.utility);
+          const kept = Object.fromEntries(
+            Object.entries(ruleSetGroup).filter(([variant]) => !ctx.keepClass || ctx.keepClass(nameOf(variant))),
+          );
+          if (!Object.keys(kept).length) continue;
+          const { nodes, variants } = lowerRecipeGroup(kept, {
+            media,
+            selectorBuilder: variant => `.${nameOf(variant)}`,
+            pathToVar: globalPathToVar,
+            containers: ctx.containers,
+            modes,
+          });
+          for (const node of nodes) if (node.kind === "rule" && node.media) node.shareMedia = true;
+          recipeNodes.push(...(nodes as CssRuleNode[]));
+          selectors[group] = variants;
+        }
         lowered.utilities = { variableNodes: [], recipeNodes, selectors };
       }
 

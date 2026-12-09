@@ -50,6 +50,11 @@
       "import": "./dist/adapter-kit.esm.js",
       "require": "./dist/adapter-kit.cjs.js"
     },
+    "./naming": {
+      "types": "./dist/naming.d.ts",
+      "import": "./dist/naming.esm.js",
+      "require": "./dist/naming.cjs.js"
+    },
     "./color-math": {
       "types": "./dist/subsystems/colors/utils.d.ts",
       "import": "./dist/color-math.esm.js",

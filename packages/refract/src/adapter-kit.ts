@@ -72,14 +72,22 @@ export type VarNamer = (path: string) => string;
  * (distinct addresses must yield distinct names — a duplicate throws), and a **valid identifier**
  * (the result is run through {@link sanitizeSegment}).
  */
+/** What a utility class is made of (§28): its family, its token's name, and the state or breakpoint it adds. */
+export type UtilityAddress = { family: string; token: string; state?: string; breakpoint?: string };
+
+/** The kinds of class a naming override can rename. */
+export type ClassKind = "recipe" | "container" | "columns" | "utility";
+
 export type NamingOverrides = {
   /**
    * Remap a recipe class (`kind: "recipe"`), a container-context utility (`kind: "container"`,
-   * the `-cq-<name>` class) or the layout column grid (`kind: "columns"`, `<classToken>-columns`). `address.variant` is the recipe variant, or — for a container — its
-   * name. Return `defaults.name` to keep the built-in name for the kinds you don't care about.
+   * the `-cq-<name>` class), the layout column grid (`kind: "columns"`, `<classToken>-columns`) or a
+   * utility class (`kind: "utility"`, with `address.utility` = its family, token, state, breakpoint).
+   * `address.variant` is the recipe variant, or — for a container — its name. Return `defaults.name`
+   * to keep the built-in name for the kinds you don't care about.
    */
   className?(
-    address: { kind: "recipe" | "container" | "columns"; subsystem: string; group: string; variant: string },
+    address: { kind: ClassKind; subsystem: string; group: string; variant: string; utility?: UtilityAddress },
     defaults: { classToken: string; name: string },
   ): string;
   /**
@@ -106,10 +114,11 @@ export interface AdapterNamer {
   variableName: VarNamer;
   /** A recipe or container-context class → its (possibly overridden) class name. */
   className(
-    kind: "recipe" | "container" | "columns",
+    kind: ClassKind,
     subsystem: string,
     group: string,
     variant: string,
+    utility?: UtilityAddress,
   ): string;
 }
 
@@ -176,7 +185,7 @@ export const createNamer = (naming: AdapterNaming, overrides?: NamingOverrides):
       trackVar(name, path);
       return name;
     },
-    className: (kind, subsystem, group, variant) => {
+    className: (kind, subsystem, group, variant, utility) => {
       const def =
         kind === "container"
           ? `${naming.classToken}-cq-${sanitizeSegment(variant)}`
@@ -189,7 +198,7 @@ export const createNamer = (naming: AdapterNaming, overrides?: NamingOverrides):
         return def;
       }
       const raw = overrides.className(
-        { kind, subsystem, group, variant },
+        utility ? { kind, subsystem, group, variant, utility } : { kind, subsystem, group, variant },
         { classToken: naming.classToken, name: def },
       );
       const name = sanitizeSegment(raw);
