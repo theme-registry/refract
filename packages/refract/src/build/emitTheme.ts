@@ -16,7 +16,7 @@
  *    source via `VENDOR_HELPERS`. Explicit opt-in — a target names which it wants; never auto-emitted.
  */
 import type { RefractWarning } from "../core/modes";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { globSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { ThemeAdapter, Emit } from "../core/ThemeAdapter";
 import type { RawTheme } from "../core/rawTheme";
@@ -109,6 +109,41 @@ export interface EmitThemeOptions {
   readonly preview?: boolean | PreviewConfig;
   /** A first-line comment naming the package and version in every emitted stylesheet and module. Off by default. */
   readonly banner?: BannerConfig;
+  /**
+   * Utility classes (§28): globs of the app's files (`"src/**\/*.{html,tsx}"`). Only the utility classes
+   * whose names appear in them are written. Absent ⇒ every utility class the theme declares.
+   */
+  readonly content?: readonly string[];
+  /** Utility class names kept whatever `content` finds — classes an app builds at run time. */
+  readonly keep?: readonly string[];
+  /** The folder `content` globs are read from. Defaults to the working directory. */
+  readonly contentRoot?: string;
+}
+
+/**
+ * The utility classes a build keeps (§28): every word in the `content` files, plus `keep`. A class
+ * name is a run of letters, digits, `-` and `_`, so a word match is exact: `df-p-md` in
+ * `class="df-p-md df-bg-accent"` is kept, `df-p` alone isn't.
+ */
+export function utilityFilter(
+  content: readonly string[] | undefined,
+  keep: readonly string[] | undefined,
+  root: string = process.cwd(),
+): ((name: string) => boolean) | undefined {
+  if (!content && !keep) return undefined;
+  const words = new Set<string>(keep ?? []);
+  for (const pattern of content ?? []) {
+    for (const file of globSync(pattern, { cwd: root })) {
+      let text: string;
+      try {
+        text = readFileSync(resolve(root, file), "utf8");
+      } catch {
+        continue; // a folder, or a file that went away
+      }
+      for (const word of text.split(/[^A-Za-z0-9_-]+/)) if (word) words.add(word);
+    }
+  }
+  return name => words.has(name);
 }
 
 export interface EmitThemeResult {
@@ -121,6 +156,7 @@ export interface EmitThemeResult {
 
 export async function emitTheme(options: EmitThemeOptions): Promise<EmitThemeResult> {
   const { raw, adapter, outDir, helpers = [], emit, media: mediaConfig, units, baseFontSize, guide, preview, banner } = options;
+  const keepClass = utilityFilter(options.content, options.keep, options.contentRoot);
   const bannerLine = bannerText(banner, outDir);
   const withBanner = (name: string, contents: string): string =>
     bannerLine && BANNER_FILE.test(name) ? `${bannerLine}\n${contents}` : contents;
@@ -134,7 +170,7 @@ export async function emitTheme(options: EmitThemeOptions): Promise<EmitThemeRes
     mediaQueryString(o, resolveMediaConfig(mediaConfig)),
   );
   const containers = buildContainerDescriptors(theme.model.containers, mediaConfig);
-  const bound = adapter.bind(theme.model, { media, containers, resolve: theme.resolveToken });
+  const bound = adapter.bind(theme.model, { media, containers, resolve: theme.resolveToken, ...(keepClass ? { keepClass } : {}) });
 
   if (!bound.emit) {
     throw new Error(`Adapter "${adapter.name}" does not implement emit(); it cannot build to disk.`);

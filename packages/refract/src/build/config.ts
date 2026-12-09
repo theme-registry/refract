@@ -59,6 +59,13 @@ export interface EmitTarget {
    * sets them; a string is the exact text. Off by default (the output doesn't change).
    */
   readonly banner?: BannerConfig;
+  /**
+   * Utility classes (§28): globs of the app's files, relative to the config file. Only the utility
+   * classes found in them are written. Absent ⇒ every utility class the theme declares.
+   */
+  readonly content?: readonly string[];
+  /** Utility class names to keep whatever `content` finds (classes built at run time). */
+  readonly keep?: readonly string[];
 }
 
 /** The `theme.config` shape: the raw theme + one or more emit targets. */

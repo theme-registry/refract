@@ -38,6 +38,8 @@ export interface BuildOptions {
   readonly target?: string;
   /** `--out` override — replaces the selected target's outDir. */
   readonly out?: string;
+  /** `--content` — globs (from the working directory) whose utility classes every target keeps. */
+  readonly content?: readonly string[];
 }
 
 export interface BuildTargetSummary {
@@ -156,6 +158,9 @@ export async function runBuild(options: BuildOptions = {}): Promise<BuildResult>
         guide: target.guide,
         preview: target.preview,
         banner: target.banner,
+        content: options.content ?? target.content,
+        keep: target.keep,
+        contentRoot: options.content ? cwd : configDir,
       }));
     const result = await emitWith(config.raw, outDir);
     summaries.push({
