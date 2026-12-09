@@ -181,7 +181,12 @@ export const buildScEmit = (inputs: ScEmitInputs): EmitOutput => {
 
   // Not `theme.d.ts`: TypeScript skips a `.d.ts` beside a `.ts` of the same name, so the augmentation
   // never loaded when an app compiled `theme.ts` itself.
-  if (inputs.language === "ts") files["styled.d.ts"] = themeDts();
+  if (inputs.language === "ts") {
+    // Every module points at the augmentation, so `props.theme` is typed even when an app's compile
+    // names only `theme.ts` (a `files` list, or `tsc theme.ts`), not the whole folder.
+    for (const name of Object.keys(files)) files[name] = `/// <reference path="./styled.d.ts" />\n${files[name]}`;
+    files["styled.d.ts"] = themeDts();
+  }
 
   // A `js` emit writes `.js` module names (the source is plain JS — no annotations are generated).
   if (inputs.language === "js") {
