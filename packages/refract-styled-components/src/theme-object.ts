@@ -8,13 +8,11 @@
  * live JS object for the runtime `theme` (recipes read it from styled-components context) and an
  * object-literal source string for `emit()`.
  *
- * Structured compound tokens (§15 shadow / transition `Ref.struct`) are **skipped** — the SC adapter's
- * structured composition is deferred, exactly as the prior stylesheet lane skipped their `:root` vars.
- * A gradient (§27) is the exception: it composes to a CSS string with its stop colours resolved, and
- * again per appearance mode when one of those colours changes.
+ * Structured tokens (§15 shadow / transition, §27 gradient) compose to the CSS adapter's text with
+ * their colours resolved, and again per appearance mode when one of those colours changes.
  */
-import type { GradientLayer, ThemeModel, Ref, Literal } from "@theme-registry/refract";
-import { modeAttribute, splitMode, varNameFromPath, RESET_MODE_VALUE, THEME_MODE } from "@theme-registry/refract/adapter-kit";
+import type { StructuredValue, ThemeModel, Ref, Literal } from "@theme-registry/refract";
+import { composeEffect, effectColors, modeAttribute, splitMode, varNameFromPath, RESET_MODE_VALUE, THEME_MODE } from "@theme-registry/refract/adapter-kit";
 import type { ModeSelectorOptions } from "@theme-registry/refract/adapter-kit";
 import { themeKey } from "./identifiers";
 import { PREFERS, schemeRealizations, type SchemeOption } from "./scheme";
@@ -31,7 +29,7 @@ export interface ThemeData {
   readonly modes: ModesTree;
   /** The mode names present (`["dark"]`), in first-seen order. */
   readonly modeNames: string[];
-  /** Every dotted token path that made it into the tree (non-struct) — recipe refs check membership. */
+  /** Every dotted token path that made it into the tree — recipe refs check membership. */
   readonly tokenPaths: Set<string>;
   /** `mode → set of dotted token paths that carry an override` — the recipe scheme block reads this. */
   readonly modeOverridePaths: Record<string, Set<string>>;
@@ -46,6 +44,8 @@ export interface ThemeData {
   readonly modeVars: Record<string, Record<string, ThemeLiteral>>;
   /** The CSS variable of a component-local variable's address (`components.checkbox.on`). */
   readonly localVar: (address: string) => string;
+  /** `animation.keyframes.<name>` → the emitted keyframe name (`dt-spin`), set by the adapter. */
+  readonly keyframeNames?: ReadonlyMap<string, string>;
 }
 
 /** What {@link buildThemeData} needs to name and realize variable-backed tokens. */
@@ -56,39 +56,14 @@ export interface ThemeDataOptions {
   readonly scheme: SchemeOption;
   /** The mode-attribute prefix (`modePrefix`). */
   readonly modes?: ModeSelectorOptions;
+  /** Token paths read outside a recipe (a keyframe's colours): a theme-moded one reads a CSS variable,
+   *  so a `@keyframes` in the GlobalStyle follows the theme mode. */
+  readonly backPaths?: readonly string[];
 }
 
-/** A structured gradient token (§27) — its layers carry `stops`. */
-const gradientOf = (ref: Ref): GradientLayer[] | undefined => {
-  const first = ref.struct?.[0] as { stops?: unknown } | undefined;
-  return first && typeof first === "object" && Array.isArray(first.stops) ? (ref.struct as GradientLayer[]) : undefined;
-};
-
-/** Compose a gradient to CSS text with each stop colour looked up by `colorOf` (a resolved literal). */
-const composeGradient = (layers: GradientLayer[], colorOf: (path: string) => string): string =>
-  layers
-    .map(layer => {
-      const at = layer.position ? `at ${layer.position[0]}% ${layer.position[1]}%` : undefined;
-      const lead =
-        layer.type === "linear"
-          ? `${layer.angle ?? 180}deg`
-          : layer.type === "radial"
-            ? [layer.shape, at].filter(Boolean).join(" ")
-            : [layer.angle !== undefined ? `from ${layer.angle}deg` : undefined, at].filter(Boolean).join(" ");
-      const stops = layer.stops.map(stop => {
-        const color = stop.color === "transparent" ? stop.color : colorOf(stop.color);
-        return stop.at !== undefined ? `${color} ${stop.at}%` : color;
-      });
-      return `${layer.type}-gradient(${[lead, ...stops].filter(Boolean).join(", ")})`;
-    })
-    .join(", ");
-
-/** Format one token `Ref` to its theme-object literal. Returns `undefined` for a structured token
- *  (skipped) — except a gradient, which composes to a string with its stop colours resolved. */
+/** Format one token `Ref` to its theme-object literal: a structured token composes with its colours resolved. */
 const formatValue = (ref: Ref, path: string, resolve: (path: string) => Literal): ThemeLiteral | undefined => {
-  const gradient = gradientOf(ref);
-  if (gradient) return composeGradient(gradient, color => String(resolve(color)));
-  if (ref.struct !== undefined) return undefined;
+  if (ref.struct?.length) return composeEffect(ref.struct, color => String(resolve(color)));
   if (ref.external !== undefined) return `var(${ref.external})`; // §W6b — the theme entry IS the parent var
 
   const raw: Literal = ref.value !== undefined ? ref.value : resolve(path);
@@ -115,19 +90,18 @@ export const buildThemeData = (
   // an alias can follow its target's mode values below (the theme object holds values, not links).
   const locations = new Map<string, { subsystem: string; key: string }>();
   const aliases: Array<{ subsystem: string; key: string; path: string; target: string }> = [];
-  const gradients: Array<{ subsystem: string; key: string; path: string; layers: GradientLayer[] }> = [];
+  const composed: Array<{ subsystem: string; key: string; path: string; struct: StructuredValue }> = [];
   /** Non-theme mode overrides (`tone.danger`), realized as CSS variables below. */
   const toned: Array<{ mode: string; path: string; ref: Ref; value: ThemeLiteral }> = [];
 
   const put = (subsystem: string, key: string, path: string, ref: Ref): void => {
     const value = formatValue(ref, path, resolve);
-    if (value === undefined) return; // structured token — deferred
+    if (value === undefined) return;
     (tree[subsystem] ??= {})[key] = value;
     tokenPaths.add(path);
     locations.set(path, { subsystem, key });
     if (isAliasRef(ref)) aliases.push({ subsystem, key, path, target: ref.ref });
-    const layers = gradientOf(ref);
-    if (layers) gradients.push({ subsystem, key, path, layers });
+    if (ref.struct?.length) composed.push({ subsystem, key, path, struct: ref.struct });
   };
 
   for (const [subsystem, sub] of Object.entries(model.subsystems)) {
@@ -188,24 +162,24 @@ export const buildThemeData = (
     }
   }
 
-  // A gradient holds resolved colours, so in each mode where one of its stop colours changes, it is
-  // composed again from that mode's colours (the rest keep their base value).
+  // A composed token (gradient, shadow) holds resolved colours, so in each mode where one of its
+  // colours changes, it is composed again from that mode's colours (the rest keep their base value).
   for (const mode of modeNames) {
-    for (const gradient of gradients) {
+    for (const token of composed) {
       const modeColor = (path: string): ThemeLiteral | undefined => {
         const at = locations.get(path);
         return at ? modes[mode]?.[at.subsystem]?.[at.key] : undefined;
       };
-      const stops = gradient.layers.flatMap(layer => layer.stops.map(stop => stop.color));
-      if (!stops.some(color => modeColor(color) !== undefined)) continue;
-      const value = composeGradient(gradient.layers, color => String(modeColor(color) ?? resolve(color)));
-      ((modes[mode] ??= {})[gradient.subsystem] ??= {})[gradient.key] = value;
-      (modeOverridePaths[mode] ??= new Set()).add(gradient.path);
+      if (!effectColors(token.struct).some(color => modeColor(color) !== undefined)) continue;
+      const value = composeEffect(token.struct, color => String(modeColor(color) ?? resolve(color)));
+      ((modes[mode] ??= {})[token.subsystem] ??= {})[token.key] = value;
+      (modeOverridePaths[mode] ??= new Set()).add(token.path);
     }
   }
 
   const modeVars: Record<string, Record<string, ThemeLiteral>> = {};
-  const modeCss = toned.length ? variableBacking(toned, { tree, modes, modeNames, locations, aliases, modeOverridePaths, modeVars }, options) : "";
+  const backPaths = (options.backPaths ?? []).filter(path => modeNames.some(m => modeOverridePaths[m]?.has(path)));
+  const modeCss = toned.length || backPaths.length ? variableBacking(toned, backPaths, { tree, modes, modeNames, locations, aliases, modeOverridePaths, modeVars }, options) : "";
   return { tree, modes, modeNames, tokenPaths, modeOverridePaths, modeCss, modeVars, localVar: address => varNameFromPath(options.varToken, address) };
 };
 
@@ -218,6 +192,7 @@ export const buildThemeData = (
  */
 const variableBacking = (
   toned: Array<{ mode: string; path: string; ref: Ref; value: ThemeLiteral }>,
+  backPaths: readonly string[],
   data: {
     tree: ThemeTree;
     modes: ModesTree;
@@ -249,6 +224,7 @@ const variableBacking = (
     back(entry.path);
     if (targets[i]) back(targets[i]!);
   });
+  backPaths.forEach(back);
   const varOf = (path: string): string => `var(${name(path)}, ${backed.get(path)})`;
 
   // Theme values of the backed theme-moded tokens move from `modes` (recipe re-reads) to variable blocks.

@@ -12,7 +12,7 @@
 import { RefractError } from "./core/errors";
 import { collectWithin } from "./core/within";
 import { orderStateOverrides } from "./core/states";
-import type { RuleSetGroup, RuleSetOverride } from "./core/model";
+import type { GradientLayer, RuleSetGroup, RuleSetOverride, ShadowLayer, StructuredValue, TransitionPart } from "./core/model";
 
 /** Kebab/underscore-safe identifier segment. */
 export const sanitizeSegment = (segment: string): string =>
@@ -226,6 +226,69 @@ export {
 export type { StateCondition, ModeSelectorOptions } from "./core/states";
 // `within`: the recipes a part's condition names, and the `within` rules each recipe carries.
 export { withinRecipes } from "./core/within";
+
+/**
+ * A structured effects token (§15 shadow / transition, §27 gradient) as CSS text — the text the CSS
+ * adapter writes, with each colour token written by `colorOf` (a `var()`, a `$variable`, a literal).
+ */
+export const composeEffect = (struct: StructuredValue, colorOf: (path: string) => string): string => {
+  const first = struct[0] as object | undefined;
+  if (!first) return "";
+  if ("stops" in first) {
+    return (struct as GradientLayer[])
+      .map(layer => {
+        const at = layer.position ? `at ${layer.position[0]}% ${layer.position[1]}%` : undefined;
+        const lead =
+          layer.type === "linear"
+            ? `${layer.angle ?? 180}deg`
+            : layer.type === "radial"
+              ? [layer.shape, at].filter(Boolean).join(" ")
+              : [layer.angle !== undefined ? `from ${layer.angle}deg` : undefined, at].filter(Boolean).join(" ");
+        const stops = layer.stops.map(stop => {
+          const color = stop.color === "transparent" ? stop.color : colorOf(stop.color);
+          return stop.at !== undefined ? `${color} ${stop.at}%` : color;
+        });
+        return `${layer.type}-gradient(${[lead, ...stops].filter(Boolean).join(", ")})`;
+      })
+      .join(", ");
+  }
+  if ("property" in first) {
+    return (struct as TransitionPart[])
+      .map(part =>
+        [
+          part.property,
+          // A bare `delay` needs a `duration` slot ahead of it (CSS reads the first time as duration).
+          part.duration != null || part.delay != null ? `${part.duration ?? 0}ms` : undefined,
+          part.timingFunction,
+          part.delay != null ? `${part.delay}ms` : undefined,
+        ]
+          .filter(Boolean)
+          .join(" "),
+      )
+      .join(", ");
+  }
+  return (struct as ShadowLayer[])
+    .map(layer => {
+      const geometry = [layer.offsetX, layer.offsetY, layer.blur, layer.spread];
+      const unit = (geometry.find(dim => dim !== undefined && typeof dim !== "number") as { unit: string } | undefined)?.unit ?? "px";
+      const len = (dim: ShadowLayer["offsetX"]): string =>
+        dim === undefined ? `0${unit}` : typeof dim === "number" ? String(dim) : `${dim.value}${dim.unit}`;
+      const parts: string[] = layer.inset ? ["inset"] : [];
+      parts.push(len(layer.offsetX), len(layer.offsetY));
+      // `spread` is only valid after a `blur` slot.
+      if (layer.spread != null) parts.push(len(layer.blur), len(layer.spread));
+      else if (layer.blur != null) parts.push(len(layer.blur));
+      if (layer.color) parts.push(colorOf(layer.color));
+      return parts.join(" ");
+    })
+    .join(", ");
+};
+
+/** The colour tokens a structured effects token reads (a gradient's stops, a shadow's layers). */
+export const effectColors = (struct: StructuredValue): string[] =>
+  (struct as Array<{ stops?: GradientLayer["stops"]; color?: string }>)
+    .flatMap(item => (item.stops ? item.stops.map(stop => stop.color) : [item.color]))
+    .filter((color): color is string => !!color && color !== "transparent");
 
 /**
  * A class name as a CSS class selector (`.md-8`). A class may start with a digit in HTML

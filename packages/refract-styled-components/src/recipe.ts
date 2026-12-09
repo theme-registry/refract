@@ -71,7 +71,9 @@ const refFragments = (ref: Ref, data: ThemeData): Fragment[] | undefined => {
   }
   if (ref.local !== undefined) return [{ lit: `var(${data.localVar(ref.local)})` }];
   if (ref.ref === undefined) return [{ lit: str(ref.value) }];
-  if (!data.tokenPaths.has(ref.ref)) return undefined; // structured / absent token — deferred
+  const keyframe = data.keyframeNames?.get(ref.ref);
+  if (keyframe !== undefined) return [{ lit: keyframe }];
+  if (!data.tokenPaths.has(ref.ref)) return undefined; // an absent token
   const read: Fragment = { ref: ref.ref };
   return ref.wrap ? [{ lit: `${ref.wrap}(` }, read, { lit: ")" }] : [read];
 };
