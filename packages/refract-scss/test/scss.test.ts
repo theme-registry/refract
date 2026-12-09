@@ -207,4 +207,36 @@ describe("scss adapter — @layer (§W9)", () => {
     expect(on.startsWith("@layer refract {\n")).toBe(true);
     expect(on.trimEnd().endsWith("}")).toBe(true);
   });
+
+  it("split: wraps the rules after the @use; the $variables partial stays unwrapped", async () => {
+    const files = await emitToMap({ type: "split", file: "styles.scss", variables: "variables.scss" }, focused, { prefix: "dt", layer: "diffract" });
+    expect(files["styles.scss"].startsWith('@use "variables" as *;\n\n@layer diffract {\n')).toBe(true);
+    expect(files["_variables.scss"]).not.toContain("@layer");
+  });
+
+  it("a banner goes on the rules file, not on the partial Sass would copy it from", async () => {
+    const outDir = mkdtempSync(join(tmpdir(), "tk-scss-"));
+    tmpDirs.push(outDir);
+    await emitTheme({
+      raw: focused as never, outDir, adapter: createScssAdapter({ prefix: "dt" }),
+      emit: { type: "split", file: "styles.scss", variables: "variables.scss" },
+      banner: { name: "@acme/scss", version: "1.0.0" },
+    });
+    expect(readFileSync(join(outDir, "styles.scss"), "utf8")).toMatch(/^\/\*! @acme\/scss 1\.0\.0 \| built with Refract /);
+    expect(readFileSync(join(outDir, "_variables.scss"), "utf8")).not.toContain("/*!");
+  });
+
+  it("components: wraps each file; the order statement comes first when asked", async () => {
+    const files = await emitToMap({ type: "components", inline: false, variables: "variables.scss" }, focused, {
+      prefix: "dt",
+      layer: { name: "diffract", order: ["reset", "diffract", "app"] },
+    });
+    const component = Object.entries(files).find(([n]) => !n.startsWith("_"))![1];
+    expect(component).toMatch(/^@use "variables" as \*;\n\n@layer reset, diffract, app;\n\n@layer diffract \{\n/);
+    expect(files["_variables.scss"]).not.toContain("@layer");
+  });
+
+  it("rejects an order without the theme's layer", () => {
+    expect(() => createScssAdapter({ layer: { name: "diffract", order: ["app"] } })).toThrow(/must include the theme's layer "diffract"/);
+  });
 });

@@ -96,9 +96,12 @@ export type CssAdapterOptions = {
    * cascade layer gives refract's rules **deterministic precedence** below any unlayered app CSS or
    * utility framework, regardless of load order — the modern answer to source-order fragility. All
    * output (variables, globals, recipes) rides one layer; author your app CSS unlayered (or in a
-   * later-declared layer) to win. Applies to single-file emit and the runtime `theme.css` surface.
+   * later-declared layer) to win. Every emitted file is wrapped in the same layer (same-name blocks merge
+   * across files), and so is the runtime `theme.css`. A dotted name nests (`"vendor.diffract"`).
+   * `{ name, order }` also writes `@layer <order>;` first in every file: only for a theme whose app owns
+   * every layer on the page — a published package should leave the order to the app.
    */
-  layer?: string | boolean;
+  layer?: string | boolean | CssLayerOption;
   /**
    * §W-motion — append a `@media (prefers-reduced-motion: reduce)` block that neutralizes animation +
    * transition durations for users who ask for less motion (the well-known global reset). Off by
@@ -119,6 +122,32 @@ export type CssAdapterOptions = {
  * §W-motion — the standard "kill motion" block for `prefers-reduced-motion: reduce`. Appended to the
  * full document when the `reducedMotion` option is on.
  */
+/** `layer: { name, order }` — the layer, plus the order statement written first in every file. */
+export type CssLayerOption = { readonly name: string; readonly order?: readonly string[] };
+
+const LAYER_NAME = /^[A-Za-z_-][\w-]*(\.[A-Za-z_-][\w-]*)*$/;
+
+/** Resolve the `layer` option: its name, and the optional `@layer a, b, c;` statement. */
+const resolveLayerOption = (
+  layer: string | boolean | CssLayerOption | undefined,
+  who: string,
+): { name?: string; statement?: string } => {
+  if (layer === undefined || layer === false || layer === "") return {};
+  const name = layer === true ? "refract" : typeof layer === "string" ? layer : layer.name;
+  if (typeof name !== "string" || !LAYER_NAME.test(name)) {
+    throw new Error(`${who}: layer name "${String(name)}" must be a CSS layer name (letters, digits, "-", "_"; "." nests).`);
+  }
+  const order = typeof layer === "object" ? layer.order : undefined;
+  if (!order) return { name };
+  const bad = order.find(n => typeof n !== "string" || !LAYER_NAME.test(n));
+  if (bad !== undefined) throw new Error(`${who}: layer order entry "${String(bad)}" must be a CSS layer name.`);
+  const top = name.split(".")[0];
+  if (!order.includes(top)) {
+    throw new Error(`${who}: layer order [${order.join(", ")}] must include the theme's layer "${top}".`);
+  }
+  return { name, statement: `@layer ${order.join(", ")};` };
+};
+
 const REDUCED_MOTION_BLOCK =
   "@media (prefers-reduced-motion: reduce) {\n" +
   "  *, *::before, *::after {\n" +
@@ -159,6 +188,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
   if (options.modePrefix !== undefined && !/^[a-z][a-z0-9-]*$/.test(options.modePrefix)) {
     throw new Error(`css adapter: modePrefix "${options.modePrefix}" must be lowercase letters, digits and hyphens (it becomes data-${options.modePrefix}-<mode>).`);
   }
+  const { name: layerName, statement: layerStatement } = resolveLayerOption(options.layer, "css adapter");
   const spec: AdapterSpec<string> = {
     name: "css",
     version: 1,
@@ -462,22 +492,22 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
       // §W9 / §W-motion — full-document post-processing (single emit + runtime `css`): optional cascade
       // `@layer` wrap, then an optional `prefers-reduced-motion` block (outside the layer). Both off →
       // byte-identical.
-      const layerName =
-        options.layer === true ? "refract" : (typeof options.layer === "string" && options.layer) || undefined;
       const reducedMotion = options.reducedMotion ?? false;
-      const finalizeDoc = (css: string): string => {
-        let out = css;
-        if (layerName) {
-          const body = css
-            .trimEnd()
-            .split("\n")
-            .map(line => (line ? `  ${line}` : line))
-            .join("\n");
-          out = `@layer ${layerName} {\n${body}\n}\n`;
-        }
-        if (reducedMotion) out = `${out.trimEnd()}\n\n${REDUCED_MOTION_BLOCK}`;
-        return out;
+      // One file's layer wrap (+ the optional order statement first). An empty file stays empty.
+      const layerFile = (css: string): string => {
+        if (!layerName || !css) return css;
+        const body = css
+          .trimEnd()
+          .split("\n")
+          .map(line => (line ? `  ${line}` : line))
+          .join("\n");
+        const wrapped = `@layer ${layerName} {\n${body}\n}\n`;
+        return layerStatement ? `${layerStatement}\n\n${wrapped}` : wrapped;
       };
+      // The reduce block sits outside the layer, so its `!important` behaves predictably.
+      const withReducedMotion = (css: string): string =>
+        reducedMotion ? `${css.trimEnd()}${css.trim() ? "\n\n" : ""}${REDUCED_MOTION_BLOCK}` : css;
+      const finalizeDoc = (css: string): string => withReducedMotion(layerFile(css));
 
       // ── Delivery-mode CSS rendering (default / inline) ──
       const renderCss = (nodes: CssNode[]): string => {
@@ -799,13 +829,13 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
           // the shared, ref-enriched node set; components lands in 9d–9e and still fails loud.
           const type = plan?.type ?? "single";
 
-          // §W9 / §W-motion — the `layer` wrap + `reducedMotion` block target one self-contained
-          // document; the multi-file modes split the cascade, so fail loud rather than emit a partial result.
-          if ((layerName || reducedMotion) && type !== "single") {
-            const opt = layerName ? "layer" : "reducedMotion";
+          // §W9 — every file gets the same `layer` wrap (blocks with one name merge across files). The
+          // `reducedMotion` block goes in the file with the animations (split: the styles file;
+          // subsystem: the animation styles file). Per-component files have no such file: fail loud.
+          if (reducedMotion && type === "components") {
             throw new Error(
-              `The \`${opt}\` option is only supported with single-file emit (got "${type}"). ` +
-                `Emit one file, or drop \`${opt}\` for split/subsystem/components.`,
+              "The `reducedMotion` option isn't supported with the components emit mode (no file holds the " +
+                "animations). Add the reduce block in your app, or emit single / split / subsystem.",
             );
           }
 
@@ -830,8 +860,8 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
             const nodes = collectNodes();
             return {
               files: {
-                [plan.file]: renderRulesCss(nodes),
-                [plan.variables]: renderVariablesCss(nodes),
+                [plan.file]: withReducedMotion(layerFile(renderRulesCss(nodes))),
+                [plan.variables]: layerFile(renderVariablesCss(nodes)),
               },
             };
           }
@@ -848,8 +878,12 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
               if (!sub) continue;
               const variablesCss = renderVariablesCss(sub.variableNodes);
               const stylesCss = renderRulesCss(sub.recipeNodes);
-              if (variablesCss) files[plan.filename(key, "variables")] = variablesCss;
-              if (stylesCss) files[plan.filename(key, "styles")] = stylesCss;
+              if (variablesCss) files[plan.filename(key, "variables")] = layerFile(variablesCss);
+              if (stylesCss) files[plan.filename(key, "styles")] = layerFile(stylesCss);
+            }
+            if (reducedMotion) {
+              const motion = plan.filename("animation", "styles");
+              files[motion] = withReducedMotion(files[motion] ?? "");
             }
             return { files };
           }
@@ -904,7 +938,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
               }
 
               const files: Record<string, string> = {};
-              for (const [name, parts] of Object.entries(filesByName)) files[name] = parts.join("\n\n");
+              for (const [name, parts] of Object.entries(filesByName)) files[name] = layerFile(parts.join("\n\n"));
 
               // Tree-shaken variables file, unless `variables: false` (consumer supplies the vars).
               // Base `:root` = resolved literal per referenced var (reusing the enrichment value map —
@@ -933,7 +967,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
                 }
 
                 const variablesCss = renderVariablesCss(varsNodes);
-                if (variablesCss) files[plan.variables] = variablesCss;
+                if (variablesCss) files[plan.variables] = layerFile(variablesCss);
               }
 
               return { files };
@@ -975,7 +1009,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
             }
 
             const files: Record<string, string> = {};
-            for (const [name, parts] of Object.entries(filesByName)) files[name] = parts.join("\n\n");
+            for (const [name, parts] of Object.entries(filesByName)) files[name] = layerFile(parts.join("\n\n"));
             return { files };
           }
 

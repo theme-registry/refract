@@ -22,7 +22,7 @@ import type { ThemeAdapter, Emit } from "../core/ThemeAdapter";
 import type { RawTheme } from "../core/rawTheme";
 import type { MediaConfig } from "../core/media";
 import type { UnitsConfig } from "../core/units";
-import type { GuideConfig } from "./emitTheme";
+import type { BannerConfig, GuideConfig } from "./emitTheme";
 import type { PreviewConfig } from "./preview";
 import { compileTsConfigGraph } from "./paths";
 import { loadDTCGProfile } from "./loadDTCG";
@@ -51,6 +51,12 @@ export interface EmitTarget {
    * Off by default.
    */
   readonly preview?: boolean | PreviewConfig;
+  /**
+   * A first-line `/*!` comment in every emitted stylesheet and module, for support and licence checks.
+   * `true` reads `name`, `version` and `license` from the `package.json` closest to `outDir`; an object
+   * sets them; a string is the exact text. Off by default (the output doesn't change).
+   */
+  readonly banner?: BannerConfig;
 }
 
 /** The `theme.config` shape: the raw theme + one or more emit targets. */

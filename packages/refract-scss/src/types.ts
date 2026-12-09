@@ -22,10 +22,12 @@ export type ScssAdapterOptions = {
   /** Indent width (spaces) for nested Sass blocks. Default `2`. */
   indent?: number;
   /**
-   * §W9 — wrap all emitted SCSS in a named cascade `@layer` (compiles to a CSS `@layer`). `true` uses
-   * `"refract"`; a string sets a custom name. Off by default (byte-identical). Single-file emit only.
+   * §W9 — wrap the emitted rules in a named cascade `@layer` (compiles to a CSS `@layer`). `true` uses
+   * `"refract"`; a string sets a custom name (a dotted one nests). Off by default (byte-identical). Every
+   * rules file is wrapped; a `$variables` partial isn't (it writes no CSS, and a block would make its
+   * variables local). `{ name, order }` also writes `@layer <order>;` first — for an app's own theme only.
    */
-  layer?: string | boolean;
+  layer?: string | boolean | { readonly name: string; readonly order?: readonly string[] };
   /**
    * General modes — an optional prefix for the mode attributes in recipe / globals mode rules: `"df"` →
    * `&[data-df-size="sm"]`. Give every adapter of a theme the same prefix. Default none (`data-size`).
