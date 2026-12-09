@@ -24,6 +24,8 @@ const runtime = {
     index: 'src/index.ts',
     dtcg: 'src/dtcg/index.ts',
     'adapter-kit': 'src/adapter-kit.ts',
+    // Ready-made naming overrides (`shortNames()`), on their own subpath.
+    naming: 'src/naming.ts',
     // The OKLCH colour-math module on its own subpath — the same import-free source the build layer
     // vendors, exposed for advanced users who want the helpers directly.
     'color-math': 'src/subsystems/colors/utils.ts'

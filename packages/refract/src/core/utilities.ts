@@ -303,7 +303,7 @@ export function buildUtilities(
   };
   for (const plan of sorted) {
     for (const [family, list] of plan.classes) {
-      for (const [name, declarations] of list) add(family, name, { kind: "utility", declarations, overrides: [] });
+      for (const [name, declarations] of list) add(family, name, { kind: "utility", utility: { family, token: name }, declarations, overrides: [] });
     }
   }
   // The adapter's state order; with no adapter set, the order the theme listed them.
@@ -313,7 +313,7 @@ export function buildUtilities(
       if (!plan.states.includes(state)) continue;
       for (const [family, list] of plan.classes) {
         for (const [name, declarations] of list) {
-          add(`${state}-${family}`, name, { kind: "utility", declarations: {}, overrides: [{ state, declarations }] });
+          add(`${state}-${family}`, name, { kind: "utility", utility: { family, token: name, state }, declarations: {}, overrides: [{ state, declarations }] });
         }
       }
     }
@@ -325,6 +325,7 @@ export function buildUtilities(
         for (const [name, declarations] of list) {
           add(`${breakpoint}-${family}`, name, {
             kind: "utility",
+            utility: { family, token: name, breakpoint },
             declarations: {},
             overrides: [{ breakpoint, query: "min", declarations }],
           });

@@ -250,6 +250,11 @@ export interface RenderContext<TBreakpoint extends string = string> {
   readonly containers: ContainerDescriptors;
   /** Resolve a token path to its concrete literal — for inline / value-mode output. */
   readonly resolve: (path: string) => Literal;
+  /**
+   * Utility classes to keep (§28), by final class name — set by a build with `content` / `keep`. An
+   * adapter that writes utility classes drops the rest. Absent ⇒ every utility class is written.
+   */
+  readonly keepClass?: (name: string) => boolean;
 }
 
 /**

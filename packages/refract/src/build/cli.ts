@@ -49,6 +49,7 @@ Usage:
                    [--breakpoint-group <name>] [--breakpoints <n:px,…>]
                    [--importer <dtcg|path/to/importer.ts>]
   refract build [--config <path>] [--target <name|index>] [--out <dir>]
+                [--content <glob>]…  (keep only the utility classes these files use)
   refract tokens [--config <path>] [--out <file>] [--profile]
   refract validate <resolver.json | file.tokens.json>
   refract diff <candidate> [--config <path>] [--max-class-changes <n>]
@@ -254,6 +255,7 @@ async function cmdBuild(argv: string[]): Promise<number> {
       config: { type: "string" },
       target: { type: "string" },
       out: { type: "string" },
+      content: { type: "string", multiple: true },
     },
     allowPositionals: false,
   });
@@ -263,6 +265,7 @@ async function cmdBuild(argv: string[]): Promise<number> {
       configPath: values.config,
       target: values.target,
       out: values.out,
+      content: values.content,
     });
     process.stdout.write(`Built from ${result.configPath}\n`);
     for (const t of result.targets) {
