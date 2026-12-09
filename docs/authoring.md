@@ -1016,23 +1016,35 @@ category covers, which scale it reads); the theme only chooses.
 
 ```ts
 utilities: {
-  spacing: { breakpoints: ["padding", "gap"] },            // padding, margin, gap ← layout.spacing
+  spacing: { breakpoints: ["padding", "gap"], keywords: true }, // padding, margin, gap, inset/top/… ← layout.spacing; + auto
   colors: { exclude: ["chart"], states: ["hover", "focus-visible"] }, // background, text, border ← colors.*
-  typography: true,   // font-size, font-weight, line-height, letter-spacing, font-family
+  typography: { keywords: true }, // font-size, font-weight, line-height, letter-spacing, font-family; + text-transform, text-decoration, font-style, white-space
   borders: true,      // rounded ← borders.radius, border-width ← borders.width
   effects: true,      // shadow, opacity, z ← effects.shadow / opacity / zIndex
   sizing: { keywords: true }, // w, h, min-/max- ← layout.sizes + layout.spacing; + full, screen, auto, 1-2 …
   aspect: true,       // aspect ← layout.aspectRatio
-  layout: { breakpoints: ["display", "flex"] }, // keywords: display, position, overflow, flex, items, justify, self, text-align
+  layout: { breakpoints: ["display", "flex"] }, // keywords: display, position, overflow, flex, items, justify, self, text-align, visibility, object-fit
+  interaction: true,  // keywords: cursor, pointer-events, user-select
 }
 ```
 
 - **`true`** is every family and every token of the category, with no variants. Narrow with
   `families: [...]`, `include: [...]` / `exclude: [...]` (token paths under the scale: `"accent"` covers
   `accent` and `accent.hover`).
+- **`families` as a map** gives a family its own list, narrowing after the category's: only the families
+  it names are generated, and `false` leaves one out.
+
+  ```ts
+  colors: { families: { background: true, text: { include: ["ink", "muted", "accent"] }, border: { exclude: ["chart"] } } }
+  layout: { families: { display: { include: ["flex", "grid", "hidden"] }, position: true } } // keyword names work too
+  ```
+- **`keywords: true`** adds fixed values next to the tokens: `auto` for margins and insets (`spacing`),
+  `full` / `screen` / fractions (`sizing`), text-transform, text-decoration, font-style and white-space
+  (`typography`). `layout` and `interaction` are keywords only.
 - **`states`** adds a class per state (`df-utilities-hover-background-accent`); **`breakpoints`** a class per
   breakpoint, `true` for every family or a list of families (`df-utilities-md-padding-lg`, a `min-width`
-  query; a breakpoint at 0 gets none).
+  query; a breakpoint at 0 gets none). Axes and sides are families of their own: `["padding"]` gives
+  `md-padding-*` only, `["padding", "padding-x", "padding-y"]` adds `md-padding-x-*` and `md-padding-y-*`.
 - **Names:** `<prefix>-utilities-[<state|breakpoint>-]<family>-<token>`. A scale's own base value is
   `base` (`df-utilities-padding-base`); `x` / `y` are the inline / block axes, `start` / `end` the logical
   sides next to `top` / `right` / `bottom` / `left`.
@@ -1054,6 +1066,8 @@ subsystem) from recipe classes:
 import { shortNames } from "@theme-registry/refract/naming";
 createCssAdapter({ prefix: "df", naming: shortNames() });
 // df-p-md · df-px-lg · df-md-p-lg · df-hover-bg-accent · df-rounded (a scale's base) · df-flex · df-button-solid
+// df-mx-auto · df-inset-sm · df-start-sm · df-uppercase · df-italic · df-whitespace-nowrap · df-invisible
+// df-object-cover · df-cursor-pointer · df-pointer-events-none · df-select-none
 createCssAdapter({ prefix: "df", naming: shortNames({ recipes: false, rename: { "font-size": "text-size" } }) });
 createScssAdapter({ prefix: "df", naming: shortNames() }); // the SCSS adapter takes the same option
 ```

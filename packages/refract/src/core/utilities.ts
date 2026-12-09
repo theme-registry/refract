@@ -33,6 +33,23 @@ const sided = (property: string, scale: string): Family[] =>
     [`${property}-end`, `${property}-inline-end`],
   ].map(([name, css]) => ({ name, properties: [css], scales: [scale] }));
 
+/** Inset families (F3): the shorthand, axes, physical sides and logical sides of `inset`. */
+const INSET: ReadonlyArray<[name: string, property: string]> = [
+  ["inset", "inset"],
+  ["inset-x", "inset-inline"],
+  ["inset-y", "inset-block"],
+  ["top", "top"],
+  ["right", "right"],
+  ["bottom", "bottom"],
+  ["left", "left"],
+  ["inset-start", "inset-inline-start"],
+  ["inset-end", "inset-inline-end"],
+];
+
+/** `auto` for every family of a list (margins and insets: `m-auto`, `inset-auto`). */
+const autoFor = (families: readonly Family[]): Family[] =>
+  families.map(f => ({ name: f.name, keywords: { auto: Object.fromEntries((f.properties ?? []).map(p => [p, "auto"])) } }));
+
 const token = (name: string, scale: string, ...properties: string[]): Family => ({
   name,
   scales: [scale],
@@ -58,7 +75,9 @@ const CATALOGUE: Readonly<Record<string, { families: readonly Family[]; keywords
       token("gap", "layout.spacing"),
       token("gap-x", "layout.spacing", "column-gap"),
       token("gap-y", "layout.spacing", "row-gap"),
+      ...INSET.map(([name, property]) => token(name, "layout.spacing", property)),
     ],
+    keywords: autoFor([...sided("margin", "layout.spacing"), ...INSET.map(([name, property]) => token(name, "layout.spacing", property))]),
   },
   colors: {
     families: [
@@ -74,6 +93,12 @@ const CATALOGUE: Readonly<Record<string, { families: readonly Family[]; keywords
       token("line-height", "typography.lineHeight"),
       token("letter-spacing", "typography.letterSpacing"),
       token("font-family", "typography.fontFamily"),
+    ],
+    keywords: [
+      { name: "text-transform", keywords: values("text-transform", { uppercase: "uppercase", lowercase: "lowercase", capitalize: "capitalize", "normal-case": "none" }) },
+      { name: "text-decoration", keywords: values("text-decoration-line", { underline: "underline", overline: "overline", "line-through": "line-through", "no-underline": "none" }) },
+      { name: "font-style", keywords: values("font-style", { italic: "italic", "not-italic": "normal" }) },
+      { name: "white-space", keywords: values("white-space", same("normal", "nowrap", "pre", "pre-line", "pre-wrap", "break-spaces")) },
     ],
   },
   borders: {
@@ -117,6 +142,16 @@ const CATALOGUE: Readonly<Record<string, { families: readonly Family[]; keywords
       { name: "justify", keywords: values("justify-content", { start: "flex-start", end: "flex-end", center: "center", between: "space-between", around: "space-around", evenly: "space-evenly" }) },
       { name: "self", keywords: values("align-self", { auto: "auto", start: "flex-start", end: "flex-end", center: "center", stretch: "stretch" }) },
       { name: "text-align", keywords: values("text-align", same("left", "center", "right", "justify")) },
+      { name: "visibility", keywords: values("visibility", { visible: "visible", invisible: "hidden", collapse: "collapse" }) },
+      { name: "object-fit", keywords: values("object-fit", same("contain", "cover", "fill", "none", "scale-down")) },
+    ],
+  },
+  interaction: {
+    families: [],
+    keywords: [
+      { name: "cursor", keywords: values("cursor", same("auto", "default", "pointer", "wait", "text", "move", "not-allowed", "grab", "grabbing")) },
+      { name: "pointer-events", keywords: values("pointer-events", same("none", "auto")) },
+      { name: "user-select", keywords: values("user-select", same("none", "text", "all", "auto")) },
     ],
   },
 };
@@ -126,8 +161,12 @@ export const UTILITY_CATEGORIES: readonly string[] = Object.keys(CATALOGUE);
 
 /** One category's options in the raw theme's `utilities` block. */
 export type UtilityCategoryOptions = {
-  /** The families to generate (default: every family of the category). */
-  families?: string[];
+  /**
+   * The families to generate (default: every family of the category): a list, or a map of family →
+   * `true` or its own `include` / `exclude` (token paths or keyword names), narrowing after the
+   * category's (`{ background: true, text: { include: ["ink", "muted"] } }`).
+   */
+  families?: string[] | Record<string, boolean | UtilityFamilyOptions>;
   /** Token paths under the category's scale to keep (`"accent"`, `"violet"`); default: every token. */
   include?: string[];
   /** Token paths under the category's scale to leave out. */
@@ -140,9 +179,20 @@ export type UtilityCategoryOptions = {
   keywords?: boolean;
 };
 
+/** One family's own narrowing, in a `families` map. */
+export type UtilityFamilyOptions = {
+  /** Token paths or keyword names to keep. */
+  include?: string[];
+  /** Token paths or keyword names to leave out. */
+  exclude?: string[];
+};
+
 /** The raw theme's `utilities` block: category → `true` (every token, no variants) or its options. */
 export type UtilitiesRaw = Partial<
-  Record<"spacing" | "colors" | "typography" | "borders" | "effects" | "sizing" | "aspect" | "layout", boolean | UtilityCategoryOptions>
+  Record<
+    "spacing" | "colors" | "typography" | "borders" | "effects" | "sizing" | "aspect" | "layout" | "interaction",
+    boolean | UtilityCategoryOptions
+  >
 >;
 
 type CategoryOptions = UtilityCategoryOptions;
@@ -217,7 +267,31 @@ export function buildUtilities(
       return v;
     };
 
-    const families = list("families");
+    // `families`: a list, or a map of family → true | false | { include, exclude } (F1).
+    let families: string[] | undefined;
+    const own = new Map<string, { include?: string[]; exclude?: string[] }>();
+    const rawFamilies = options.families;
+    if (rawFamilies !== undefined && !Array.isArray(rawFamilies) && rawFamilies && typeof rawFamilies === "object") {
+      families = [];
+      for (const [name, v] of Object.entries(rawFamilies)) {
+        if (v === false) continue;
+        families.push(name);
+        if (v === true) continue;
+        if (!v || typeof v !== "object" || Array.isArray(v)) {
+          errors.push(`${at}.families.${name}: expected true, false or { include, exclude }`);
+          continue;
+        }
+        const narrowing: { include?: string[]; exclude?: string[] } = {};
+        for (const [key, names] of Object.entries(v)) {
+          if (key !== "include" && key !== "exclude") errors.push(`${at}.families.${name}.${key}: unknown option (known: include, exclude)`);
+          else if (!Array.isArray(names) || names.some(x => typeof x !== "string")) errors.push(`${at}.families.${name}.${key}: expected a list of names`);
+          else narrowing[key] = names;
+        }
+        own.set(name, narrowing);
+      }
+    } else {
+      families = list("families");
+    }
     for (const name of families ?? []) {
       if (!knownSet.has(name)) errors.push(`${at}.families: unknown family '${name}' (known: ${[...knownSet].join(", ")})`);
     }
@@ -255,6 +329,25 @@ export function buildUtilities(
       if (!found) errors.push(`${at}: '${p}' isn't a token under ${scales.join(" / ") || "this category"}`);
     }
 
+    // A family's own include / exclude: a token path under its scales, or one of its keyword names.
+    const keywordsOf = (name: string): Record<string, unknown> =>
+      keywordsOn ? Object.assign({}, ...(entry.keywords ?? []).filter(k => k.name === name).map(k => k.keywords ?? {})) : {};
+    const familyKeep = (name: string, rel: string, keyword: boolean): boolean => {
+      const narrowing = own.get(name);
+      if (!narrowing) return true;
+      const hit = (p: string): boolean => (keyword ? rel === p : matches(rel, p));
+      return (!narrowing.include || narrowing.include.some(hit)) && !(narrowing.exclude ?? []).some(hit);
+    };
+    for (const [name, narrowing] of own) {
+      if (!knownSet.has(name)) continue;
+      const family = entry.families.find(f => f.name === name);
+      const words = keywordsOf(name);
+      for (const p of [...(narrowing.include ?? []), ...(narrowing.exclude ?? [])]) {
+        const isToken = tokens.some(t => (family?.scales ?? []).some(s => t === s || t.startsWith(`${s}.`)) && matches(relOf(t), p));
+        if (!isToken && !(p in words)) errors.push(`${at}.families.${name}: '${p}' isn't a token or keyword of this family`);
+      }
+    }
+
     const classes: Array<[string, Classes]> = [];
     for (const family of entry.families) {
       if (!chosen.has(family.name)) continue;
@@ -262,25 +355,25 @@ export function buildUtilities(
       const seen = new Set<string>();
       for (const scale of family.scales ?? []) {
         for (const [name, path] of tokensOf(scale)) {
-          if (seen.has(name) || !keep(relOf(path))) continue;
+          if (seen.has(name) || !keep(relOf(path)) || !familyKeep(family.name, relOf(path), false)) continue;
           seen.add(name);
           out.push([name, Object.fromEntries((family.properties ?? []).map(p => [p, { ref: path } as Ref]))]);
         }
       }
-      if (keywordsOn) {
-        const words = entry.keywords?.find(k => k.name === family.name)?.keywords ?? {};
-        for (const [name, decls] of Object.entries(words)) {
-          if (seen.has(name)) continue;
-          seen.add(name);
-          out.push([name, toRefs(decls)]);
-        }
+      for (const [name, decls] of Object.entries(keywordsOf(family.name) as Record<string, Record<string, string>>)) {
+        if (seen.has(name) || !familyKeep(family.name, name, true)) continue;
+        seen.add(name);
+        out.push([name, toRefs(decls)]);
       }
       if (out.length) classes.push([family.name, out]);
     }
     if (keywordsOn) {
       for (const family of entry.keywords ?? []) {
         if (!chosen.has(family.name) || entry.families.some(f => f.name === family.name)) continue;
-        classes.push([family.name, Object.entries(family.keywords ?? {}).map(([name, decls]) => [name, toRefs(decls)])]);
+        const out: Classes = Object.entries(family.keywords ?? {})
+          .filter(([name]) => familyKeep(family.name, name, true))
+          .map(([name, decls]) => [name, toRefs(decls)]);
+        if (out.length) classes.push([family.name, out]);
       }
     }
     plans.push({ category, classes, states, breakpoints: responsive });
