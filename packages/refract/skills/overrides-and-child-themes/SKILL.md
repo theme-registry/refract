@@ -1,14 +1,14 @@
 ---
 name: overrides-and-child-themes
-description: Derive brand variants and child themes from a base theme with theme.override(partial). Use for multi-brand, white-label, or sub-brand setups where several themes share one structure. Triggers: "child theme", "brand variant", "white-label", "theme.override", "override a token", "multi-brand".
+description: Derive brand variants and child themes from a base theme with theme.override(partial), extendTheme(parent, patch) or a build config's parent. Use for multi-brand, white-label, or sub-brand setups where several themes share one structure. Triggers: "child theme", "brand variant", "white-label", "theme.override", "extendTheme", "parent theme", "override a token", "multi-brand".
 tier: core
 ---
 
 # Overrides and child themes
 
-`theme.override(partial)` returns a **new theme** by delta-merging a partial raw theme onto the
-base. Use it for multi-brand / white-label setups: author one structural base, then derive brands
-that change only what differs.
+A child theme is a parent plus only what changes. `theme.override(partial)` returns a **new theme**:
+the partial merged over the base's raw theme, built in full. Use it for multi-brand / white-label
+setups: author one structural base, then derive brands that change only what differs.
 
 ```ts
 const base = createTheme(raw, { adapter: createCssAdapter() });
@@ -20,9 +20,28 @@ const acme = base.override({
 acme.css;                                    // fully re-derived output
 ```
 
+Three ways to write one, all merging the same way:
+
+- `theme.override(partial)` — on a built theme, at run time;
+- `extendTheme(parent, ...patches)` — on raw themes (scripts, tests);
+- `parent: "@acme/base-theme"` in `theme.config.ts` — `raw` holds only the changes (see **build-config**).
+
+## The merge rules
+
+- **Plain objects merge to any depth**: `{ colors: { brand: { base: "#d6336c" } } }` keeps the
+  token's `text` and authored variants; `{ components: { recipes: { buttons: { primary: { css: { gap:
+  "12px" } } } } } }` keeps the recipe's composition, other `css`, states and variants.
+- **Values replace**: strings, numbers, arrays (`states` lists, `responsive`, `steps`), and `ref()` /
+  `local()` / `join()` / `{ external }`. `brand: "#000"` replaces the whole token; write
+  `brand: { base: "#000" }` to keep its variants.
+- **`null` removes**: `accent: null`, `variants: { sm: null }`. On a recipe variant's field it also
+  stops inheritance: `variants: { flat: { borders: null } }` → no borders at all.
+- **A removal that breaks a reference fails**, naming what the child removed (a recipe still naming
+  a removed token would otherwise become a CSS literal). Remove the token and its users together.
+
 ## What re-derives
 
-The override re-runs the pipeline, so **derived values recompute** — a palette `base` change
+The child is built in full, so **derived values recompute** — a palette `base` change
 re-derives its `light`/`dark`/`steps`, a layout scale re-synthesizes its ramp, and every recipe
 that references those tokens picks up the new values. **Cross-property derivations re-derive too:**
 a variant or mode that reads *another* property (`{ ref: "colors.brand", modifiers: [{ darken: 12 }] }`)
@@ -42,8 +61,7 @@ partial. This is why tokens are stored as derived refs, not frozen literals. The
   one, run `diffTheme(partial)` (via the MCP server, or `refract diff` in CI) to see exactly which
   tokens, classes and contrast pairings the delta moves. Plan, then apply. See **theme-authoring →
   Agent tools**.
-- For the merge semantics of individual fields (refs, `css`, `states`, `responsive`) the same
-  rules as recipe variants apply — see **recipes-and-composition**.
+- **Root settings are inherited** (`colors.lightness`); a child may set its own.
 
 For emitting several brands to disk, give each its own build target (or run the build per
 override) — see **build-config**.

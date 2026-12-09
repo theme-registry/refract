@@ -33,10 +33,13 @@ export default defineConfig({
 });
 ```
 
-`ThemeConfig` = `{ raw, targets, media?, units?, baseFontSize? }`. `raw` can also be the path of a
+`ThemeConfig` = `{ raw, parent?, targets, media?, units?, baseFontSize? }`. `raw` can also be the path of a
 Refract DTCG profile file, relative to the config — `raw: "./tokens/resolver.json"` (or a
-`.tokens.json`) — and every command reads it (see **dtcg-import**). Each `EmitTarget` =
-`{ adapter, outDir, name?, emit?, helpers?, guide?, preview? }`. Resolution order: `theme.config.ts` → `.mjs` →
+`.tokens.json`) — and every command reads it (see **dtcg-import**). **`parent`** makes the theme a
+child: `raw` holds only the changes, merged over the parent to any depth (`null` removes; see
+**overrides-and-child-themes**). It's a package name (`"@acme/base-theme"`, exporting `raw` or a default
+raw theme), a config-relative module or profile `.json`, or a raw theme object. Each `EmitTarget` =
+`{ adapter, outDir, name?, emit?, helpers?, guide?, preview?, banner? }`. Resolution order: `theme.config.ts` → `.mjs` →
 `.js` (a `.ts` config lazy-loads the optional `typescript` peer — it must be **5.x**; a bare
 `npm i -D typescript` resolves to 7.x, whose main entry doesn't expose the compiler API, and the
 build then fails with `Cannot read properties of undefined (reading 'ESNext')`. A `.mjs`/`.js`
