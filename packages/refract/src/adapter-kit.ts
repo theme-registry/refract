@@ -370,7 +370,8 @@ const ringWidth = (shadow: ForcedColorsInput): string => {
  * The declarations a recipe rule needs under `@media (forced-colors: active)`, where Windows High Contrast
  * drops backgrounds and box-shadows, or `[]`:
  * - a focus rule (`:focus`, `:focus-visible`, `:focus-within`) whose ring is a box-shadow and that sets no
- *   outline gets `outline: <ring width> solid transparent` (High Contrast paints it in the system colour);
+ *   outline gets `outline: <ring width> solid transparent` (High Contrast paints it in the system colour)
+ *   and its own `outline-offset` (else `0`), so it doesn't inherit an edge's `-1px`;
  * - any other rule without a pseudo-class that paints a background and sets no border or outline gets
  *   `outline: 1px solid transparent; outline-offset: -1px` — an edge, with no layout shift.
  * State rules other than focus are skipped: their element already got its edge from the base rule.
@@ -379,7 +380,13 @@ export const forcedColorsFix = (selector: string, decls: readonly ForcedColorsIn
   if (declares(decls, p => p === "outline" || p === "outline-style" || p === "outline-width")) return [];
   if (FOCUS.test(selector)) {
     const shadow = decls.find(d => d.property === "box-shadow" && paints(d));
-    return shadow ? [{ property: "outline", value: `${ringWidth(shadow)} solid transparent` }] : [];
+    if (!shadow) return [];
+    // The element may also have an edge (`outline-offset: -1px`); the ring keeps the rule's own offset.
+    const offset = decls.find(d => d.property === "outline-offset");
+    return [
+      { property: "outline", value: `${ringWidth(shadow)} solid transparent` },
+      { property: "outline-offset", value: offset ? literalOf(offset) : "0" },
+    ];
   }
   if (PSEUDO_CLASS.test(selector)) return [];
   if (!declares(decls, p => p === "background" || p === "background-color" || p === "background-image")) return [];
