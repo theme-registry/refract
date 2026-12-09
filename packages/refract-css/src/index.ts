@@ -13,7 +13,7 @@ import { mergeComponentRuleSet } from "@theme-registry/refract";
 import { toHexColor, toOklchColor } from "@theme-registry/refract/color-math";
 import type { AdapterSpec, PreviewDescriptor, RenderContext, ThemeAdapter, UsageRecipe } from "@theme-registry/refract";
 import { defineAdapter } from "@theme-registry/refract";
-import { modeAttribute, THEME_MODE } from "@theme-registry/refract/adapter-kit";
+import { modeAttribute, THEME_MODE, withinRecipes } from "@theme-registry/refract/adapter-kit";
 import type { CssDeclaration, CssNode, CssRuleNode, CssVariablesNode } from "./nodes";
 import {
   deriveColorsVariableNodes,
@@ -400,15 +400,10 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
           const { nodes, variants } = lowerRecipeGroup(inlineKeyframeRefs(ruleSetGroup, keyframeNames), {
             media,
             selectorBuilder: variant => `.${namer.className("recipe", "components", group, variant)}`,
-            crossWithin: within => {
-              const rest = within.slice("components:".length);
-              const dot = rest.indexOf(".");
-              const [owner, recipe] = [rest.slice(0, dot), rest.slice(dot + 1)];
-              const members = components.ruleSets?.[owner];
-              if (!within.startsWith("components:") || !members?.[recipe]) return undefined;
-              const names = [recipe, ...Object.keys(members).filter(n => members[n].variantOf === recipe)];
-              return names.map(n => `.${namer.className("recipe", "components", owner, n)}`);
-            },
+            crossWithin: within =>
+              withinRecipes(components.ruleSets, group, within)?.map(
+                ([owner, n]) => `.${namer.className("recipe", "components", owner, n)}`,
+              ),
             pathToVar: globalPathToVar,
             containers: ctx.containers,
             modes,
@@ -896,6 +891,9 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
             // `inline` is the plan-level control (defaults true). The global adapter `inline` option
             // is irrelevant here — the plan decides.
             const componentRuleSets = model.subsystems.components?.ruleSets ?? {};
+            // A `within` names other recipes: their selectors, each variant its own.
+            const withinOwnersOf = (group: string) => (within: string) =>
+              withinRecipes(componentRuleSets, group, within)?.map(([owner, n]) => lowered.components!.selectors[owner][n]);
 
             // The subsystem variable nodes are the value source for BOTH paths: inline baking resolves
             // each merged `var(--…)` ref to its formatted value (`20px`, `#4dabf7`, …); non-inline
@@ -922,7 +920,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
                   const selector = lowered.components?.selectors[group]?.[variant];
                   if (!selector) continue;
 
-                  const ruleNodes = lowerMergedRuleSet(merged, { selector, media, pathToVar: globalPathToVar, containers: ctx.containers, modes });
+                  const ruleNodes = lowerMergedRuleSet(merged, { selector, media, pathToVar: globalPathToVar, containers: ctx.containers, modes, withinOwners: withinOwnersOf(group) });
                   const filename = plan.filename({ group, variant });
                   (filesByName[filename] ??= []).push(renderToCssString(ruleNodes));
 
@@ -982,7 +980,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
                 const selector = lowered.components?.selectors[group]?.[variant];
                 if (!selector) continue;
 
-                const ruleNodes = lowerMergedRuleSet(merged, { selector, media, pathToVar: globalPathToVar, containers: ctx.containers, modes });
+                const ruleNodes = lowerMergedRuleSet(merged, { selector, media, pathToVar: globalPathToVar, containers: ctx.containers, modes, withinOwners: withinOwnersOf(group) });
                 // Populate `resolved` on each declaration from the variable map, then bake it.
                 enrichDeclarationsWithRefs([...variableNodes, ...ruleNodes]);
                 const inlined: CssNode[] = ruleNodes.map(rule => ({

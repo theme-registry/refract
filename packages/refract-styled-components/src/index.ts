@@ -23,13 +23,14 @@ import { defineAdapter } from "@theme-registry/refract";
 import { css, createGlobalStyle } from "styled-components";
 import type { RuleSet } from "styled-components";
 import type { NamingOverrides } from "@theme-registry/refract/adapter-kit";
-import { modeAttribute, resolveNaming } from "@theme-registry/refract/adapter-kit";
+import { createNamer, modeAttribute, resolveNaming, withinOverridesOf, withinRecipes } from "@theme-registry/refract/adapter-kit";
 import { SC_KNOWN_STATES, SC_KNOWN_PSEUDOS } from "./lowering";
 import { createIdentifiers } from "./identifiers";
 import { buildThemeData, buildRuntimeThemeObject, serializeThemeObject } from "./theme-object";
 import {
   buildRecipeIR,
   childBlocks,
+  withinBlocks,
   buildGlobalsIR,
   recipeSource,
   recipePlainCss,
@@ -135,6 +136,18 @@ export const createStyledComponentsAdapter = (
       const data = buildThemeData(model, ctx.resolve, { varToken: resolveNaming({ prefix: options.prefix }).varToken, scheme, modes });
       const recipeCtx: RecipeContext = { model, media, data, scheme, prefers: PREFERS, modes };
 
+      // Refract's class names for component recipes, the same as the CSS adapter's: a `within` rule finds
+      // its parent by one, so the app puts it on the parent element (`classNames` export).
+      const namer = createNamer(resolveNaming({ prefix: options.prefix, classPrefix: options.classPrefix }), options.naming);
+      const componentSets = model.subsystems.components?.ruleSets ?? {};
+      const classNames: Record<string, Record<string, string>> = {};
+      for (const [group, members] of Object.entries(componentSets)) {
+        for (const variant of Object.keys(members)) (classNames[group] ??= {})[variant] = namer.className("recipe", "components", group, variant);
+      }
+      const withinOwnersOf = (group: string) => (within: string) =>
+        withinRecipes(componentSets, group, within)?.map(([owner, variant]) => `.${classNames[owner][variant]}`);
+      const usesWithin = Object.values(componentSets).some(g => Object.values(g).some(r => r.overrides.some(o => o.within)));
+
       // Do any recipes reference `theme.scheme`? (Only dark/light under media/both do.)
       const usesScheme = (scheme === "media" || scheme === "both") && mediaEligibleModes(data.modeNames).length > 0;
 
@@ -151,6 +164,9 @@ export const createStyledComponentsAdapter = (
             registry.set(addressKey(subsystem, group, variant), [
               ...buildRecipeIR(withFixedModes(ruleSet, data.modeVars), recipeCtx),
               ...childBlocks(ruleSetGroup, variant, recipeCtx),
+              ...(subsystem === "components"
+                ? withinBlocks(withinOverridesOf(ruleSetGroup, variant), withinOwnersOf(group), recipeCtx)
+                : []),
             ]);
             recipeAddresses.push({ subsystem, group, variant });
           }
@@ -254,6 +270,7 @@ export const createStyledComponentsAdapter = (
           themeObjectBody: serializeThemeObject(data, trailingRefs),
           recipes,
           recipesBarrelBody: barrelLines.join("\n"),
+          classNamesBody: usesWithin ? JSON.stringify({ components: classNames }, null, 2) : undefined,
           resetBody:
             resetNodes.length || data.modeCss
               ? [data.modeCss.replace(/[`\\$]/g, c => `\\${c}`), resetNodes.length ? recipeSource(resetNodes, { spreadName }) : ""]
@@ -294,6 +311,11 @@ export const createStyledComponentsAdapter = (
               'Wrap your app once in styled-components\' `ThemeProvider` with the exported `theme`: `import { theme } from "./theme";` then `<ThemeProvider theme={theme}>`.',
               "Apply a recipe by spreading its `css` export into a styled component: ``styled.button`${componentsButtonsPrimary}` ``. Recipes read their values from `props.theme`, so there is no `var()` and no separate stylesheet.",
               "If the theme defines globals or uses modes other than the theme mode, render `<GlobalStyle />` once inside the provider (it sets the mode variables).",
+              ...(usesWithin
+                ? [
+                    "Some recipes follow a state of an element around them (a title that changes when its list item is hovered). They find that element by Refract's class name, so give it one from the `classNames` export: ``styled.li.attrs({ className: classNames.components.list.item })`${componentsListItem}` ``.",
+                  ]
+                : []),
             ],
             recipes: recipeAddresses.map(({ subsystem, group, variant }) => ({
               subsystem,
@@ -324,6 +346,7 @@ export const createStyledComponentsAdapter = (
             recipes: buildRecipesTree(),
             media: wrappedMedia,
           };
+          if (usesWithin) surface.classNames = { components: classNames };
           if (wrappedScheme) surface.scheme = wrappedScheme;
           if (GlobalStyle) surface.GlobalStyle = GlobalStyle;
           return surface;

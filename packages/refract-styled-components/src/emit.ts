@@ -84,6 +84,8 @@ export interface ScEmitInputs {
   readonly recipes: readonly RecipeEmit[];
   /** The grouped `export const recipes = { … } as const` barrel body. */
   readonly recipesBarrelBody: string;
+  /** The `export const classNames = <this> as const` body: Refract's component class names, for `within`. */
+  readonly classNamesBody?: string;
   /** The `createGlobalStyle\`…\`` body, if the raw defines `globals`. */
   readonly resetBody?: string;
   readonly vendorMedia: string;
@@ -108,12 +110,19 @@ const themeImports = (inputs: ScEmitInputs): string[] => {
   return lines;
 };
 
-const themeConst = (body: string): string => `export const theme = ${body} as const;`;
+/** `as const` is TypeScript: a `js` emit writes the plain object. */
+const asConst = (language: "ts" | "js"): string => (language === "ts" ? " as const" : "");
+
+const themeConst = (body: string, language: "ts" | "js"): string => `export const theme = ${body}${asConst(language)};`;
 
 const recipeConsts = (recipes: readonly RecipeEmit[]): string =>
   recipes.map(r => `export const ${r.exportName} = css\`\n${r.body}\n\`;`).join("\n\n");
 
-const recipesBarrel = (body: string): string => `export const recipes = ${body} as const;`;
+const recipesBarrel = (body: string, language: "ts" | "js"): string => `export const recipes = ${body}${asConst(language)};`;
+
+const classNamesConst = (body: string, language: "ts" | "js"): string =>
+  `/** Refract's class names: put one on an element a recipe follows with \`within\` (\`.attrs({ className })\`). */\n` +
+  `export const classNames = ${body}${asConst(language)};`;
 
 const globalStyle = (body: string): string => `export const GlobalStyle = createGlobalStyle\`\n${body}\n\`;`;
 
@@ -138,19 +147,25 @@ export const buildScEmit = (inputs: ScEmitInputs): EmitOutput => {
   if (inputs.emitMode === "single") {
     const parts: string[] = [];
     parts.push([scImport(hasRecipes, hasReset), ...themeImports(inputs)].join("\n"));
-    parts.push(themeConst(inputs.themeObjectBody));
+    parts.push(themeConst(inputs.themeObjectBody, inputs.language));
     if (hasRecipes) {
       parts.push(recipeConsts(inputs.recipes));
-      parts.push(recipesBarrel(inputs.recipesBarrelBody));
+      parts.push(recipesBarrel(inputs.recipesBarrelBody, inputs.language));
+      if (inputs.classNamesBody) parts.push(classNamesConst(inputs.classNamesBody, inputs.language));
     }
     if (hasReset) parts.push(globalStyle(inputs.resetBody!));
     files["theme.ts"] = parts.join("\n\n") + "\n";
   } else {
     // split — theme / recipes / global in separate files.
-    files["theme.ts"] = [themeImports(inputs).join("\n"), themeConst(inputs.themeObjectBody)].join("\n\n") + "\n";
+    files["theme.ts"] = [themeImports(inputs).join("\n"), themeConst(inputs.themeObjectBody, inputs.language)].join("\n\n") + "\n";
     if (hasRecipes) {
       files["recipes.ts"] =
-        [scImport(true, false), recipeConsts(inputs.recipes), recipesBarrel(inputs.recipesBarrelBody)].join("\n\n") + "\n";
+        [
+          scImport(true, false),
+          recipeConsts(inputs.recipes),
+          recipesBarrel(inputs.recipesBarrelBody, inputs.language),
+          ...(inputs.classNamesBody ? [classNamesConst(inputs.classNamesBody, inputs.language)] : []),
+        ].join("\n\n") + "\n";
     }
     if (hasReset) {
       files["global.ts"] = [scImport(false, true), globalStyle(inputs.resetBody!)].join("\n\n") + "\n";

@@ -25,6 +25,7 @@ import type {
   ThemeModel,
 } from "./model";
 import { RefractError } from "../errors";
+import { collectWithin } from "../within";
 
 /**
  * One flattened conditioned bucket — a distinct `(breakpoint, query, orientation, state, container, size)`
@@ -53,6 +54,9 @@ export type MergedResponsiveEntry = {
  * - `base`            — merged no-condition declarations.
  * - `states`          — merged declarations keyed by `state` (no breakpoint).
  * - `responsive`      — one entry per distinct `(breakpoint, query, orientation, state)` merge key.
+ * - `within`          — the variant's `within` rules (a part following another recipe's condition), as
+ *                        authored (adapters order them with `orderWithin`): the selector names the other recipe's
+ *                        classes, so they stay separate rules, written after the rest.
  * - `referencedPaths` — every distinct token path (`Ref.ref`) appearing across all buckets,
  *                        first-appearance order. What non-inline rendering tree-shakes the vars file to.
  */
@@ -60,6 +64,7 @@ export type MergedRuleSet = {
   base: Record<string, Ref>;
   states: Record<string, Record<string, Ref>>;
   responsive: MergedResponsiveEntry[];
+  within: RuleSetOverride[];
   referencedPaths: string[];
 };
 
@@ -136,13 +141,8 @@ export const mergeComponentRuleSet = (
       if (!override.declarations) continue;
       // A breakpoint OR container condition → a conditioned bucket (viewport → @media, container →
       // @container). Container overrides MUST route here, not fold into base (§10.5 correctness).
-      if (override.within !== undefined) {
-        // `within` reads a sibling recipe's class; a flattened component has no siblings to read.
-        throw new RefractError(
-          "REFRACT_E_STATE",
-          `Component "${group}.${variant}": \`within\` can't be flattened.`,
-        );
-      }
+      // `within` rules name another recipe's classes: kept as separate rules (below), never merged.
+      if (override.within !== undefined) continue;
       // A mode, a `has` condition or a pseudo-element (with or without a breakpoint) → its own bucket,
       // rendered as `[data-size="sm"]` / `:has(…)` / `::before` after the class.
       if (
@@ -181,6 +181,10 @@ export const mergeComponentRuleSet = (
   }
 
   const responsive = [...responsiveByKey.values()];
+  const within = collectWithin(model.subsystems.components?.ruleSets?.[group] ?? {}, variant).map(o => ({
+    ...o,
+    declarations: Object.fromEntries(Object.entries(o.declarations ?? {}).map(([k, r]) => [k, { ...r }])),
+  }));
 
   // referencedPaths — every distinct token path across all buckets, first-appearance order.
   const seen = new Set<string>();
@@ -196,6 +200,7 @@ export const mergeComponentRuleSet = (
   collect(base);
   for (const decls of Object.values(states)) collect(decls);
   for (const entry of responsive) collect(entry.declarations);
+  for (const entry of within) collect(entry.declarations ?? {});
 
-  return { base, states, responsive, referencedPaths };
+  return { base, states, responsive, within, referencedPaths };
 };

@@ -15,9 +15,9 @@
  * tree-shakes with the recipe and switches with a plain CSS recalc — no `:root`, no provider swap.
  */
 import type { MediaDescriptor, MediaVariant } from "@theme-registry/refract";
-import type { Ref, RuleSet, RuleSetGroup, ThemeModel } from "@theme-registry/refract";
+import type { Ref, RuleSet, RuleSetGroup, RuleSetOverride, ThemeModel } from "@theme-registry/refract";
 import { orderStateOverrides, resolveMediaQuery, DEFAULT_MEDIA_QUERY } from "./lowering";
-import { conditionSuffixes, isStateCondition } from "@theme-registry/refract/adapter-kit";
+import { conditionSuffixes, elementConditionSuffix, isStateCondition, pseudoSuffixes } from "@theme-registry/refract/adapter-kit";
 import { themeAccess } from "./identifiers";
 import type { ThemeData } from "./theme-object";
 
@@ -150,15 +150,9 @@ export const buildRecipeIR = (ruleSet: RuleSet, ctx: RecipeContext): RecipeNode[
     }
   }
 
-  // State (+ state×breakpoint) overrides → a `&:hover`-style block, canonical LVHA order.
-  // `within` (a part following its root's state) needs the sibling's class: not supported here yet.
-  const within = ruleSet.overrides.find(o => o.within);
-  if (within) {
-    throw new Error(
-      `styled-components adapter: a recipe state with \`within: "${within.within}"\` is not supported yet (use the CSS adapter).`,
-    );
-  }
-  const stateOverrides = ruleSet.overrides.filter(isStateCondition);
+  // State (+ state×breakpoint) overrides → a `&:hover`-style block, canonical LVHA order. `within`
+  // rules are added by {@link withinBlocks}, under the recipe that carries them.
+  const stateOverrides = ruleSet.overrides.filter(o => isStateCondition(o) && !o.within);
   for (const override of orderStateOverrides(stateOverrides)) {
     const children = declNodes(override.declarations, ctx.data);
     if (!children.length) continue;
@@ -200,6 +194,51 @@ export const buildRecipeIR = (ruleSet: RuleSet, ctx: RecipeContext): RecipeNode[
   }
 
   return nodes;
+};
+
+/**
+ * A component part's `within` rules as blocks of its recipe: `.<owner><condition> &<pseudo>`, the
+ * parent found by Refract's class (the app puts it on the parent element from the `classNames` export).
+ * A breakpoint wraps the block in a media node. A colour-scheme value gets its own block: under the
+ * scheme media query, or `[data-theme="dark"] .<owner>:hover &`, with the attribute above the owner.
+ */
+export const withinBlocks = (
+  overrides: readonly RuleSetOverride[],
+  ownersOf: (within: string) => string[] | undefined,
+  ctx: RecipeContext,
+): RecipeNode[] => {
+  const out: RecipeNode[] = [];
+  const atBreakpoint = (override: RuleSetOverride, block: RecipeNode): RecipeNode =>
+    override.breakpoint
+      ? {
+          type: "media",
+          breakpoint: override.breakpoint,
+          query: (override.query ?? DEFAULT_MEDIA_QUERY) as MediaVariant,
+          orientation: override.orientation,
+          children: [block],
+        }
+      : block;
+  for (const override of overrides) {
+    const owners = ownersOf(override.within!);
+    if (!owners) throw new Error(`styled-components adapter: a state is within "${override.within}", which is not a recipe.`);
+    const condition = elementConditionSuffix(override, ctx.modes) ?? "";
+    for (const pseudo of pseudoSuffixes(override.pseudo) ?? []) {
+      const selector = (lead: string) => owners.map(owner => `${lead}${owner}${condition} &${pseudo}`).join(", ");
+      const children = declNodes(override.declarations, ctx.data);
+      if (children.length) out.push(atBreakpoint(override, { type: "block", selector: selector(""), children }));
+      for (const mode of ctx.data.modeNames) {
+        const modeChildren = modeDeclNodes(override.declarations, mode, ctx.data);
+        if (!modeChildren.length) continue;
+        const { media, attribute } = schemeRealizations(mode, ctx.scheme);
+        if (media) out.push({ type: "scheme", mode, children: [atBreakpoint(override, { type: "block", selector: selector(""), children: modeChildren })] });
+        if (attribute) {
+          const lead = `[${modeAttribute(THEME_MODE, ctx.modes)}="${mode}"] `;
+          out.push(atBreakpoint(override, { type: "block", selector: selector(lead), children: modeChildren }));
+        }
+      }
+    }
+  }
+  return out;
 };
 
 /**

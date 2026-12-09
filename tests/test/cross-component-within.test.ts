@@ -69,11 +69,10 @@ describe("within another component", () => {
     expect(child.css).toContain(".dt-components-rating-root-xl:hover .dt-components-badge-dot");
   });
 
-  it("fails in SCSS, which can't render within yet", () => {
-    expect(() =>
-      (createTheme({ components: { recipes: recipes([{ state: "hover", within: "components:rating.root", css: { color: "red" } }]) } } as never, {
-        adapter: createScssAdapter(),
-      }) as any).scss,
-    ).toThrow(/not supported yet/);
+  it("nests in SCSS, one parent selector per variant of the other component's recipe", () => {
+    const scss = (createTheme({ components: { recipes: recipes([{ state: "hover", within: "components:rating.root", css: { color: "red" } }]) } } as never, {
+      adapter: createScssAdapter(),
+    }) as any).scss as string;
+    expect(scss).toContain(".dt-components-rating-root:hover &, .dt-components-rating-root-lg:hover & {");
   });
 });

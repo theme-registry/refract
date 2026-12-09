@@ -51,7 +51,7 @@ theme.getClass("components", "buttons", "primary");
 - **CSS** adds `theme.css` / `variablesCss` / `recipesCss` / `classes` / `getClass()` /
   `renderRecipe()` / `media`.
 - **styled-components** adds `theme.theme` (for `<ThemeProvider>`) / `recipes` / `GlobalStyle` /
-  `media` / `scheme`.
+  `media` / `scheme`, and `classNames` when a recipe uses `within` (put the class on the parent element).
 - **JSON** adds `theme.json` / `jsonString`; **SCSS** adds `theme.scss` / `variablesScss` /
   `rulesScss` / `classes`.
 
