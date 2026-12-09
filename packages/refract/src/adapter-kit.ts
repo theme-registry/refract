@@ -227,6 +227,14 @@ export type { StateCondition, ModeSelectorOptions } from "./core/states";
 // `within`: the recipes a part's condition names, and the `within` rules each recipe carries.
 export { withinRecipes } from "./core/within";
 
+/**
+ * A class name as a CSS class selector (`.md-8`). A class may start with a digit in HTML
+ * (`class="2xl-6"`) but not in a selector, so a leading digit is escaped (`.\32 xl-6`) and the
+ * markup keeps the plain name.
+ */
+export const classSelector = (name: string): string =>
+  `.${name.replace(/^(-?)(\d)/, (_, dash: string, digit: string) => `${dash}\\3${digit} `)}`;
+
 /** `within` rules in writing order: a recipe's own in canonical state order, then those aimed at it (`target`). */
 export const orderWithin = (overrides: readonly RuleSetOverride[]): RuleSetOverride[] => [
   ...orderStateOverrides(overrides.filter(o => !o.target)),

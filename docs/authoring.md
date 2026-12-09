@@ -649,7 +649,9 @@ Only the parent carries the theme prefix (`<prefix>-columns`, renamable with a `
 override, `kind: "columns"`); the child classes are short because every rule is scoped `> .md-8` under
 it, so two themes can't clash and nothing outside the grid is touched. Offsets run `0`…`size − 1`
 (`md-offset-0` resets a smaller breakpoint's offset). A breakpoint at width 0 adds no classes (the base
-ones already apply), and a breakpoint can't be named `span` or `offset`. The child classes are in
+ones already apply), and a breakpoint can't be named `span` or `offset`. A breakpoint that starts
+with a digit (`2xl`) gives classes like `2xl-6`: the markup writes `class="2xl-6"`, and the selector
+escapes the digit (`.df-columns > .\32 xl-6`), as CSS requires. The child classes are in
 `theme.classes.layout.columns` (`grid` → `df-columns`, `md-8` → `md-8`). styled-components nests them
 in the `recipes.layout.columns.grid` block (`& > .md-8`).
 

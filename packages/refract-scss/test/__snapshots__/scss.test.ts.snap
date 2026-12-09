@@ -52,6 +52,9 @@ $dt-colors-shadow-a10: rgba(0, 0, 0, 0.1);
 
 $dt-layout-container-inset: 0;
 
+$dt-effects-shadow: 0px 1px 3px $dt-colors-shadow-a10;
+$dt-effects-shadow-lg: 0px 10px 20px $dt-colors-shadow-a10;
+
 $dt-borders-radius: 6px;
 $dt-borders-radius-lg: 12px;
 
