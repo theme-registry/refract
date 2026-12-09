@@ -1,5 +1,5 @@
-// Recipe states in the SCSS adapter: aria states and `has` nest as `&…`; `within` fails the build
-// until it is implemented (it needs the sibling recipe's class).
+// Recipe states in the SCSS adapter: aria states and `has` nest as `&…`; `within` nests under the part
+// with the parent selector (`.<root>:hover &`).
 import { describe, it, expect } from "vitest";
 import { createTheme } from "@theme-registry/refract";
 import { createScssAdapter } from "../src";
@@ -22,8 +22,12 @@ describe("scss recipe states", () => {
     expect(out).toContain("&:hover:has(:focus-visible) {");
   });
 
-  it("fails on within", () => {
-    expect(() => scss([{ state: "hover", within: "root", css: { color: "gold" } }])).toThrow(/within: "root".*not supported yet/);
+  it("nests within under the part, after its own states", () => {
+    const out = scss([
+      { state: "hover", within: "root", css: { color: "gold" } },
+      { state: "focus", css: { outline: "none" } },
+    ]);
+    expect(out).toMatch(/\.t-components-field-box \{[^]*&:focus \{[^]*\.t-components-field-root:hover & \{\n    color: gold;/);
   });
 });
 

@@ -60,8 +60,10 @@ State names: a CSS state (`hover`, `focus-visible`, `checked`, `read-only`, `dis
 - `within: "<recipe>"` — the condition belongs to a sibling recipe of the same component (usually
   `root`, and each of its variants): `{ has: "checked", within: "root" }` on `tick` →
   `.root:has(:checked) .tick`. `within: "root.sm"` names one variant; with no `state` / `has`, the
-  part follows it: `{ within: "root.sm", css: { width: "12px" } }` → `.root-sm .icon`. CSS adapter only
-  for now.
+  part follows it: `{ within: "root.sm", css: { width: "12px" } }` → `.root-sm .icon`. Every adapter
+  writes it: SCSS and styled-components nest `.root:hover & { … }` under the part, and styled-components
+  finds the parent by Refract's class, so put it on the parent element from the `classNames` export
+  (`styled.li.attrs({ className: classNames.components.list.item })`).
 - **Another component** takes the full form: `within: "components:rating.root"` (and
   `"components:rating.root.lg"`) on `star.icon` → `.rating-root:hover .star-icon,
   .rating-root-lg:hover .star-icon`. Only `components:`; an unknown component / recipe fails the build.

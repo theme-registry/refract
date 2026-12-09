@@ -33,6 +33,11 @@ import {
   isStateCondition,
   orderStateOverrides,
   modeAttribute,
+  elementConditionSuffix,
+  pseudoSuffixes,
+  withinRecipes,
+  withinOverridesOf,
+  orderWithin,
 } from "@theme-registry/refract/adapter-kit";
 import type { ModeSelectorOptions } from "@theme-registry/refract/adapter-kit";
 import type { ResolvedComponentClass, ScssAdapterOptions, ScssUnit } from "./types";
@@ -211,12 +216,8 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
 
       /** One override → its nested block (`&:hover { … }`, `@media (…) { … }`, or both). */
       const renderOverride = (override: RuleSetOverride, level: number, inline: boolean): string => {
-        // `within` (a part following its root's state) needs the sibling's class: not supported here yet.
-        if (override.within) {
-          throw new Error(
-            `scss adapter: a recipe state with \`within: "${override.within}"\` is not supported yet (use the CSS adapter).`,
-          );
-        }
+        // `within` rules are written by renderWithin, under the recipe that carries them.
+        if (override.within) return "";
         const decls = override.declarations ?? {};
         // One nested block per suffix: a vendor pseudo-element family (`range-thumb`) is written as
         // separate rules, since one unknown selector in a group drops the whole rule.
@@ -259,18 +260,52 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
         });
       };
 
+      /**
+       * A component part's `within` rule, nested under the part with the parent selector:
+       * `.<owner><condition> &<pseudo> { … }` (one owner per variant of the recipe it names), in an
+       * `@media` block for a breakpoint. Compiles to the CSS adapter's selectors.
+       */
+      const renderWithin = (override: RuleSetOverride, group: string, level: number, inline: boolean): string => {
+        const owners = withinRecipes(model.subsystems.components?.ruleSets, group, override.within!)?.map(
+          ([owner, recipe]) => `.${scssClassName("components", owner, recipe, prefix)}`,
+        );
+        if (!owners) throw new Error(`scss adapter: a state is within "${override.within}", which is not a recipe.`);
+        const decls = override.declarations ?? {};
+        if (!Object.keys(decls).length) return "";
+        const atRule = override.breakpoint !== undefined ? mediaQueryFor(override) : undefined;
+        if (override.breakpoint !== undefined && !atRule) return "";
+        const condition = elementConditionSuffix(override, modes) ?? "";
+        return (pseudoSuffixes(override.pseudo) ?? [])
+          .map(pseudo => {
+            const cur = atRule ? level + 1 : level;
+            const rule = [
+              `${pad(cur)}${owners.map(owner => `${owner}${condition} &${pseudo}`).join(", ")} {`,
+              renderDeclarations(decls, cur + 1, inline),
+              `${pad(cur)}}`,
+            ].join("\n");
+            return atRule ? `${pad(level)}${atRule} {\n${rule}\n${pad(level)}}` : rule;
+          })
+          .join("\n");
+      };
+
       /** Render a `{ declarations, overrides }` block under a selector (recipe class / reset selector). */
       const renderRuleSet = (
         selector: string,
         declarations: Record<string, Ref>,
         overrides: RuleSetOverride[],
         inline: boolean,
+        within?: { group: string; overrides: RuleSetOverride[] },
       ): string => {
         const parts: string[] = [`${selector} {`];
         const base = renderDeclarations(declarations, 1, inline);
         if (base) parts.push(base);
         for (const override of orderOverrides(overrides)) {
           const block = renderOverride(override, 1, inline);
+          if (block) parts.push(block);
+        }
+        // `within` rules last, after the part's own states (as in the CSS output).
+        for (const override of within?.overrides ?? []) {
+          const block = renderWithin(override, within!.group, 1, inline);
           if (block) parts.push(block);
         }
         parts.push(`}`);
@@ -390,7 +425,11 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
             ? scssClassName("components", group, variant, prefix)
             : selectors[subsystem]?.[group]?.[variant];
         if (!cls) return "";
-        return renderRuleSet(`.${cls}`, ruleSet.declarations, ruleSet.overrides, inline);
+        const within =
+          subsystem === "components"
+            ? { group, overrides: withinOverridesOf(model.subsystems.components!.ruleSets![group], variant) }
+            : undefined;
+        return renderRuleSet(`.${cls}`, ruleSet.declarations, ruleSet.overrides, inline, within);
       };
 
       // Aggregate builders (reused by the aggregators, `extend`, and `emit`).
@@ -560,7 +599,7 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
                     return { ...condition, declarations } as RuleSetOverride;
                   }),
                 ];
-                const rule = renderRuleSet(selector, merged.base, overrides, inline);
+                const rule = renderRuleSet(selector, merged.base, overrides, inline, { group, overrides: orderWithin(merged.within) });
                 const filename = scssName(plan.filename({ group, variant }));
                 (filesByName[filename] ??= []).push(rule);
 

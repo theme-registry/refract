@@ -34,6 +34,7 @@ import {
   conditionSuffixes,
   elementConditionSuffix,
   pseudoSuffixes,
+  orderWithin,
   isStateCondition,
   orderStateOverrides,
   modeAttribute,
@@ -1669,6 +1670,8 @@ export type LowerMergedRuleSetOptions<TBreakpoint extends string = string> = {
   containers?: ContainerDescriptors;
   /** The adapter's mode-attribute prefix (`modePrefix`) for mode buckets. */
   modes?: ModeSelectorOptions;
+  /** The selectors of the recipes a `within` names (each variant its own), for the merged `within` rules. */
+  withinOwners?: (within: string) => string[] | undefined;
 };
 
 /**
@@ -1683,7 +1686,7 @@ export const lowerMergedRuleSet = <TBreakpoint extends string = string>(
   merged: MergedRuleSet,
   options: LowerMergedRuleSetOptions<TBreakpoint>,
 ): CssRuleNode[] => {
-  const { selector, media, pathToVar, containers, modes } = options;
+  const { selector, media, pathToVar, containers, modes, withinOwners } = options;
   const nodes: CssRuleNode[] = [];
 
   const baseDeclarations = declarationsFromRefs(merged.base, pathToVar);
@@ -1725,6 +1728,28 @@ export const lowerMergedRuleSet = <TBreakpoint extends string = string>(
     // One rule per suffix: a vendor pseudo-element family (`range-thumb`) is written as separate rules.
     for (const stateSelector of conditionSuffixes(entry, modes) ?? [""]) {
       nodes.push({ kind: "rule", selector: `${selector}${stateSelector}`, ...(atRule ? { media: atRule } : {}), declarations });
+    }
+  }
+
+  // `within` rules last, like the group lowering: `.<owner><condition> <selector><pseudo>`, the
+  // condition on the owner, a pseudo-element on the part.
+  for (const override of orderWithin(merged.within)) {
+    const owners = withinOwners?.(override.within!);
+    if (!owners) throw new Error(`css adapter: "${selector}": a state is within "${override.within}", which is not a recipe.`);
+    const declarations = declarationsFromRefs(override.declarations ?? {}, pathToVar);
+    if (!declarations.length) continue;
+    const condition = elementConditionSuffix(override, modes) ?? "";
+    const atRule = override.breakpoint
+      ? resolveMediaQuery(media, override.breakpoint as TBreakpoint, (override.query ?? "exact") as MediaVariant, override.orientation)
+      : undefined;
+    if (override.breakpoint && !atRule) continue;
+    for (const pseudo of pseudoSuffixes(override.pseudo) ?? []) {
+      nodes.push({
+        kind: "rule",
+        selector: owners.map(owner => `${owner}${condition} ${selector}${pseudo}`).join(", "),
+        ...(atRule ? { media: atRule } : {}),
+        declarations,
+      });
     }
   }
 

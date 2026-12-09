@@ -3399,7 +3399,7 @@ button.className = theme.classes.components.buttons.primary.className;</pre>
 <span class="n">.dt-effects-surface-focusable</span> { <span class="p">/* … */</span> }</pre>
             </div>
             <h3>States across a component's parts</h3>
-            <p>A component is usually several recipes in one group: a checkbox has a <code>root</code>, a <code>box</code> and a <code>tick</code>. Each state entry answers up to four questions: <code>state</code> — what the element is (<code>hover</code>, <code>focus-visible</code>, <code>aria-selected</code>, …); <code>has</code> — what it contains (<code>has: "checked"</code> → <code>:has(:checked)</code>); <code>within</code> — whose element it is (a sibling recipe, usually <code>root</code>, and each of its variants); <code>target</code> — which variant. State names are a CSS state or <code>aria-&lt;name&gt;</code>; anything else fails the build. <code>has</code> takes Refract state names, never CSS selectors. <code>within</code> is CSS adapter only for now.</p>
+            <p>A component is usually several recipes in one group: a checkbox has a <code>root</code>, a <code>box</code> and a <code>tick</code>. Each state entry answers up to four questions: <code>state</code> — what the element is (<code>hover</code>, <code>focus-visible</code>, <code>aria-selected</code>, …); <code>has</code> — what it contains (<code>has: "checked"</code> → <code>:has(:checked)</code>); <code>within</code> — whose element it is (a sibling recipe, usually <code>root</code>, and each of its variants); <code>target</code> — which variant. State names are a CSS state or <code>aria-&lt;name&gt;</code>; anything else fails the build. <code>has</code> takes Refract state names, never CSS selectors. Every adapter writes <code>within</code> with the same selectors: SCSS and styled-components nest <code>.root:hover &amp; { … }</code> under the part, the CSS <code>components</code> emit mode puts the rule in the part's own file, and styled-components finds the parent by Refract's class, exported as <code>classNames</code> for the parent element's <code>.attrs({ className })</code>.</p>
             <div class="codeblock">
               <div class="cb-head"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-file">components.recipes.ts  ·  a checkbox</span><button class="cb-copy" data-copy>Copy</button></div>
               <pre>checkbox: {
@@ -5058,14 +5058,14 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
           <div class="note"><b>What the lineage proves — and doesn't.</b> The <b>design</b> (author → override → runtime-or-prebuilt, foundations included) is battle-tested across real multi-brand estates: a flagship + ~130 regional sites on one shared infrastructure; a multi-brand media group with per-brand child overrides side by side; a pan-European NGO federation, override-per-member at federation scale; and a multi-identity civic institution, distinct identities on one platform without forking. <b>The idea has the better part of a decade of production behind it; the published package is new</b> — a clean, standardized rewrite that earns its own miles. Client names are withheld — the credibility is in the shapes, not the logos.</div>
 
           <h3>Tested &amp; gated</h3>
-          <p>Beta doesn't mean untested. refract ships with a real safety net: <b data-q="testcases">1194</b> tests across <b data-q="testfiles">116</b> files (unit · golden-output · integration), and <b>every push to <code>main</code> runs five gates in CI</b> — a green run is a precondition for merge and for the docs deploy. The counts and budgets on this page are <b>drift-gated against a live compile</b>, so they can't quietly go stale.</p>
+          <p>Beta doesn't mean untested. refract ships with a real safety net: <b data-q="testcases">1199</b> tests across <b data-q="testfiles">117</b> files (unit · golden-output · integration), and <b>every push to <code>main</code> runs five gates in CI</b> — a green run is a precondition for merge and for the docs deploy. The counts and budgets on this page are <b>drift-gated against a live compile</b>, so they can't quietly go stale.</p>
           <div class="tbl-wrap">
             <table class="doc-table">
               <thead><tr><th>CI gate</th><th>What every push must pass</th></tr></thead>
               <tbody>
                 <tr><td class="prop">Build</td><td><code>pnpm -r build</code> — every package compiles</td></tr>
                 <tr><td class="prop">Typecheck</td><td><code>pnpm -r typecheck</code> — no <code>tsc</code> errors across the monorepo</td></tr>
-                <tr><td class="prop">Test</td><td><code>pnpm -r test</code> — the full <b data-q="testcases">1194</b>-case suite</td></tr>
+                <tr><td class="prop">Test</td><td><code>pnpm -r test</code> — the full <b data-q="testcases">1199</b>-case suite</td></tr>
                 <tr><td class="prop">Docs drift</td><td><code>docs:validate</code> — every documented error message, emitted name, perf figure, and the counts above are checked against the live library</td></tr>
                 <tr><td class="prop">Size budget</td><td><code>pnpm run size</code> — the gzip footprint stays under a committed ceiling (below)</td></tr>
               </tbody>
@@ -5080,9 +5080,9 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
               <tbody>
                 <tr data-pkg="@theme-registry/refract"><td class="prop">@theme-registry/refract <span class="st-sub">runtime core</span></td><td><b>≤&nbsp;40&nbsp;KB</b></td></tr>
                 <tr data-pkg="@theme-registry/refract-css"><td class="prop">@theme-registry/refract-css</td><td><b>≤&nbsp;12&nbsp;KB</b></td></tr>
-                <tr data-pkg="@theme-registry/refract-styled-components"><td class="prop">@theme-registry/refract-styled-components</td><td><b>≤&nbsp;8&nbsp;KB</b></td></tr>
+                <tr data-pkg="@theme-registry/refract-styled-components"><td class="prop">@theme-registry/refract-styled-components</td><td><b>≤&nbsp;9&nbsp;KB</b></td></tr>
                 <tr data-pkg="@theme-registry/refract/dtcg"><td class="prop">@theme-registry/refract/dtcg <span class="st-sub">interop subpath</span></td><td><b>≤&nbsp;20&nbsp;KB</b></td></tr>
-                <tr data-pkg="@theme-registry/refract-scss"><td class="prop">@theme-registry/refract-scss</td><td><b>≤&nbsp;4.5&nbsp;KB</b></td></tr>
+                <tr data-pkg="@theme-registry/refract-scss"><td class="prop">@theme-registry/refract-scss</td><td><b>≤&nbsp;5&nbsp;KB</b></td></tr>
                 <tr data-pkg="@theme-registry/refract-json"><td class="prop">@theme-registry/refract-json</td><td><b>≤&nbsp;3&nbsp;KB</b></td></tr>
               </tbody>
             </table>
