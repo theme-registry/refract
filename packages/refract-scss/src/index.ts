@@ -42,7 +42,8 @@ import {
   composeEffect,
   effectColors,
 } from "@theme-registry/refract/adapter-kit";
-import type { ModeSelectorOptions } from "@theme-registry/refract/adapter-kit";
+import type { ClassKind, ModeSelectorOptions, UtilityAddress } from "@theme-registry/refract/adapter-kit";
+import { RefractError } from "@theme-registry/refract";
 import type { ResolvedComponentClass, ScssAdapterOptions, ScssUnit } from "./types";
 
 export type { ResolvedComponentClass, ScssAdapterOptions, ScssUnit } from "./types";
@@ -102,15 +103,13 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
   if (order && !order.includes(layerName!.split(".")[0])) {
     throw new Error(`scss adapter: layer order [${order.join(", ")}] must include the theme's layer "${layerName!.split(".")[0]}".`);
   }
-  const wrapLayer = (scss: string): string => {
-    if (!layerName || !scss) return scss;
-    const body = scss
+  const indentBody = (scss: string): string =>
+    scss
       .trimEnd()
       .split("\n")
       .map(line => (line ? `${IND}${line}` : line))
       .join("\n");
-    return `${order ? `@layer ${order.join(", ")};\n\n` : ""}@layer ${layerName} {\n${body}\n}\n`;
-  };
+  const orderLine = order ? `@layer ${order.join(", ")};\n\n` : "";
 
   const spec: AdapterSpec<ScssUnit> = {
     name: "scss",
@@ -121,6 +120,49 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
     bind(model: ThemeModel, ctx: RenderContext) {
       const media = ctx.media;
       const tokenMap = buildTokenMap(model);
+
+      // §7B / §28 — the optional naming hook (the CSS adapter's `NamingOverrides`), with its collision
+      // check. Without it every class keeps its built-in name.
+      const classSeen = new Map<string, string>();
+      const classNameOf = (kind: ClassKind, subsystem: string, group: string, variant: string, utility?: UtilityAddress): string => {
+        const builtIn = kind === "columns" ? `${sanitizeSegment(prefix)}-columns` : scssClassName(subsystem, group, variant, prefix);
+        if (!options.naming?.className) return builtIn;
+        const name = sanitizeSegment(
+          options.naming.className(
+            utility ? { kind, subsystem, group, variant, utility } : { kind, subsystem, group, variant },
+            { classToken: sanitizeSegment(prefix), name: builtIn },
+          ),
+        );
+        const key = `${kind}:${subsystem}.${group}.${variant}`;
+        const previous = classSeen.get(name);
+        if (!name || (previous !== undefined && previous !== key)) {
+          throw new RefractError(
+            "REFRACT_E_NAMING",
+            name
+              ? `naming override: class name "${name}" is produced by both "${previous}" and "${key}" — className must map distinct rule-sets to distinct names`
+              : `naming override: className returned an empty/invalid name for "${key}"`,
+          );
+        }
+        classSeen.set(name, key);
+        return name;
+      };
+
+      // §28 Q1 — with utility classes, a layer splits in two: the theme in `<layer>.components`, the
+      // utilities in `<layer>.utilities`, each file stating the order.
+      const utilityGroups = model.subsystems.utilities?.ruleSets ?? {};
+      const hasUtilities = Object.keys(utilityGroups).length > 0;
+      const subLayers = layerName && hasUtilities ? { theme: `${layerName}.components`, utilities: `${layerName}.utilities` } : undefined;
+      const layerHead = (): string => `${orderLine}${subLayers ? `@layer ${subLayers.theme}, ${subLayers.utilities};\n\n` : ""}`;
+      const wrapLayer = (scss: string, part: "theme" | "utilities" = "theme"): string => {
+        if (!layerName || !scss) return scss;
+        return `${layerHead()}@layer ${subLayers ? subLayers[part] : layerName} {\n${indentBody(scss)}\n}\n`;
+      };
+      const layerDoc = (theme: string, utilities: string): string => {
+        if (!utilities) return wrapLayer(theme);
+        if (!layerName) return [theme, utilities].filter(Boolean).join("\n\n");
+        const parts = [theme && `@layer ${subLayers!.theme} {\n${indentBody(theme)}\n}\n`, `@layer ${subLayers!.utilities} {\n${indentBody(utilities)}\n}\n`];
+        return `${layerHead()}${parts.filter(Boolean).join("\n")}`;
+      };
 
       const safeResolve = (path: string): Literal | undefined => {
         try {
@@ -261,7 +303,7 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
        */
       const renderWithin = (override: RuleSetOverride, group: string, level: number, inline: boolean): string => {
         const owners = withinRecipes(model.subsystems.components?.ruleSets, group, override.within!)?.map(
-          ([owner, recipe]) => `.${scssClassName("components", owner, recipe, prefix)}`,
+          ([owner, recipe]) => `.${classNameOf("recipe", "components", owner, recipe)}`,
         );
         if (!owners) throw new Error(`scss adapter: a state is within "${override.within}", which is not a recipe.`);
         const decls = override.declarations ?? {};
@@ -350,10 +392,16 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
               if (ruleSet.child.class) selectors[subsystem][group][variant] = ruleSet.child.class;
               continue;
             }
+            if (ruleSet.kind === "utility" && ruleSet.utility) {
+              // A utility class (§28): named through the `utility` kind; a build's `content` scan drops unused ones.
+              const name = classNameOf("utility", subsystem, group, variant, ruleSet.utility);
+              if (!ctx.keepClass || ctx.keepClass(name)) selectors[subsystem][group][variant] = name;
+              continue;
+            }
             selectors[subsystem][group][variant] =
               subsystem === "layout" && group === "columns" && variant === "grid"
-                ? `${sanitizeSegment(prefix)}-columns`
-                : scssClassName(subsystem, group, variant, prefix);
+                ? classNameOf("columns", subsystem, group, variant)
+                : classNameOf("recipe", subsystem, group, variant);
           }
         }
       }
@@ -364,7 +412,7 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
       if (components) {
         for (const [group, ruleSetGroup] of Object.entries(components.ruleSets ?? {})) {
           for (const [variant, ruleSet] of Object.entries(ruleSetGroup)) {
-            const ownClass = scssClassName("components", group, variant, prefix);
+            const ownClass = classNameOf("recipe", "components", group, variant);
             const referenced = (ruleSet.references ?? [])
               .map(reference => {
                 const parsed = parseRuleSetReference(reference);
@@ -433,7 +481,7 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
         }
         const cls =
           subsystem === "components"
-            ? scssClassName("components", group, variant, prefix)
+            ? classNameOf("recipe", "components", group, variant)
             : selectors[subsystem]?.[group]?.[variant];
         if (!cls) return "";
         const within =
@@ -450,9 +498,11 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
           .filter(Boolean)
           .join("\n\n");
 
-      const allRecipes = (): string => {
+      /** Rules: `theme` (everything but utilities, keyframes first), `utilities`, or `all`. */
+      const allRecipes = (part: "theme" | "utilities" | "all" = "all"): string => {
         const parts: string[] = [];
         for (const [subsystem, subModel] of Object.entries(model.subsystems)) {
+          if ((part === "theme" && subsystem === "utilities") || (part === "utilities" && subsystem !== "utilities")) continue;
           for (const [group, ruleSetGroup] of Object.entries(subModel.ruleSets ?? {})) {
             for (const variant of Object.keys(ruleSetGroup)) {
               const rule = renderRecipeFor(subsystem, group, variant, optionInline);
@@ -460,11 +510,23 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
             }
           }
         }
-        const frames = renderKeyframes(optionInline);
+        const frames = part === "utilities" ? "" : renderKeyframes(optionInline);
         return [frames, ...parts].filter(Boolean).join("\n\n");
       };
 
       const allScss = (): string => [allVariables(), allRecipes()].filter(Boolean).join("\n\n");
+      /**
+       * The whole document, layered: variables and the theme's rules, then the utilities. With two
+       * sublayers the `$variables` go first, outside both: Sass scopes a variable to its block, and they
+       * write no CSS.
+       */
+      const layeredScss = (): string => {
+        const utilities = allRecipes("utilities");
+        if (!subLayers || !utilities) return layerDoc([allVariables(), allRecipes("theme")].filter(Boolean).join("\n\n"), utilities);
+        const variables = allVariables();
+        const doc = layerDoc(allRecipes("theme"), utilities);
+        return variables ? `${variables}\n\n${doc}` : doc;
+      };
 
       const collectClasses = (): Record<string, Record<string, Record<string, unknown>>> => {
         const out: Record<string, Record<string, Record<string, unknown>>> = {};
@@ -481,7 +543,7 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
         recipeName(subsystem, group, variant) {
           const ruleSet = model.subsystems[subsystem]?.ruleSets?.[group]?.[variant];
           if (ruleSet?.kind === "reset" || ruleSet?.kind === "globals") return "";
-          if (subsystem === "components") return scssClassName("components", group, variant, prefix);
+          if (subsystem === "components") return classNameOf("recipe", "components", group, variant);
           return selectors[subsystem]?.[group]?.[variant] ?? "";
         },
 
@@ -507,7 +569,7 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
                 if (ruleSet?.kind === "reset" || ruleSet?.kind === "globals") continue;
                 const name =
                   subsystem === "components"
-                    ? scssClassName("components", group, variant, prefix)
+                    ? classNameOf("recipe", "components", group, variant)
                     : selectors[subsystem]?.[group]?.[variant] ?? "";
                 if (name) recipes.push({ subsystem, group, variant, name });
               }
@@ -544,7 +606,7 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
           return {
             media,
             get scss() {
-              return wrapLayer(allScss());
+              return layeredScss();
             },
             get variablesScss() {
               return allVariables();
@@ -563,7 +625,7 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
 
           if (type === "single") {
             const file = plan?.type === "single" ? plan.file : "theme.scss";
-            return { files: { [scssName(file)]: wrapLayer(allScss()) } };
+            return { files: { [scssName(file)]: layeredScss() } };
           }
 
           // Baking values leaves no `$variables` to split out — contradicts every multi-file mode.
@@ -579,8 +641,19 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
             // the banned `@import`), so the rules' `$dt-…` refs resolve.
             const varsFile = scssPartial(plan.variables);
             const rulesFile = scssName(plan.file);
-            const rules = `@use "${useRef(varsFile)}" as *;\n\n${wrapLayer(allRecipes())}`;
-            return { files: { [rulesFile]: rules, [varsFile]: allVariables() } };
+            const use = `@use "${useRef(varsFile)}" as *;\n\n`;
+            // `utilities` names the utility classes' own file; without it they end the rules file.
+            if (plan.utilities) {
+              const utilities = allRecipes("utilities");
+              return {
+                files: {
+                  [rulesFile]: `${use}${wrapLayer(allRecipes("theme"))}`,
+                  ...(utilities ? { [scssName(plan.utilities)]: `${use}${wrapLayer(utilities, "utilities")}` } : {}),
+                  [varsFile]: allVariables(),
+                },
+              };
+            }
+            return { files: { [rulesFile]: `${use}${layerDoc(allRecipes("theme"), allRecipes("utilities"))}`, [varsFile]: allVariables() } };
           }
 
           if (plan?.type === "subsystem") {
@@ -608,7 +681,7 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
             for (const [group, ruleSetGroup] of Object.entries(componentRuleSets)) {
               for (const variant of Object.keys(ruleSetGroup)) {
                 const merged = mergeComponentRuleSet(model, group, variant);
-                const selector = `.${scssClassName("components", group, variant, prefix)}`;
+                const selector = `.${classNameOf("recipe", "components", group, variant)}`;
                 // Flatten the merged view into a rule-set shape renderRuleSet understands.
                 const overrides: RuleSetOverride[] = [
                   ...Object.entries(merged.states).map(([state, declarations]) => ({ state, declarations })),
@@ -637,8 +710,29 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
             }
             for (const [filename, names] of Object.entries(keyframesByFile)) filesByName[filename].push(renderKeyframes(inline, names));
 
+            // The utility classes' own file (§28): baked, or reading `$variables` that join the partial.
+            let utilitiesFile: [name: string, rules: string] | undefined;
+            if (plan.utilities && hasUtilities) {
+              const rules: string[] = [];
+              for (const [group, ruleSetGroup] of Object.entries(utilityGroups)) {
+                for (const [variant, ruleSet] of Object.entries(ruleSetGroup)) {
+                  const rule = renderRecipeFor("utilities", group, variant, inline);
+                  if (!rule) continue;
+                  rules.push(rule);
+                  if (inline) continue;
+                  for (const declarations of [ruleSet.declarations, ...ruleSet.overrides.map(o => o.declarations ?? {})]) {
+                    for (const ref of Object.values(declarations)) if (ref.ref !== undefined) reference(ref.ref);
+                  }
+                }
+              }
+              if (rules.length) utilitiesFile = [scssName(plan.utilities), wrapLayer(rules.join("\n\n"), "utilities")];
+            }
+
             const files: Record<string, string> = {};
             const usesVars = !inline && referencedPaths.length > 0 && plan.variables !== false;
+            if (utilitiesFile) {
+              files[utilitiesFile[0]] = usesVars ? `@use "${useRef(scssPartial(plan.variables as string))}" as *;\n\n${utilitiesFile[1]}` : utilitiesFile[1];
+            }
             for (const [name, parts] of Object.entries(filesByName)) {
               const body = wrapLayer(parts.join("\n\n"));
               files[name] = usesVars ? `@use "${useRef(scssPartial(plan.variables as string))}" as *;\n\n${body}` : body;

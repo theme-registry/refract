@@ -100,6 +100,28 @@ globals: {
 }
 ```
 
+## Utility classes — generated from the tokens
+
+A `utilities` block turns token scales into one-property classes (`df-utilities-padding-md`, or
+`df-p-md` with `shortNames()`). Each category is `true` (every family and token, no variants) or an
+object narrowing it: `families`, `include` / `exclude` (tokens), `states`, `breakpoints` (`true` or a
+family list; mobile-first `min-width`), and `keywords` (sizing's `full`, `screen`, fractions…).
+
+```ts
+utilities: {
+  spacing: { breakpoints: ["padding", "gap"] },        // ← layout.spacing
+  colors: { states: ["hover"], exclude: ["shadow"] },  // ← colors.*
+  typography: true, borders: true, effects: true, aspect: true, layout: true,
+  sizing: { keywords: true },
+}
+```
+
+Don't ask for everything with every variant by default: the output grows with tokens × states ×
+breakpoints. An app trims it with the build target's `content` scan (see **build-config**). Names go
+through the adapter's `naming.className` (`kind: "utility"`); `shortNames()` from
+`@theme-registry/refract/naming` is ready-made, and a name clash fails the build (fix with `rename` or
+`exclude`). Mistakes fail with `REFRACT_E_UTILITIES`, all listed at once.
+
 ## Verify
 
 - Build once and inspect: `createTheme(raw, { adapter: createCssAdapter() }).css` (plus
