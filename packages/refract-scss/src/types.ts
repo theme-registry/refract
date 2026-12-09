@@ -30,6 +30,13 @@ export type ScssAdapterOptions = {
    */
   layer?: string | boolean | { readonly name: string; readonly order?: readonly string[] };
   /**
+   * §30 — append a `@media (forced-colors: active)` block for Windows High Contrast, as the CSS adapter's
+   * `forcedColors` does: an edge for recipe rules that paint a background with no border or outline, a
+   * transparent outline for focus rings drawn with a box-shadow. Outside any `layer`, in every rules file.
+   * Off by default (byte-identical).
+   */
+  forcedColors?: boolean;
+  /**
    * General modes — an optional prefix for the mode attributes in recipe / globals mode rules: `"df"` →
    * `&[data-df-size="sm"]`. Give every adapter of a theme the same prefix. Default none (`data-size`).
    */

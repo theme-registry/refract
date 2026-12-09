@@ -17,7 +17,7 @@
 import type { MediaDescriptor, MediaVariant } from "@theme-registry/refract";
 import type { Ref, RuleSet, RuleSetGroup, RuleSetOverride, ThemeModel } from "@theme-registry/refract";
 import { orderStateOverrides, resolveMediaQuery, DEFAULT_MEDIA_QUERY } from "./lowering";
-import { classSelector, conditionSuffixes, elementConditionSuffix, isStateCondition, pseudoSuffixes } from "@theme-registry/refract/adapter-kit";
+import { classSelector, conditionSuffixes, elementConditionSuffix, FORCED_COLORS_QUERY, forcedColorsFix, isStateCondition, pseudoSuffixes } from "@theme-registry/refract/adapter-kit";
 import { themeAccess } from "./identifiers";
 import type { ThemeData } from "./theme-object";
 
@@ -57,6 +57,8 @@ export interface RecipeContext {
   readonly prefers: Record<string, string>;
   /** The mode-attribute prefix (`modePrefix`) for recipe mode rules and the theme attribute. */
   readonly modes?: ModeSelectorOptions;
+  /** §30 — end each recipe with its `@media (forced-colors: active)` fixes. */
+  readonly forcedColors?: boolean;
 }
 
 const str = (value: unknown): string => (value == null ? "" : String(value));
@@ -119,6 +121,37 @@ const modeDeclNodes = (
     }
   }
   return nodes;
+};
+
+/** A declaration's literal value (a token read gives the token's value), for the forced-colors check. */
+const literalOf = (ref: Ref, data: ThemeData): string => {
+  if (ref.join) return ref.join.map(part => literalOf(part, data)).join("");
+  if (ref.ref !== undefined && data.tokenPaths.has(ref.ref)) {
+    const { subsystem, key } = themeAccess(ref.ref);
+    const literal = (data.tree as Record<string, Record<string, unknown> | undefined>)[subsystem]?.[key];
+    if (literal !== undefined) return str(literal);
+  }
+  return str(ref.value);
+};
+
+/**
+ * §30 — a recipe's forced-colors block: the base rule's fix as plain declarations, each state's fix in its
+ * `&<state>` block (not `within`, not a breakpoint). Empty when nothing needs one.
+ */
+const forcedColorsBlock = (ruleSet: RuleSet, stateOverrides: readonly RuleSetOverride[], ctx: RecipeContext): RecipeNode[] => {
+  const inputs = (declarations: Record<string, Ref> | undefined) =>
+    Object.entries(declarations ?? {}).map(([property, ref]) => ({ property, value: literalOf(ref, ctx.data) }));
+  const decls = (fix: ReturnType<typeof forcedColorsFix>): RecipeNode[] =>
+    fix.map(d => ({ type: "decl", property: d.property, value: [{ lit: d.value }] }));
+  const children: RecipeNode[] = decls(forcedColorsFix("&", inputs(ruleSet.declarations)));
+  for (const override of orderStateOverrides([...stateOverrides])) {
+    if (override.breakpoint) continue;
+    for (const suffix of conditionSuffixes(override, ctx.modes) ?? []) {
+      const fix = forcedColorsFix(`&${suffix}`, inputs(override.declarations));
+      if (fix.length) children.push({ type: "block", selector: `&${suffix}`, children: decls(fix) });
+    }
+  }
+  return children.length ? [{ type: "block", selector: `@media ${FORCED_COLORS_QUERY}`, children }] : [];
 };
 
 /**
@@ -197,6 +230,8 @@ export const buildRecipeIR = (ruleSet: RuleSet, ctx: RecipeContext): RecipeNode[
       return { mode: build(false), restore: build(true) };
     }),
   );
+
+  if (ctx.forcedColors) nodes.push(...forcedColorsBlock(ruleSet, stateOverrides, ctx));
 
   return nodes;
 };
@@ -289,6 +324,22 @@ export const withinBlocks = (
         else out.push(atBreakpoint(override, block));
       }
     }
+  }
+  // §30 — the within rules' forced-colors fixes (not at a breakpoint), in one block after them.
+  if (ctx.forcedColors) {
+    const forced: RecipeNode[] = [];
+    for (const override of overrides) {
+      if (override.breakpoint) continue;
+      const owners = ownersOf(override.within!) ?? [];
+      const condition = elementConditionSuffix(override, ctx.modes) ?? "";
+      for (const pseudo of pseudoSuffixes(override.pseudo) ?? []) {
+        const selector = owners.map(owner => `${owner}${condition} &${pseudo}`).join(", ");
+        const inputs = Object.entries(override.declarations ?? {}).map(([property, ref]) => ({ property, value: literalOf(ref, ctx.data) }));
+        const fix = forcedColorsFix(selector, inputs);
+        if (fix.length) forced.push({ type: "block", selector, children: fix.map(d => ({ type: "decl", property: d.property, value: [{ lit: d.value }] })) });
+      }
+    }
+    if (forced.length) out.push({ type: "block", selector: `@media ${FORCED_COLORS_QUERY}`, children: forced });
   }
   return out;
 };

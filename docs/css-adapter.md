@@ -24,6 +24,7 @@ one for classes — plus value/delivery knobs.
 | `colorFormat` | `"rgb" \| "hex" \| "oklch"` | `"rgb"` | Output syntax for **palette colour** variables. |
 | `layer` | `string \| boolean \| { name, order? }` | `—` | Wrap every emitted file in one cascade `@layer` (`true` → `refract`, or a name; a dotted name nests) for deterministic precedence below unlayered app CSS. `order` also writes `@layer <order>;` first. Off = byte-identical. |
 | `reducedMotion` | `boolean` | `false` | Append a `@media (prefers-reduced-motion: reduce)` block that neutralizes animation/transitions: in the single file, the split styles file, or the subsystem `animation` styles file. Not with the `components` emit mode. |
+| `forcedColors` | `boolean` | `false` | Append a `@media (forced-colors: active)` block for Windows High Contrast, derived from the recipes: a transparent 1px outline inset by 1px for a rule that paints a background with no border or outline, and a transparent outline as wide as the ring for a focus rule whose ring is a box-shadow. Outside the layer, in every file that holds recipe rules (each `components` file its own); globals and utility classes are left alone. |
 | `naming` | `NamingOverrides` | `—` | Swap how variable/class names are generated (`{ variableName?, className? }`). Collision-checked — two addresses mapping to one name throw. |
 | `modePrefix` | `string` | — | A prefix for every mode attribute: `"df"` → `[data-df-tone="danger"]`, `[data-df-theme="dark"]`. Give every adapter of a theme the same one. See [Modes](authoring.md#modes). |
 
@@ -201,6 +202,10 @@ moves into one.) The app's own order (`@layer reset, diffract, app;`) still work
 `reducedMotion` goes outside the layer, in the file with the animations: the single file, the split
 styles file, or the subsystem `animation` styles file. The `components` emit mode has no such file, so
 it fails there: add the reduce block in your app instead.
+
+`forcedColors` also goes outside the layer, so it follows every layered rule. It goes in every file
+with recipe rules: the single file, the split styles file, each subsystem styles file and each
+`components` file, which holds only its own components' fixes.
 
 ---
 
