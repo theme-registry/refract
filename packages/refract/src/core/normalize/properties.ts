@@ -337,7 +337,19 @@ export const normalizePropertyValue = <
   value: PropertyValue<TValue, TExtra, TBreakpoint>,
   options: PropertyNormalizationOptions<TValue, TBreakpoint> = {},
 ): NormalizedPropertyValue<TValue, TExtra, TBreakpoint> => {
-  // A bare `{ ref }` property is shorthand for `{ base: { ref } }`.
+  // A bare `{ ref }` property is shorthand for `{ base: { ref } }`. Anything next to that `ref` would be
+  // dropped with it, so it fails: the `base: { ref }` form keeps variants, modes and breakpoints.
+  if (isPlainAlias(value)) {
+    const siblings = Object.keys(value).filter(key => key !== "ref");
+    if (siblings.length) {
+      const where = options.propertyPath ?? "property";
+      throw new RefractError(
+        "REFRACT_E_REFERENCE",
+        `${where}: a top-level { ref } aliases the whole token, so its ${siblings.map(k => `"${k}"`).join(", ")} would be lost. ` +
+          `Write base: { ref: ${JSON.stringify(value.ref)} } next to them instead.`,
+      );
+    }
+  }
   const extended = isPlainAlias(value)
     ? ({ base: value } as unknown as ExtendedProperty<TValue, TExtra, TBreakpoint>)
     : isExtendedProperty<TValue, TExtra, TBreakpoint>(value)

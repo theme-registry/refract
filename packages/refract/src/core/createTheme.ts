@@ -20,7 +20,8 @@
  */
 
 import { collectModeIssues, normalizeModeRegistry, type ModeRegistry, type RefractWarning } from "./modes";
-import type { ThemeAdapter, RenderContext, RenderScope, ScopeOption } from "./ThemeAdapter";
+import type { ThemeAdapter, RenderContext, RenderScope, ScopeOption, ColorFormat } from "./ThemeAdapter";
+import { toHexColor, toOklchColor } from "../subsystems/colors/utils";
 import { RefractError } from "./errors";
 import { extendTheme, removedPaths, removedReferenceErrors } from "./extendTheme";
 import type { Subsystem, RecipeInterpretContext, NormalizedProperties } from "./subsystem";
@@ -30,6 +31,7 @@ import type {
   ThemeModel,
   SubsystemModel,
   PropertyModel,
+  VariantModel,
   RuleSetGroup,
   Keyframe,
   ContainerModel,
@@ -67,6 +69,16 @@ import { animationSubsystem } from "../subsystems/animation";
 import { componentsSubsystem } from "../subsystems/components";
 import { globalsSubsystem } from "../subsystems/globals";
 
+
+/** A colour literal in `format` (§30); anything that isn't a colour passes through. */
+const formatColorLiteral = (value: Literal, format: ColorFormat | undefined): Literal => {
+  if (!format || format === "rgb" || typeof value !== "string" || !/^(rgba?\(|#[0-9a-f]{3,8}$)/i.test(value)) return value;
+  try {
+    return format === "hex" ? toHexColor(value) : toOklchColor(value);
+  } catch {
+    return value;
+  }
+};
 /**
  * The subsystems the spine drives, in order. Grows as later steps port each subsystem.
  * `globals` is last: its themed element refs resolve late against every subsystem's tokens (like
@@ -475,8 +487,9 @@ export interface Theme {
   /**
    * Resolve one token path to its concrete literal — following aliases and running derivations
    * (`lighten` / `darken` / …) through the subsystem derivation registry. Throws on unknown paths.
+   * A colour comes back in the adapter's format (the CSS adapter's `colorFormat`), or in `format`.
    */
-  readonly resolveToken: (path: string) => Literal;
+  readonly resolveToken: (path: string, options?: { readonly format?: ColorFormat }) => Literal;
   /**
    * Derive a **child** theme: `partial` merged over this theme's raw input with {@link extendTheme}
    * (plain objects merge to any depth, values and arrays replace, `null` removes) and built with the
@@ -560,7 +573,7 @@ export function createTheme(
   // another property) against the full token map, now that it exists. Byte-identical for a Model with
   // no cross-property derivation (returned by reference). Runs before validation so an unknown-source
   // ref fails loud here.
-  const baked = bakeCrossPropertyDerivations(overlaid, derivationRegistry);
+  const baked = bakeCrossPropertyDerivations(inheritVariantExtras(overlaid), derivationRegistry);
 
   // Raw-theme aliases (`{ ref }` with no modifiers): fill each alias's value / unit / struct from its
   // target now that every token exists. Missing targets and kind mismatches join the validation below.
@@ -568,9 +581,11 @@ export function createTheme(
 
   // §28 utility classes: built from every subsystem's tokens, so after aliases resolve.
   const utilities = buildUtilities(raw.utilities, aliased, allowedStates);
-  const model: ThemeModel = utilities
+  const withUtilities: ThemeModel = utilities
     ? { ...aliased, subsystems: { ...aliased.subsystems, utilities: { ruleSets: utilities } } }
     : aliased;
+  // §30 — the registry's mode nesting order travels to the adapters on the Model.
+  const model: ThemeModel = modeRegistry.nesting ? { ...withUtilities, modeNesting: modeRegistry.nesting } : withUtilities;
 
   // §19 / §9 — post-build ref validation, collect-all (P2-3). A component `css` delta and a globals
   // element declaration are literal-first: a bare string is raw CSS; a `ref("…")` / `{ ref }` marks a
@@ -1059,7 +1074,7 @@ function assembleTheme(
     get tokens() {
       return getTokens();
     },
-    resolveToken: resolve,
+    resolveToken: (path, options) => formatColorLiteral(resolve(path), options?.format ?? bound.colorFormat),
     override: (partial, options) => override(partial, options, theme),
     warnings,
   };
@@ -1070,4 +1085,39 @@ function assembleTheme(
   }
 
   return theme;
+}
+
+/**
+ * A variant inherits the extras it doesn't set (colours' `text`), as it inherits `base`: each missing one
+ * becomes an alias of the property's (`colors.accent.soft.text` → `{ ref: "colors.accent.text" }`), so it
+ * follows the property through modes and overrides. An alias variant (`{ ref }`) points at another token
+ * whole and inherits nothing. A Model with nothing to inherit is returned by reference.
+ */
+export function inheritVariantExtras(model: ThemeModel): ThemeModel {
+  let subsystems: ThemeModel["subsystems"] | undefined;
+  for (const [key, sub] of Object.entries(model.subsystems)) {
+    let properties: Record<string, PropertyModel> | undefined;
+    for (const [name, pm] of Object.entries(sub.properties ?? {})) {
+      if (!pm.extras || !pm.variants) continue;
+      let variants: Record<string, VariantModel> | undefined;
+      for (const [variantName, variant] of Object.entries(pm.variants)) {
+        // An alias variant points at another token whole; a generated step (tones, steps, harmony) carries
+        // its generator's `fn` and isn't authored, so neither inherits.
+        const isAlias = variant.base.ref !== undefined && !variant.base.fn && !variant.base.modifiers?.length && variant.base.value === undefined;
+        if (isAlias || variant.base.fn) continue;
+        const missing = Object.keys(pm.extras).filter(extra => !(variant.extras && extra in variant.extras));
+        if (!missing.length) continue;
+        const inherited = Object.fromEntries(missing.map(extra => [extra, { ref: `${key}.${name}.${extra}` } as Ref]));
+        variants = variants ?? { ...pm.variants };
+        variants[variantName] = { ...variant, extras: { ...inherited, ...variant.extras } };
+      }
+      if (!variants) continue;
+      properties = properties ?? { ...sub.properties };
+      properties[name] = { ...pm, variants };
+    }
+    if (!properties) continue;
+    subsystems = subsystems ?? { ...model.subsystems };
+    subsystems[key] = { ...sub, properties };
+  }
+  return subsystems ? { ...model, subsystems } : model;
 }

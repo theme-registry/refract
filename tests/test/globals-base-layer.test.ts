@@ -106,6 +106,39 @@ describe("CSS: globals in <layer>.base", () => {
   });
 });
 
+describe("components emit: `base` names the globals' own file", () => {
+  it("CSS, not inline: var() globals, their variables in the tree-shaken file", async () => {
+    const files = await emit(base, createCssAdapter({ prefix: "df", layer: "diffract" }), {
+      type: "components", inline: false, variables: "variables.css", base: "base.css", filename: () => "components.css",
+    });
+    expect(files["base.css"]).toMatch(/^@layer diffract\.base, diffract\.components;\n\n@layer diffract\.base \{\n  body \{\n    background: var\(--df-colors-surface\);/);
+    expect(files["base.css"]).toContain("[hidden] {");
+    expect(files["variables.css"]).toContain("--df-colors-surface: rgb(255, 255, 255);");
+    expect(files["components.css"]).not.toContain("body");
+  });
+
+  it("CSS, inline: baked", async () => {
+    const files = await emit(base, createCssAdapter({ prefix: "df" }), { type: "components", base: "base.css" });
+    expect(files["base.css"]).toContain("background: rgb(255, 255, 255);");
+    expect(files["base.css"]).not.toContain("var(");
+  });
+
+  it("without `base`: no globals file, as before", async () => {
+    const files = await emit(base, createCssAdapter({ prefix: "df" }), { type: "components" });
+    expect(Object.values(files).some(f => f.includes("body {"))).toBe(false);
+  });
+
+  it("SCSS: baked, or @use-ing the partial", async () => {
+    const baked = await emit(base, createScssAdapter({ prefix: "df" }), { type: "components", base: "base.scss" });
+    expect(baked["base.scss"]).toContain("background: rgb(255, 255, 255);");
+    const vars = await emit(base, createScssAdapter({ prefix: "df", layer: "diffract" }), { type: "components", inline: false, variables: "variables.scss", base: "base.scss" });
+    expect(vars["base.scss"]).toMatch(/^@use "variables" as \*;/);
+    expect(vars["base.scss"]).toContain("@layer diffract.base {");
+    expect(vars["base.scss"]).toContain("background: $df-colors-surface;");
+    expect(vars["_variables.scss"]).toContain("$df-colors-surface:");
+  });
+});
+
 describe("SCSS: globals in <layer>.base", () => {
   it("declared first; $variables outside the layers", () => {
     const out = scss(base, { layer: "diffract" });

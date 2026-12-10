@@ -21,7 +21,7 @@ const raw = {
   breakpoints: { md: 768, "2xl": 1536 },
   colors: {
     violet: "#703acb",
-    accent: { ref: "colors.violet", modes: [{ mode: "dark", base: "#b197fc" }] },
+    accent: { base: { ref: "colors.violet" }, modes: [{ mode: "dark", base: "#b197fc" }] },
     link: { ref: "colors.accent" }, // an alias of an alias
     ink: "#111111",
     skeleton: "#e9ecef",

@@ -362,4 +362,9 @@ export type ThemeModel = {
   /** Named query containers (§10.5) — present only when the theme authors `containers`. Additive. */
   containers?: Record<string, ContainerModel>;
   subsystems: Record<string, SubsystemModel>;
+  /**
+   * The modes outer → inner, from the registry's `nesting` (§30): adapters combine modes only in that
+   * order. Absent → every order (the default). Additive.
+   */
+  modeNesting?: readonly string[];
 };

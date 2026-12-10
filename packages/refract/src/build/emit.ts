@@ -84,6 +84,7 @@ export function resolveEmitPlan(emit: Emit): NormalizedEmit {
         filename?: (c: { group: string; variant: string }) => string;
         variables?: string | false;
         utilities?: string;
+        base?: string;
       };
       return {
         type: "components",
@@ -91,6 +92,7 @@ export function resolveEmitPlan(emit: Emit): NormalizedEmit {
         filename: o.filename ?? DEFAULT_COMPONENTS_FILENAME,
         variables: o.variables ?? DEFAULT_COMPONENTS_VARIABLES,
         ...(o.utilities ? { utilities: o.utilities } : {}),
+        ...(o.base ? { base: o.base } : {}),
       };
     }
   }

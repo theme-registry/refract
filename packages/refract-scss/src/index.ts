@@ -48,6 +48,7 @@ import {
 import type { ClassKind, ModeSelectorOptions, UtilityAddress } from "@theme-registry/refract/adapter-kit";
 import { RefractError } from "@theme-registry/refract";
 import type { ResolvedComponentClass, ScssAdapterOptions, ScssUnit } from "./types";
+import { createCssAdapter } from "@theme-registry/refract-css";
 
 export type { ResolvedComponentClass, ScssAdapterOptions, ScssUnit } from "./types";
 
@@ -436,11 +437,77 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
         }
       }
 
+      // ── Moded tokens (§30) ──
+      // A Sass variable holds one value, fixed at compile time, so a token a mode changes is a CSS
+      // custom property: `$df-colors-accent: var(--df-colors-accent);`, its `:root` and mode blocks
+      // written as the CSS adapter writes them (same selectors, OS preference, restore blocks), next to
+      // the `$variables`. A token no mode touches keeps its plain value. Inline bakes base values.
+      type VariablesNode = { kind: "variables"; selector: string; media?: string; variables: Record<string, string> };
+      let modedCache: { nodes: VariablesNode[]; moded: Set<string>; varOf: (path: string) => string | undefined } | undefined;
+      const modedVars = () => {
+        if (modedCache) return modedCache;
+        const hasModes = Object.values(model.subsystems).some(sub =>
+          Object.values(sub.properties ?? {}).some(property => (property as { modes?: unknown[] }).modes?.length),
+        );
+        if (optionInline || !hasModes) return (modedCache = { nodes: [], moded: new Set(), varOf: () => undefined });
+        const css = (createCssAdapter({ prefix, ...(options.modePrefix ? { modePrefix: options.modePrefix } : {}) }) as unknown as {
+          bind: (m: ThemeModel, c: RenderContext) => { extend: (x: object) => { nodes: Array<{ kind: string }>; varName: (path: string) => string | undefined } };
+        })
+          .bind(model, ctx)
+          .extend({});
+        const nodes = css.nodes.filter((node): node is VariablesNode => node.kind === "variables");
+        const moded = new Set<string>();
+        for (const node of nodes) if (node.selector !== ":root") for (const name of Object.keys(node.variables)) moded.add(name);
+        return (modedCache = { nodes, moded, varOf: css.varName });
+      };
+      /** `--df-x` when the token at `path` changes with a mode. */
+      const modedVarOf = (path: string): string | undefined => {
+        const { moded, varOf } = modedVars();
+        if (!moded.size) return undefined;
+        const name = varOf(path);
+        return name && moded.has(name) ? name : undefined;
+      };
+      /**
+       * The CSS blocks of the moded vars `keep` accepts, plus every var their values read, until each
+       * `var()` in the blocks is defined.
+       */
+      const modedBlocks = (keep: (name: string) => boolean = () => true): string => {
+        const { nodes, moded } = modedVars();
+        const wanted = new Set([...moded].filter(keep));
+        if (!wanted.size) return "";
+        for (let grew = true; grew; ) {
+          grew = false;
+          for (const node of nodes) {
+            for (const [name, value] of Object.entries(node.variables)) {
+              if (!wanted.has(name)) continue;
+              for (const match of String(value).match(/var\(--[^),\s]+/g) ?? []) {
+                const dep = match.slice(4);
+                if (!wanted.has(dep)) {
+                  wanted.add(dep);
+                  grew = true;
+                }
+              }
+            }
+          }
+        }
+        const blocks: string[] = [];
+        for (const node of nodes) {
+          const vars = Object.entries(node.variables).filter(([name]) => wanted.has(name));
+          if (!vars.length) continue;
+          const body = vars.map(([name, value]) => `${name}: ${value};`);
+          const rule = (depth: number) => `${pad(depth)}${node.selector} {\n${body.map(line => `${pad(depth + 1)}${line}`).join("\n")}\n${pad(depth)}}`;
+          blocks.push(node.media ? `${node.media} {\n${rule(1)}\n}` : rule(0));
+        }
+        return blocks.join("\n");
+      };
+
       // ── Primitives ──
       /** One token's `$variable: value;` line (composed for a gradient, shadow or transition). */
       const definitionOf = (path: string): string | undefined => {
         const ref = tokenMap[path];
         if (!ref || ref.external !== undefined) return undefined; // §W6b — parent owns the var
+        const moded = modedVarOf(path);
+        if (moded) return `${scssVarName(path, prefix)}: var(${moded});`;
         const struct = structOf(ref);
         if (struct) return `${scssVarName(path, prefix)}: ${composeEffect(struct, color => colorText(color, false))};`;
         const value = safeResolve(path) ?? ref.value;
@@ -457,7 +524,9 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
           const line = definitionOf(path);
           if (line) lines.push(line);
         }
-        return lines.join("\n");
+        const varPrefix = `--${sanitizeSegment(prefix)}-${sanitizeSegment(subsystem)}-`;
+        const blocks = modedBlocks(name => name.startsWith(varPrefix));
+        return [lines.join("\n"), blocks].filter(Boolean).join("\n\n");
       };
 
       /** `@keyframes df-spin { … }` for the named keyframes (all of them by default). */
@@ -707,7 +776,7 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
               "This theme is emitted as Sass partials: a `$`-variables layer plus recipe rules that compile to CSS classes.",
               'Pull it into your Sass entry with `@use`: `@use "theme" as *;` (or `@use "variables" as *;` for just the tokens), then compile to CSS.',
               'Apply the recipe class names below to your markup: `<button class="<class>">`. Values resolve through Sass variables (or baked literals under the `inline` option).',
-              "Sass variables hold the base values only: modes switch recipe rules (set the attribute on the element), not tokens.",
+              "A token a mode changes is a CSS custom property (`$x: var(--x)`) with its mode blocks next to the variables; set the mode attribute on any element. Other tokens are plain Sass values.",
             ],
             recipes,
             modeAttributeOf: mode => modeAttribute(mode, modes),
@@ -862,8 +931,29 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
               if (rules.length) utilitiesFile = [scssName(plan.utilities), wrapLayer(rules.join("\n\n"), "utilities")];
             }
 
+            // The globals' own file (§30): element rules and resets, baked or reading `$variables`.
+            let baseFile: [name: string, rules: string] | undefined;
+            if (plan.base && hasBase) {
+              const rules: string[] = [];
+              for (const [group, ruleSetGroup] of Object.entries(model.subsystems.globals?.ruleSets ?? {})) {
+                for (const [variant, ruleSet] of Object.entries(ruleSetGroup)) {
+                  const rule = renderRecipeFor("globals", group, variant, inline);
+                  if (!rule) continue;
+                  rules.push(rule);
+                  if (inline) continue;
+                  for (const declarations of [ruleSet.declarations, ...ruleSet.overrides.map(o => o.declarations ?? {})]) {
+                    for (const ref of Object.values(declarations)) if (ref.ref !== undefined) reference(ref.ref);
+                  }
+                }
+              }
+              if (rules.length) baseFile = [scssName(plan.base), wrapLayer(rules.join("\n\n"), "base")];
+            }
+
             const files: Record<string, string> = {};
             const usesVars = !inline && referencedPaths.length > 0 && plan.variables !== false;
+            if (baseFile) {
+              files[baseFile[0]] = usesVars ? `@use "${useRef(scssPartial(plan.variables as string))}" as *;\n\n${baseFile[1]}` : baseFile[1];
+            }
             if (utilitiesFile) {
               files[utilitiesFile[0]] = usesVars ? `@use "${useRef(scssPartial(plan.variables as string))}" as *;\n\n${utilitiesFile[1]}` : utilitiesFile[1];
             }
@@ -885,7 +975,9 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
                 if (line) lines.push(line);
               };
               referencedPaths.forEach(define);
-              if (lines.length) files[scssPartial(plan.variables)] = lines.join("\n");
+              const modedNames = new Set([...defined].map(modedVarOf).filter((name): name is string => !!name));
+              const blocks = modedBlocks(name => modedNames.has(name));
+              if (lines.length) files[scssPartial(plan.variables)] = [lines.join("\n"), blocks].filter(Boolean).join("\n\n");
             }
 
             return { files };
