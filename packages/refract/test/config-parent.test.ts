@@ -95,3 +95,51 @@ describe("config parent", () => {
     await expect(loadConfig({ cwd: dir })).rejects.toThrow(/parent "@acme\/missing" can't be found/);
   });
 });
+
+describe("config scope (§30)", () => {
+  const SCOPE_STUB =
+    `export const stub = {\n` +
+    `  name: "stub", version: 1,\n` +
+    `  bind: (model, ctx) => ({\n` +
+    `    recipeName: () => "", renderRecipe: () => "", renderVariables: () => "",\n` +
+    `    join: (parts) => parts.join(""),\n` +
+    `    emit: () => ({ files: { "scope.json": JSON.stringify({ selector: ctx.scope?.selector, isolate: ctx.scope?.isolate,\n` +
+    `      parent: ctx.scope?.parent.model.subsystems.colors.properties.primary.base.value, child: model.subsystems.colors.properties.primary.base.value }) } }),\n` +
+    `  }),\n` +
+    `};\n`;
+  const write = (dir: string, extra: string, raw: unknown) => {
+    writeFileSync(join(dir, "stub.mjs"), SCOPE_STUB);
+    writeFileSync(join(dir, "base.raw.mjs"), `export const raw = ${JSON.stringify(PARENT_RAW)};\n`);
+    writeFileSync(
+      join(dir, "theme.config.mjs"),
+      `import { stub } from "./stub.mjs";\n` +
+        `export default { ${extra} raw: ${JSON.stringify(raw)}, targets: [{ adapter: stub, outDir: "out" }] };\n`,
+    );
+  };
+
+  it("hands the adapter the scope and the parent it's written against", async () => {
+    const dir = makeTmp();
+    write(dir, `parent: "./base.raw.mjs", scope: ".brand-x",`, { colors: { primary: { base: "#e8590c" } } });
+    await runBuild({ cwd: dir });
+    const { readFileSync } = await import("node:fs");
+    const out = JSON.parse(readFileSync(join(dir, "out", "scope.json"), "utf8"));
+    expect(out).toEqual({ selector: ".brand-x", isolate: false, parent: "rgb(77, 171, 247)", child: "rgb(232, 89, 12)" });
+  });
+
+  it("isolate is passed through", async () => {
+    const dir = makeTmp();
+    write(dir, `parent: "./base.raw.mjs", scope: { selector: ".mfe-a", isolate: true },`, {});
+    await runBuild({ cwd: dir });
+    const { readFileSync } = await import("node:fs");
+    expect(JSON.parse(readFileSync(join(dir, "out", "scope.json"), "utf8")).isolate).toBe(true);
+  });
+
+  it("needs a parent; a scoped child can't set modes", async () => {
+    const lone = makeTmp();
+    write(lone, `scope: ".brand-x",`, PARENT_RAW);
+    await expect(loadConfig({ cwd: lone })).rejects.toThrow(/needs a `parent`/);
+    const modes = makeTmp();
+    write(modes, `parent: "./base.raw.mjs", scope: ".brand-x",`, { modes: { theme: ["dark", "light"] } });
+    await expect(loadConfig({ cwd: modes })).rejects.toThrow(/follows its parent's modes/);
+  });
+});
