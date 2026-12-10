@@ -7,7 +7,9 @@ exports[`states — CSS output > full css snapshot 1`] = `
   --dt-colors-primary-lighter: rgb(230, 244, 255);
   --dt-colors-primary-darker: rgb(0, 96, 172);
   --dt-colors-primary-dark: rgb(28, 126, 214);
+  --dt-colors-primary-dark-text: var(--dt-colors-primary-text);
   --dt-colors-primary-light: rgb(165, 216, 255);
+  --dt-colors-primary-light-text: var(--dt-colors-primary-text);
   --dt-colors-shadow: rgb(0, 0, 0);
   --dt-colors-shadow-light: rgb(3, 3, 3);
   --dt-colors-shadow-lighter: rgb(21, 21, 21);

@@ -1,7 +1,7 @@
 {
   "name": "@theme-registry/refract-scss",
   "version": "0.1.52",
-  "description": "The SCSS output adapter for @theme-registry/refract — lowers a ThemeModel to SCSS variables + mixins.",
+  "description": "The SCSS output adapter for @theme-registry/refract \u2014 lowers a ThemeModel to SCSS variables + mixins.",
   "author": {
     "name": "Petyo Stoyanov",
     "email": "petyosv@gmail.com"
@@ -37,6 +37,9 @@
     "clean": "rimraf dist",
     "test": "vitest run",
     "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "@theme-registry/refract-css": "workspace:^"
   },
   "peerDependencies": {
     "@theme-registry/refract": "workspace:^"

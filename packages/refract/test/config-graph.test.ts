@@ -69,6 +69,29 @@ describe("graph-compiling config loader", () => {
     expect(leaked).toEqual([]);
   });
 
+  it("loads a config in a subfolder that imports from the parent folder (§30)", async () => {
+    const dir = makeTmp("tk-graph-parent-");
+    const { mkdirSync } = await import("node:fs");
+    mkdirSync(join(dir, "config"));
+    writeFileSync(join(dir, "stub-adapter.mjs"), STUB_ADAPTER, "utf8");
+    writeFileSync(join(dir, "theme.raw.ts"), `export const raw = { colors: { primary: "#4dabf7" } };\n`, "utf8");
+    writeFileSync(join(dir, "naming.ts"), `import { raw } from "./theme.raw";\nexport const prefix = "df" + Object.keys(raw).length;\n`, "utf8");
+    writeFileSync(
+      join(dir, "config", "sub.config.ts"),
+      `import { makeStub } from "../stub-adapter.mjs";\n` +
+        `import { raw } from "../theme.raw.ts";\n` +
+        `import { prefix } from "../naming";\n` +
+        `export default { raw, targets: [{ name: prefix, adapter: makeStub("css"), outDir: "out" }] };\n`,
+      "utf8",
+    );
+    const { config } = await loadConfig({ cwd: dir, configPath: join(dir, "config", "sub.config.ts") });
+    expect(config.targets.map(t => t.name)).toEqual(["df1"]);
+    expect((config.raw as { colors: { primary: string } }).colors.primary).toBe("#4dabf7");
+    for (const folder of [dir, join(dir, "config")]) {
+      expect(readdirSync(folder).filter(f => /^\..*\.\d+-\d+\.mjs$/.test(f))).toEqual([]);
+    }
+  });
+
   it("loads a `.ts` config that imports a relative `.json` (attribute-gated)", async () => {
     const dir = makeTmp("tk-graph-json-");
     writeFileSync(join(dir, "palette.json"), JSON.stringify({ primary: "#4dabf7" }), "utf8");

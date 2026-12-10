@@ -70,7 +70,7 @@ export type PaletteVariantInput =
  * widened to accept derivation specs.)
  */
 export type PalettePropertyExtras = {
-  text?: ColorInput;
+  text?: ColorInput | TokenAlias;
   steps?: number[];
   /**
    * `false` turns off the auto-generated tones — the named `light`/`lighter`/`dark`/`darker` set, or

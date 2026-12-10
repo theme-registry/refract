@@ -12,7 +12,7 @@ import external from 'rollup-plugin-peer-deps-external';
 // belts the subpath cases the peer-deps plugin might miss.
 export default {
   input: 'src/index.ts',
-  external: [/^@theme-registry\/refract(\/.*)?$/],
+  external: [/^@theme-registry\/refract(-css)?(\/.*)?$/],
   output: [
     { file: 'dist/index.cjs.js', format: 'cjs', sourcemap: true, exports: 'named' },
     { file: 'dist/index.esm.js', format: 'esm', sourcemap: true, exports: 'named' }

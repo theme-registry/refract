@@ -31,10 +31,18 @@ export type ModeCondition = string | readonly string[];
  */
 export type ModeRegistryInput = readonly string[] | Readonly<Record<string, readonly string[]>>;
 
+/** The registry key that lists the modes outer → inner (§30); reserved, so no mode can take the name. */
+export const NESTING_KEY = "nesting";
+
 /** The normalized registry. `others` absent ⇒ non-theme modes are declared by use. */
 export type ModeRegistry = {
   readonly theme: ReadonlySet<string>;
   readonly others?: ReadonlyMap<string, ReadonlySet<string>>;
+  /**
+   * The modes outer → inner (`nesting: ["theme", "palette", "tone"]`): a later mode is never set
+   * around an earlier one, so adapters combine modes only in that order. Absent ⇒ every order.
+   */
+  readonly nesting?: readonly string[];
 };
 
 /** A non-error finding (`theme.warnings`): something that builds but probably isn't what was meant. */
@@ -116,11 +124,24 @@ export const normalizeModeRegistry = (authored: unknown): ModeRegistry => {
   if (authored === undefined) return { theme: new Set(DEFAULT_THEME_MODES) };
   if (Array.isArray(authored)) return { theme: values(THEME_MODE, authored) };
   if (!authored || typeof authored !== "object") values(THEME_MODE, authored);
-  const { theme = DEFAULT_THEME_MODES, ...rest } = authored as Record<string, unknown>;
-  return {
-    theme: values(THEME_MODE, theme),
-    others: new Map(Object.entries(rest).map(([mode, list]) => [mode, values(mode, list)])),
-  };
+  const { theme = DEFAULT_THEME_MODES, [NESTING_KEY]: nesting, ...rest } = authored as Record<string, unknown>;
+  // `{ nesting }` alone (or with `theme`) keeps the other modes declared by use.
+  const others = nesting !== undefined && !Object.keys(rest).length
+    ? undefined
+    : new Map(Object.entries(rest).map(([mode, list]) => [mode, values(mode, list)]));
+  const registry: ModeRegistry = { theme: values(THEME_MODE, theme), ...(others ? { others } : {}) };
+  if (nesting === undefined) return registry;
+  const known = others ? [THEME_MODE, ...others.keys()] : undefined;
+  const problem = !Array.isArray(nesting) || !nesting.every(m => typeof m === "string")
+    ? "`nesting` lists mode names, outer to inner"
+    : nesting.map(m =>
+        known && !known.includes(m)
+          ? `\`nesting\` names '${m}', which isn't a mode here (known: ${known.join(", ")})`
+          : m !== THEME_MODE ? shapeProblem(m, "x") : undefined,
+      ).find(Boolean) ??
+      (new Set(nesting).size !== nesting.length ? "`nesting` names a mode twice" : undefined);
+  if (problem) throw new RefractError("REFRACT_E_MODE", `\`modes\` registry: ${problem}.`);
+  return { ...registry, nesting: nesting as string[] };
 };
 
 /** Why `written` isn't a usable mode value for this registry, or `undefined` when it is. */

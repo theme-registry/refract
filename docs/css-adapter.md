@@ -202,8 +202,8 @@ moves into one.) The app's own order (`@layer reset, diffract, app;`) still work
 **With globals** (element rules and resets from `globals`), they get a sublayer of their own,
 `<layer>.base`, declared first: `@layer diffract.base, diffract.components, diffract.utilities;`. An app
 adding the theme next to its own reset can beat them from any later layer, or leave them out: the
-`split` emit takes `base: "base.css"` for their own file (without it they open the styles file, in
-their sublayer). Without a layer, globals come first in the styles file, as before.
+`split` and `components` emits take `base: "base.css"` for their own file (without it they open the
+styles file, in their sublayer; a `components` emit leaves them out). Without a layer, globals come first in the styles file, as before.
 
 `reducedMotion` goes outside the layer, in the file with the animations: the single file, the split
 styles file, or the subsystem `animation` styles file. The `components` emit mode has no such file, so
