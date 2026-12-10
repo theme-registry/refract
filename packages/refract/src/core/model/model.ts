@@ -238,12 +238,25 @@ export type PropertyResponsiveOverride = PropertyOverride;
 /** One conditioned override on a rule-set — `state` and/or `breakpoint` + its declarations. */
 export type RuleSetOverride = Omit<OverrideCondition, "mode"> & {
   /**
+   * §32, utilities only — a mode value on the element or any ancestor (`"dark"`, `"tone.danger"`), written
+   * as the mode's blocks are (the theme also with its OS-preference block). Not the nearest value: a light
+   * section inside a dark one still matches `dark`.
+   */
+  around?: string;
+  /** §32, utilities only — a media condition: `print`, `motion-reduce` or `motion-safe`. */
+  env?: UtilityEnv;
+  /** §32, utilities only — the `state` belongs to a marked parent (`group`) or an earlier sibling (`peer`). */
+  marker?: "group" | "peer";
+  /**
    * Mode condition on the element itself: a non-theme value (`"size.sm"` → `[data-size="sm"]`), or a
    * combination — a list sorted by mode name, all of which must apply.
    */
   mode?: string | readonly string[];
   declarations?: Record<string, Ref>;
 };
+
+/** §32 — the media conditions a utility class can carry. */
+export type UtilityEnv = "print" | "motion-reduce" | "motion-safe";
 
 /**
  * One `globals` element variant (§9) — a named, delta-only modifier on a themed element rule-set.
@@ -297,8 +310,12 @@ export type RuleSet = {
    * descendants. Non-theme modes only; validated against the `modes` registry.
    */
   fixedModes?: Record<string, string>;
-  /** A utility class (§28): its family, its token's name, and the state or breakpoint it adds. */
-  utility?: { family: string; token: string; state?: string; breakpoint?: string };
+  /**
+   * A utility class (§28): its family, its token's name, and the condition it adds: a state (§32 also a
+   * mode, `print` / `motion-*`, `group-<state>` / `peer-<state>`), a breakpoint, both (stacked), or a
+   * container size.
+   */
+  utility?: { family: string; token: string; state?: string; breakpoint?: string; container?: string; size?: string };
   /** CSS property → value. In components, a key `components.<group>.<name>` sets a component-local variable
    *  (authored in `vars`); the adapter names it, as it names a token. */
   declarations: Record<string, Ref>;

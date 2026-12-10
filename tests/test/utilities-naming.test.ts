@@ -135,6 +135,11 @@ describe("the content scan", () => {
     expect(utilities.match(/\.df-[\w-]+/g)).toEqual([".df-px-sm", ".df-rounded-sm"]);
   });
 
+  it("`keep` alone is an allow-list: exactly those classes", async () => {
+    const { utilities } = await build({ keep: ["df-px-sm", "df-rounded-sm"] }, { "src/a.tsx": "df-p-sm" });
+    expect(utilities.match(/\.df-[\w-]+/g)).toEqual([".df-px-sm", ".df-rounded-sm"]);
+  });
+
   it("warns, per file, about names that look like utilities but aren't classes", async () => {
     const { warnings } = await build(
       { content: ["src/**/*.{html,tsx}"] },

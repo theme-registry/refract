@@ -48,6 +48,7 @@ import {
 } from "./lowering";
 import { resolveNaming, createNamer, sanitizeIdentifierSegment } from "./naming";
 import type { NamingOverrides } from "./naming";
+import { shareVariantBases } from "./shareBases";
 import {
   renderToCssString,
   renderVariablesCss,
@@ -118,6 +119,13 @@ export type CssAdapterOptions = {
    * Globals and utility classes are left alone. Off by default (byte-identical).
    */
   forcedColors?: boolean;
+  /**
+   * §32 — recipe variants that repeat their base (`button-solid` / `-soft` / `-ghost`) write the declarations
+   * they share once, under a selector list, and only the differences per variant. Only base rules written
+   * one after another share; states, modes and breakpoints are untouched. Same class names, layer and
+   * specificity. Single and split output (each per-component file keeps its whole rule). Off by default.
+   */
+  shareVariantBase?: boolean;
   /**
    * General modes — an optional prefix for the mode attributes, against clashes with other `data-`
    * attributes: `"df"` → `[data-df-size="sm"]`, and `[data-df-theme="dark"]` for the theme mode. Off by
@@ -582,6 +590,8 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
             pathToVar: globalPathToVar,
             containers: ctx.containers,
             modes,
+            // §32 — `group-*` / `peer-*` read the state of `.<prefix>-group` / `.<prefix>-peer`.
+            markerClass: marker => `${naming.classToken}-${marker}`,
           });
           for (const node of nodes) if (node.kind === "rule" && node.media) node.shareMedia = true;
           recipeNodes.push(...(nodes as CssRuleNode[]));
@@ -830,12 +840,23 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
       };
 
       // ── Delivery-mode CSS rendering (default / inline) ──
-      const renderCss = (nodes: CssNode[], keep: (node: CssNode) => boolean = () => true): string => {
-        if (!inline) return renderToCssString(nodes.filter(keep));
+      // §32 — `shareVariantBase`: component variants' common base declarations, once per run.
+      const shareVariantBase = options.shareVariantBase === true;
+      const componentGroupOf = (): ((selector: string) => string | undefined) => {
+        const bySelector = new Map<string, string>();
+        for (const [group, variants] of Object.entries(lowered.components?.selectors ?? {})) {
+          for (const selector of Object.values(variants)) bySelector.set(selector, group);
+        }
+        return selector => bySelector.get(selector);
+      };
+      const shared = (nodes: CssNode[]): CssNode[] => (shareVariantBase ? shareVariantBases(nodes, componentGroupOf()) : nodes);
+      const renderCss = (all: CssNode[], keep: (node: CssNode) => boolean = () => true): string => {
+        const nodes = shared(all.filter(keep));
+        if (!inline) return renderToCssString(nodes);
         // Bake resolved values into rule + keyframe declarations; drop the variable blocks. Resolve
         // EACH `var(--…)` within a value (not just the first) so a composed shorthand — e.g. the
         // animation `duration easing name` — bakes every part; single-var declarations are unchanged.
-        const varMap = buildVariableValueMap(nodes);
+        const varMap = buildVariableValueMap(all);
         const bake = (decl: CssDeclaration): CssDeclaration => {
           if (typeof decl.value !== "string") return { property: decl.property, value: decl.value };
           const value = decl.value.replace(/var\((--[^)]+)\)/g, (whole, name: string) => {
@@ -846,7 +867,6 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
         };
         const inlined: CssNode[] = [];
         for (const n of nodes) {
-          if (!keep(n)) continue;
           if (n.kind === "rule") {
             inlined.push({ ...n, declarations: n.declarations.map(bake) });
           } else if (n.kind === "keyframes") {
@@ -1190,7 +1210,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
             // Two files under a load-order contract — NO `@import` (that re-joins what we split).
             // The styles file references vars by name and assumes the variables file loads first.
             const nodes = collectNodes();
-            const themeRules = renderRulesCss(nodes.filter(isTheme));
+            const themeRules = renderRulesCss(shared(nodes.filter(isTheme)));
             const utilityRules = renderRulesCss(nodes.filter(isUtility));
             const baseRules = renderRulesCss(nodes.filter(isBase));
             // `utilities` names the utility classes' own file and `base` the globals' own file (§30);
@@ -1214,7 +1234,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
               const sub = lowered[key];
               if (!sub) continue;
               const variablesCss = renderVariablesCss(sub.variableNodes);
-              const stylesCss = renderRulesCss(sub.recipeNodes);
+              const stylesCss = renderRulesCss(key === "components" ? shared(sub.recipeNodes) : sub.recipeNodes);
               if (variablesCss) files[plan.filename(key, "variables")] = layerFile(variablesCss);
               const part: LayerPart = key === "utilities" ? "utilities" : key === "globals" ? "base" : "theme";
               if (stylesCss) files[plan.filename(key, "styles")] = withForcedColors(layerFile(stylesCss, part), sub.recipeNodes);

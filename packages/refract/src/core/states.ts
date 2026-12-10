@@ -79,6 +79,8 @@ export const STATE_SELECTORS: Readonly<Record<string, string>> = {
   active: ":active",
   checked: ":checked",
   indeterminate: ":indeterminate",
+  // §32 — a `<details>` / `<dialog>` that is open.
+  open: "[open]",
   ...Object.fromEntries(ariaEntries("aria-selected")),
   ...Object.fromEntries(ariaEntries("aria-expanded")),
   ...Object.fromEntries(ariaEntries("aria-sort")),
@@ -97,18 +99,56 @@ export const STATE_SELECTORS: Readonly<Record<string, string>> = {
   disabled: ":is(:disabled, [disabled])",
   pressed: aria("aria-pressed"),
   ...Object.fromEntries(ariaEntries("aria-pressed")),
+  // §32 — the placeholder text of an input (a pseudo-element, so it ends the selector and takes no `has`).
+  placeholder: "::placeholder",
 };
 
-/** Every valid state name — the adapters' `allowedStates`, which core validates `state` / `has` against. */
-export const KNOWN_STATES: ReadonlyArray<string> = Object.keys(STATE_SELECTORS);
+/**
+ * §32 — a state set by script through a data attribute: `data-<name>` → `[data-<name>]`,
+ * `data-<name>=<value>` → `[data-<name>="<value>"]`. Lowercase name; the value letters, digits, `-` and `_`.
+ */
+const DATA_STATE = /^data-([a-z][a-z0-9-]*)(?:=([A-Za-z0-9_-]+))?$/;
+
+/** The `allowedStates` entry that stands for every `data-<name>` / `data-<name>=<value>` state. */
+export const DATA_STATES = "data-*";
+
+/** A state's selector suffix (`hover` → `:hover`, `data-state=open` → `[data-state="open"]`), or `undefined`. */
+export const stateSelector = (name: string): string | undefined => {
+  const own = STATE_SELECTORS[name];
+  if (own !== undefined) return own;
+  const data = DATA_STATE.exec(name);
+  return data ? (data[2] === undefined ? `[data-${data[1]}]` : `[data-${data[1]}="${data[2]}"]`) : undefined;
+};
+
+/** Every valid state name — the adapters' `allowedStates`, which core validates `state` / `has` against.
+ *  {@link DATA_STATES} admits every `data-<name>(=<value>)` state (see {@link isAllowedState}). */
+export const KNOWN_STATES: ReadonlyArray<string> = [...Object.keys(STATE_SELECTORS), DATA_STATES];
+
+/** Whether an adapter's `allowedStates` admits a state name (a `data-*` entry admits every data state). */
+export const isAllowedState = (name: string, allowed: ReadonlyArray<string> | ReadonlySet<string>): boolean => {
+  const has = (n: string): boolean => (Array.isArray(allowed) ? (allowed as readonly string[]).includes(n) : (allowed as ReadonlySet<string>).has(n));
+  return has(name) || (DATA_STATE.test(name) && has(DATA_STATES));
+};
 
 
 const ORDER: Record<string, number> = Object.fromEntries(KNOWN_STATES.map((name, i) => [name, i]));
 const LAST = Number.MAX_SAFE_INTEGER;
+/** A state's place in the canonical order; data states share the `data-*` slot (last). */
+const orderOf = (name: string): number => ORDER[name] ?? (DATA_STATE.test(name) ? ORDER[DATA_STATES] : LAST);
 
 /** The condition part of a state override — what {@link conditionSuffix} reads. `pseudo` names the
  *  pseudo-element the rule styles (from a `pseudo` block); the mode / state / `has` describe the element. */
-export type StateCondition = { state?: string; has?: string; pseudo?: string; within?: string; mode?: ModeCondition };
+export type StateCondition = {
+  state?: string;
+  has?: string;
+  pseudo?: string;
+  within?: string;
+  mode?: ModeCondition;
+  /** §32, utilities: a mode around the element, a media condition, a marked parent / sibling. */
+  around?: string;
+  env?: string;
+  marker?: "group" | "peer";
+};
 
 /**
  * Adapter options for mode selectors. `modePrefix` is the optional attribute prefix (`"df"` →
@@ -134,12 +174,12 @@ export const modeSelector = (written: string, options?: ModeSelectorOptions): st
 const elementSuffix = (condition: StateCondition, options?: ModeSelectorOptions): string | undefined => {
   let suffix = condition.mode === undefined ? "" : modeValues(condition.mode).map(m => modeSelector(m, options)).join("");
   if (condition.state !== undefined) {
-    const own = STATE_SELECTORS[condition.state];
+    const own = stateSelector(condition.state);
     if (!own) return undefined;
     suffix += own;
   }
   if (condition.has !== undefined) {
-    const inner = STATE_SELECTORS[condition.has];
+    const inner = stateSelector(condition.has);
     if (!inner) return undefined;
     suffix += `:has(${inner})`;
   }
@@ -190,7 +230,10 @@ export const isStateCondition = (condition: StateCondition): boolean =>
   condition.state !== undefined ||
   condition.has !== undefined ||
   condition.pseudo !== undefined ||
-  condition.within !== undefined;
+  condition.within !== undefined ||
+  condition.around !== undefined ||
+  condition.env !== undefined ||
+  condition.marker !== undefined;
 
 /**
  * Sort state overrides into canonical cascade order (ADR 0002). Per pseudo-element (the element itself
@@ -225,9 +268,9 @@ const sortKey = (o: StateCondition, rank: ReadonlyMap<string, number>): number[]
     // ADR 0002 slots: no condition of its own (a pseudo-element's base style, a part following its
     // root's variant) → mode → state → mode + state.
     (o.mode === undefined ? 0 : 1) + (stateless ? 0 : 2),
-    stateless ? -1 : (ORDER[(o.state ?? o.has) as string] ?? LAST),
+    stateless ? -1 : orderOf((o.state ?? o.has) as string),
     o.state === undefined ? 1 : 0,
-    o.has === undefined ? -1 : (ORDER[o.has] ?? LAST),
+    o.has === undefined ? -1 : orderOf(o.has),
     typeof o.mode === "object" ? 1 : 0,
   ];
 };

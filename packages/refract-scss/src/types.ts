@@ -37,6 +37,13 @@ export type ScssAdapterOptions = {
    */
   forcedColors?: boolean;
   /**
+   * §32 — component variants that repeat their base (`button-solid` / `-soft` / `-ghost`, written one after
+   * another) write the declarations they share once, under a selector list (`.a, .b, .c { … }`), and only the
+   * differences in each variant's block. A declaration is shared only when no variant's states, modes or
+   * breakpoints set a property of its family, so the compiled cascade is the same. Off by default.
+   */
+  shareVariantBase?: boolean;
+  /**
    * General modes — an optional prefix for the mode attributes in recipe / globals mode rules: `"df"` →
    * `&[data-df-size="sm"]`. Give every adapter of a theme the same prefix. Default none (`data-size`).
    */

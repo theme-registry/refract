@@ -63,6 +63,12 @@ export type JsonOverride = {
   pseudo?: string;
   /** A mode condition on the element: `"size.sm"`, or a combination (all apply) sorted by mode name. */
   mode?: string | readonly string[];
+  /** §32, utilities: a mode value on the element or an ancestor (`"dark"`, `"tone.danger"`). */
+  around?: string;
+  /** §32, utilities: a media condition: `print`, `motion-reduce` or `motion-safe`. */
+  env?: string;
+  /** §32, utilities: the `state` is a marked parent's (`group`) or an earlier sibling's (`peer`). */
+  marker?: "group" | "peer";
   /** components: the component-local variables it sets again, by name. */
   vars?: Record<string, JsonLeaf>;
   declarations: Record<string, JsonLeaf>;
@@ -81,7 +87,7 @@ export type JsonGlobalsVariant = {
 export type JsonRuleSet = {
   kind?: "recipe" | "utility" | "reset" | "globals";
   /** `kind:"utility"` only (§28): what the class sets — its family, token, and state or breakpoint. */
-  utility?: { family: string; token: string; state?: string; breakpoint?: string };
+  utility?: { family: string; token: string; state?: string; breakpoint?: string; container?: string; size?: string };
   selector?: string;
   references?: string[];
   /** components: the recipe this variant sibling belongs to (`root-lg` → `root`), so another component's

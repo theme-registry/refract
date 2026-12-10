@@ -106,13 +106,20 @@ A `utilities` block turns token scales into one-property classes (`df-utilities-
 `df-p-md` with `shortNames()`). Each category is `true` (every family and token, no variants) or an
 object narrowing it: `families` (a list, or a map giving a family its own `include` / `exclude`),
 `include` / `exclude` (tokens), `states`, `breakpoints` (`true` or a family list; mobile-first
-`min-width`; axes and sides are their own families, so `padding` doesn't cover `padding-x`), and
+`min-width`; axes and sides are their own families, so `padding` doesn't cover `padding-x`),
+`stack: true` (breakpoint × state classes, `md-hover-…`), `containers` (`true` or a family list: a class
+per container size, `cq-card-md-…`, against the nearest `<prefix>-cq-card`), and
 `keywords` (spacing's `auto`, sizing's `full` / `screen` / fractions, typography's text-transform,
 text-decoration, font-style, white-space). `layout` and `interaction` (cursor, pointer-events,
 user-select) are keywords only. Spacing also has inset families (`inset`, `top`, `inset-start`…);
 effects has `blur` / `backdrop-blur` (one filter per element); `motion` has `transition` (the
 `effects.transitions` tokens) and `duration` / `ease` / `delay` (the `animation.*` scales), plus
 `transition-none` with `keywords: true`.
+
+`states` takes element states (recipe state names, `data-*` too), mode values (`dark`, `tone.danger`),
+`print` / `motion-reduce` / `motion-safe`, and `group-<state>` / `peer-<state>` (read from an element
+marked `<prefix>-group` / `<prefix>-peer`). A `families` map entry can narrow `states` and switch
+`breakpoints` / `containers` per family.
 
 ```ts
 utilities: {

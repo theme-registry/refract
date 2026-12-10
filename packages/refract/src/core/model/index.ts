@@ -21,6 +21,7 @@ export type {
   VariantModel,
   OverrideCondition,
   RuleSetOverride,
+  UtilityEnv,
   GlobalsVariant,
   RuleSet,
   RuleSetGroup,

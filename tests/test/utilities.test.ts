@@ -175,7 +175,7 @@ describe("per-family lists, inset and keyword families", () => {
 
   it("a family map's mistakes are listed", () => {
     const error = errorOf(() => build({ colors: { families: { text: { include: ["nope"], only: [] }, bg: true } }, layout: { families: { display: { include: ["flexx"] } } } }));
-    expect(error.message).toContain("utilities.colors.families.text.only: unknown option (known: include, exclude)");
+    expect(error.message).toContain("utilities.colors.families.text.only: unknown option (known: include, exclude, states, breakpoints, containers)");
     expect(error.message).toContain("utilities.colors.families.text: 'nope' isn't a token or keyword of this family");
     expect(error.message).toContain("utilities.colors.families: unknown family 'bg'");
     expect(error.message).toContain("utilities.layout.families.display: 'flexx' isn't a token or keyword of this family");

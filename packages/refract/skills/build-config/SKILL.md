@@ -66,7 +66,7 @@ tree-shake, so the CSS-only modes are redundant).
 **Utility classes** (a `utilities` block in the raw theme): CSS and SCSS `split` / `components` take
 `utilities: "utilities.css"` for their own file; otherwise they end the rules. `split` and `components` also take
 `base: "base.css"` for the globals (in `<layer>.base` with a layer), so an app can leave them out. A target's `content`
-(globs, relative to the config file) keeps only the utility classes the app's files use, plus `keep`:
+(globs, relative to the config file) keeps only the utility classes the app's files use, plus `keep` (alone, `keep` is an allow-list):
 
 ```ts
 { adapter, outDir: "src/styles", emit: { type: "split", file: "components.css", variables: "variables.css", utilities: "utilities.css" },
