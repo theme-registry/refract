@@ -1,5 +1,18 @@
 # @theme-registry/refract-scss
 
+## 0.1.54
+
+### Patch Changes
+
+- 8416ab4: `shareVariantBase: true` writes the declarations a component's consecutive variants share once, under a selector list, and only each variant's differences. States, modes and breakpoints are untouched. Off by default.
+- Updated dependencies [8416ab4]
+- Updated dependencies [8416ab4]
+- Updated dependencies [8416ab4]
+- Updated dependencies [8416ab4]
+- Updated dependencies [8416ab4]
+  - @theme-registry/refract@0.1.54
+  - @theme-registry/refract-css@0.1.54
+
 ## 0.1.53
 
 ### Patch Changes
