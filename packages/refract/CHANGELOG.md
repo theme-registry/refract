@@ -1,5 +1,13 @@
 # @theme-registry/refract
 
+## 0.1.54
+
+### Patch Changes
+
+- 8416ab4: Docs: `keep` without `content` is an allow-list (exactly those utility classes); a test pins the behaviour.
+- 8416ab4: New state names for recipes and utilities: `open` (`[open]`), `placeholder` (`::placeholder`), and `data-<name>` / `data-<name>=<value>` for a component library's own state attribute.
+- 8416ab4: Utility `states` take mode values (`dark`, `tone.danger`), `print`, `motion-reduce`, `motion-safe`, and `group-<state>` / `peer-<state>`; `stack: true` adds breakpoint × state classes and `containers` a class per container size. A `families` map entry narrows `states` and switches `breakpoints` / `containers` per family. JSON carries each class's mode, media, marker and container.
+
 ## 0.1.53
 
 ### Patch Changes

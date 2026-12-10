@@ -1,5 +1,15 @@
 # @theme-registry/refract-json
 
+## 0.1.54
+
+### Patch Changes
+
+- 8416ab4: Utility `states` take mode values (`dark`, `tone.danger`), `print`, `motion-reduce`, `motion-safe`, and `group-<state>` / `peer-<state>`; `stack: true` adds breakpoint × state classes and `containers` a class per container size. A `families` map entry narrows `states` and switches `breakpoints` / `containers` per family. JSON carries each class's mode, media, marker and container.
+- Updated dependencies [8416ab4]
+- Updated dependencies [8416ab4]
+- Updated dependencies [8416ab4]
+  - @theme-registry/refract@0.1.54
+
 ## 0.1.53
 
 ### Patch Changes

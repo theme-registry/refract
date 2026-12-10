@@ -1,5 +1,17 @@
 # @theme-registry/refract-css
 
+## 0.1.54
+
+### Patch Changes
+
+- 8416ab4: With `modes.nesting`, the theme on the root (the OS preference, or `data-theme` on `<html>`) is around every mode whatever the declared order: a mode listed before `theme` and set on a wrapper now turns dark on a dark OS.
+- 8416ab4: `shareVariantBase: true` writes the declarations a component's consecutive variants share once, under a selector list, and only each variant's differences. States, modes and breakpoints are untouched. Off by default.
+- 8416ab4: Utility `states` take mode values (`dark`, `tone.danger`), `print`, `motion-reduce`, `motion-safe`, and `group-<state>` / `peer-<state>`; `stack: true` adds breakpoint × state classes and `containers` a class per container size. A `families` map entry narrows `states` and switches `breakpoints` / `containers` per family. JSON carries each class's mode, media, marker and container.
+- Updated dependencies [8416ab4]
+- Updated dependencies [8416ab4]
+- Updated dependencies [8416ab4]
+  - @theme-registry/refract@0.1.54
+
 ## 0.1.53
 
 ### Patch Changes

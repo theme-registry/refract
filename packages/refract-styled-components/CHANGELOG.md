@@ -1,5 +1,14 @@
 # @theme-registry/refract-styled-components
 
+## 0.1.54
+
+### Patch Changes
+
+- Updated dependencies [8416ab4]
+- Updated dependencies [8416ab4]
+- Updated dependencies [8416ab4]
+  - @theme-registry/refract@0.1.54
+
 ## 0.1.53
 
 ### Patch Changes
