@@ -6,6 +6,7 @@ $dt-colors-primary-light: rgb(142, 202, 255);
 $dt-colors-primary-lighter: rgb(206, 231, 255);
 $dt-colors-primary-darker: rgb(0, 96, 172);
 $dt-colors-primary-dark: rgb(28, 126, 214);
+$dt-colors-primary-dark-text: rgb(255, 255, 255);
 $dt-colors-primary-text: rgb(255, 255, 255);
 
 $dt-typography-fontsize: 16px;
@@ -41,7 +42,9 @@ exports[`scss adapter — Sass output > renders states + composition on a richer
 $dt-colors-primary-lighter: rgb(230, 244, 255);
 $dt-colors-primary-darker: rgb(0, 96, 172);
 $dt-colors-primary-dark: rgb(28, 126, 214);
+$dt-colors-primary-dark-text: rgb(255, 255, 255);
 $dt-colors-primary-light: rgb(165, 216, 255);
+$dt-colors-primary-light-text: rgb(255, 255, 255);
 $dt-colors-primary-text: rgb(255, 255, 255);
 $dt-colors-shadow: rgb(0, 0, 0);
 $dt-colors-shadow-light: rgb(3, 3, 3);

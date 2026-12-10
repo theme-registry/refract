@@ -20,7 +20,7 @@ import type {
   PaletteDerivationSpec,
   PalettePropertyExtras,
 } from "./types";
-import type { NormalizedModeOverride, NormalizedVariantValue } from "../../core/normalize";
+import type { NormalizedModeOverride, NormalizedVariantValue, TokenAlias } from "../../core/normalize";
 import { lighten, darken, alpha, setL, rotateHue, adjust, parseColor } from "./utils";
 import { coerceColorInput } from "./colorInput";
 import { RefractError } from "../../core/errors";
@@ -83,7 +83,9 @@ const isParseableColor = (value: string): boolean => {
 };
 
 /** Coerce+validate one `text` colour value, re-labelling the error with its token path. */
-const coerceText = (value: unknown, path: string): string => {
+const coerceText = (value: unknown, path: string): string | TokenAlias => {
+  // `text: { ref }` aliases another colour; the post-build alias pass fills its value.
+  if (value && typeof value === "object" && !Array.isArray(value) && typeof (value as { ref?: unknown }).ref === "string") return value as TokenAlias;
   try {
     return coerceColorInput(value as string);
   } catch (error) {
@@ -343,6 +345,13 @@ const bakeDerivedModes = (
     // dec.2 — fold the modifier chain over the resolved source (dec.4). A legacy single `{ fn, arg }`
     // derive is treated as a one-element chain.
     const modifiers = derive.modifiers ?? (derive.fn ? [{ fn: derive.fn, arg: derive.arg }] : []);
+
+    // §30 — no `ref` on a colour whose base is an alias: the modifiers apply to the alias's target.
+    const aliasOf = (normalized as { aliasOf?: unknown }).aliasOf;
+    if (!derive.ref && typeof aliasOf === "string") {
+      const { base: _base, derive: _derive, ...rest } = mode;
+      return { ...rest, derive: { ref: aliasOf, modifiers } } as PaletteMode;
+    }
 
     // dec.4 — a CROSS-property source (a dotted path outside this colour) can't be resolved during
     // this property's single normalize pass. Emit the mode UNBAKED (its `base` absent, `derive`

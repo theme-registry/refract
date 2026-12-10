@@ -93,7 +93,9 @@ per-property **`modes` axis** (chiefly on colors) is a **LIST of override entrie
 `{ mode, target?, …value }`: `mode` is the WHEN (validated against the registry), the optional
 `target` scopes into a variant's var, and the value is a literal or a `{ ref?, modifiers }`
 derivation. Adapters realize modes as conditional blocks (`prefers-color-scheme` media,
-`[data-theme]` attribute, or both).
+`[data-theme]` attribute, or both). With several token modes (theme, palette, tone…), add
+`nesting: ["theme", "palette", "tone"]` to the registry (outer → inner) when the markup always nests
+them that way: the CSS then combines modes only in that order, two deep, and stays small.
 
 ```ts
 modes: ["dark", "light"],                                   // top-level registry (optional; this is the default)

@@ -429,13 +429,17 @@ exports[`emitTheme — CSS adapter \`split\` mode (9b) > writes styles.css + var
   --dt-colors-primary-lighter: rgb(230, 244, 255);
   --dt-colors-primary-darker: rgb(0, 96, 172);
   --dt-colors-primary-dark: rgb(28, 126, 214);
+  --dt-colors-primary-dark-text: var(--dt-colors-primary-text);
   --dt-colors-primary-light: rgb(165, 216, 255);
+  --dt-colors-primary-light-text: var(--dt-colors-primary-text);
   --dt-colors-neutral: rgb(134, 142, 150);
   --dt-colors-neutral-text: rgb(255, 255, 255);
   --dt-colors-neutral-lighter: rgb(255, 255, 255);
   --dt-colors-neutral-darker: rgb(28, 33, 39);
   --dt-colors-neutral-light: rgb(241, 243, 245);
+  --dt-colors-neutral-light-text: var(--dt-colors-neutral-text);
   --dt-colors-neutral-dark: rgb(52, 58, 64);
+  --dt-colors-neutral-dark-text: var(--dt-colors-neutral-text);
   --dt-colors-danger: rgb(255, 107, 107);
   --dt-colors-danger-text: rgb(255, 255, 255);
   --dt-colors-danger-light: rgb(255, 166, 161);

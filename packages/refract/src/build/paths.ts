@@ -11,7 +11,7 @@
  * (root = repo root) and installed (root = the installed package dir).
  */
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type ts from "typescript";
 
@@ -200,7 +200,10 @@ export const compileTsConfigGraph = async (configPath: string): Promise<Compiled
     const factory = context.factory;
     const specFor = (text: string): ts.StringLiteral | undefined => {
       const temp = rewriteTarget(text, containing);
-      return temp ? factory.createStringLiteral(`./${basename(temp)}`) : undefined;
+      if (!temp) return undefined;
+      // Relative to the importer: the copy sits beside its own source, which may be in another folder.
+      const rel = relative(dirname(containing), temp).split(sep).join("/");
+      return factory.createStringLiteral(rel.startsWith("../") ? rel : `./${rel}`);
     };
     const visit = (node: ts.Node): ts.Node => {
       if (tsc.isImportDeclaration(node) && tsc.isStringLiteral(node.moduleSpecifier)) {

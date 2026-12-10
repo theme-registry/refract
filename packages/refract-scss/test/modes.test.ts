@@ -59,8 +59,23 @@ describe("recipe mode rules", () => {
 });
 
 describe("token modes", () => {
-  it("stay out of the $variables (base value only)", () => {
-    const out = scss({ colors: { fill: { base: "#4c6ef5", steps: [], modes: [{ mode: "tone.danger", base: "#e03131" }] } } });
-    expect(out).not.toContain("data-tone");
+  it("make the token a CSS custom property, with the CSS adapter's mode blocks", () => {
+    const out = scss({ colors: { ink: "#111111", fill: { base: "#4c6ef5", steps: [], modes: [{ mode: "tone.danger", base: "#e03131" }] } } });
+    expect(out).toContain("$dt-colors-fill: var(--dt-colors-fill);");
+    expect(out).toContain("$dt-colors-ink: rgb(17, 17, 17);"); // untouched by a mode: a plain value
+    expect(out).toContain(":root {\n  --dt-colors-fill: rgb(76, 110, 245);\n}");
+    expect(out).toContain('[data-tone="danger"] {\n  --dt-colors-fill: rgb(224, 49, 49);\n}');
+    expect(out).not.toContain("--dt-colors-ink");
+  });
+
+  it("a theme mode keeps the OS preference and the modePrefix", () => {
+    const out = scss({ modes: { theme: ["dark", "light"] }, colors: { fill: { base: "#ffffff", steps: [], modes: [{ mode: "dark", base: "#000000" }] } } }, { modePrefix: "df" });
+    expect(out).toContain('@media (prefers-color-scheme: dark) {\n  :root:not([data-df-theme="light"]) {\n    --dt-colors-fill: rgb(0, 0, 0);');
+    expect(out).toContain(':root[data-df-theme="dark"], [data-df-theme="dark"] {');
+  });
+
+  it("inline bakes the base value, as before", () => {
+    const out = scss({ colors: { fill: { base: "#4c6ef5", steps: [], modes: [{ mode: "tone.danger", base: "#e03131" }] } } }, { inline: true });
+    expect(out).not.toContain("--dt-colors-fill");
   });
 });

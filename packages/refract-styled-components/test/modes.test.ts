@@ -103,6 +103,9 @@ describe("recipe mode rules", () => {
       ':root[data-theme="light"] &, :root [data-theme="light"] &',
       ':root[data-theme="dark"] &, :root [data-theme="dark"] &',
       '[data-theme="dark"] [data-theme="light"] &',
+      // a third and a fourth level, one attribute more each
+      '[data-theme="dark"] [data-theme="light"] [data-theme="dark"] &',
+      '[data-theme="dark"] [data-theme="light"] [data-theme="dark"] [data-theme="light"] &',
     ]);
   });
 

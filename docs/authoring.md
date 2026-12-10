@@ -103,6 +103,10 @@ colors: {
 }
 ```
 
+A variant you write gets the property's extras: `brand.light.text` is an alias of `brand.text` (so it
+follows its modes) unless the variant sets its own `text`. Generated steps and alias variants don't.
+A `text` may itself be an alias: `text: { ref: "colors.ink" }`.
+
 **References.** Inside a recipe, a value that names another token is emitted as a
 reference (in CSS, `var(--…)`), not inlined — so overriding the source cascades for free:
 
@@ -821,7 +825,21 @@ A map closes the set: once you write one, list **every** mode the theme uses (`t
 each one left out fails as an unknown mode. A list only checks the theme mode's values.
 
 Mode names are lowercase letters, digits and hyphens (they become attribute names); `theme` is
-reserved for the theme mode.
+reserved for the theme mode, and `nesting` for the key below.
+
+**Nesting order.** A token that reads another (`fill: { ref: "colors.accent" }`) is re-declared under
+every mode that changes what it reads, combined with the values other modes give it. With no order,
+every mode can sit around every other, and with several modes the combinations add up (a palette mode on
+every step next to theme, hue and tone: hundreds of blocks). If your markup always nests modes the same
+way, list them outer → inner:
+
+```ts
+modes: { nesting: ["theme", "palette", "hue", "tone"] },   // alone: other modes still declared by use
+```
+
+Then modes combine only outer around inner, two deep (`:where([data-theme="dark"]) [data-palette="pastel"]`),
+and markup in that order gets exact values; a mode set inside a later one (`tone` around `palette`)
+isn't promised. Several modes on one element are fine. A mode the list leaves out ranks innermost.
 
 ### Warnings
 
@@ -1229,6 +1247,7 @@ and only load the runtime on the surface that actually re-themes.
 theme.model;                          // the ThemeModel — the source of truth
 theme.tokens;                         // flat path → Ref map (aliases/derivations kept as refs)
 theme.resolveToken("colors.brand.dark"); // → "#3b5bdb" (follows aliases, runs derivations)
+theme.resolveToken("colors.brand", { format: "rgb" }); // colours come in the adapter's colorFormat unless you ask
 theme.override(partial);              // a child theme (see below)
 
 // CSS adapter (via extend):
@@ -1605,9 +1624,10 @@ A theme set on the root beats the OS: `theme.scheme.dark` writes
 `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) & { … } }`. With `scheme:
 "attribute"` or `"both"`, a recipe then writes, all at one specificity: a light restore
 (`:root[data-theme="light"] &, :root [data-theme="light"] &`), the dark block
-(`:root[data-theme="dark"] &, …`), and light inside dark (`[data-theme="dark"] [data-theme="light"] &`).
-So a light island in a dark page and a dark island in a light page both work; three levels (dark
-inside light inside dark) resolve to light.
+(`:root[data-theme="dark"] &, …`), light inside dark (`[data-theme="dark"] [data-theme="light"] &`),
+then a third and a fourth level (`[data-theme="dark"] [data-theme="light"] [data-theme="dark"] &`, and
+the light one after it), one attribute more each. So islands nest up to four levels, the same as
+theme.css; deeper resolves as the fourth.
 
 ```ts
 export const colorsSolidPrimary = css`

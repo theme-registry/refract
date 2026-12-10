@@ -130,6 +130,7 @@ const collectScalarRefs = (
   for (const [key, value] of Object.entries(obj)) {
     if (exclude.has(key)) continue;
     if (isLiteral(value)) out[key] = toRef(value);
+    else if (isAliasField(value)) out[key] = { ref: value.ref }; // an extra may alias a token (`text: { ref }`)
   }
   return out;
 };
