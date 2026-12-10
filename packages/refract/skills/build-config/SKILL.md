@@ -33,12 +33,14 @@ export default defineConfig({
 });
 ```
 
-`ThemeConfig` = `{ raw, parent?, targets, media?, units?, baseFontSize? }`. `raw` can also be the path of a
+`ThemeConfig` = `{ raw, parent?, scope?, targets, media?, units?, baseFontSize? }`. `raw` can also be the path of a
 Refract DTCG profile file, relative to the config — `raw: "./tokens/resolver.json"` (or a
 `.tokens.json`) — and every command reads it (see **dtcg-import**). **`parent`** makes the theme a
 child: `raw` holds only the changes, merged over the parent to any depth (`null` removes; see
 **overrides-and-child-themes**). It's a package name (`"@acme/base-theme"`, exporting `raw` or a default
-raw theme), a config-relative module or profile `.json`, or a raw theme object. Each `EmitTarget` =
+raw theme), a config-relative module or profile `.json`, or a raw theme object. **`scope`** (with `parent`)
+writes the child under a selector: `".brand-x"` = only what differs, `{ selector, isolate: true }` = the
+whole child (CSS/SCSS; see **overrides-and-child-themes**). Each `EmitTarget` =
 `{ adapter, outDir, name?, emit?, helpers?, guide?, preview?, banner? }`. Resolution order: `theme.config.ts` → `.mjs` →
 `.js` (a `.ts` config lazy-loads the optional `typescript` peer — it must be **5.x**; a bare
 `npm i -D typescript` resolves to 7.x, whose main entry doesn't expose the compiler API, and the
@@ -62,7 +64,8 @@ Only `single` / `split` may omit `type`. Support matrix: **CSS** and **JSON** = 
 tree-shake, so the CSS-only modes are redundant).
 
 **Utility classes** (a `utilities` block in the raw theme): CSS and SCSS `split` / `components` take
-`utilities: "utilities.css"` for their own file; otherwise they end the rules. A target's `content`
+`utilities: "utilities.css"` for their own file; otherwise they end the rules. `split` also takes
+`base: "base.css"` for the globals (in `<layer>.base` with a layer), so an app can leave them out. A target's `content`
 (globs, relative to the config file) keeps only the utility classes the app's files use, plus `keep`:
 
 ```ts

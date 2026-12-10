@@ -61,12 +61,13 @@ export function resolveEmitPlan(emit: Emit): NormalizedEmit {
       return { type: "single", file: o.file ?? DEFAULT_SINGLE_FILE };
     }
     case "split": {
-      const o = emit as { type?: "split"; file?: string; variables?: string; utilities?: string };
+      const o = emit as { type?: "split"; file?: string; variables?: string; utilities?: string; base?: string };
       return {
         type: "split",
         file: o.file ?? DEFAULT_SPLIT_STYLES,
         variables: o.variables ?? DEFAULT_SPLIT_VARIABLES,
         ...(o.utilities ? { utilities: o.utilities } : {}),
+        ...(o.base ? { base: o.base } : {}),
       };
     }
     case "subsystem": {

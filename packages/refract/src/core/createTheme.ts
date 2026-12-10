@@ -20,7 +20,7 @@
  */
 
 import { collectModeIssues, normalizeModeRegistry, type ModeRegistry, type RefractWarning } from "./modes";
-import type { ThemeAdapter, RenderContext } from "./ThemeAdapter";
+import type { ThemeAdapter, RenderContext, RenderScope, ScopeOption } from "./ThemeAdapter";
 import { RefractError } from "./errors";
 import { extendTheme, removedPaths, removedReferenceErrors } from "./extendTheme";
 import type { Subsystem, RecipeInterpretContext, NormalizedProperties } from "./subsystem";
@@ -403,6 +403,8 @@ interface ThemeEngine {
   readonly unitConfig?: UnitResolutionConfig;
   /** The root theme's mode registry; child themes are checked against it too. */
   readonly modeRegistry: ModeRegistry;
+  /** §30 — the scope this theme is written under, with its parent. */
+  readonly scope?: RenderScope;
 }
 
 export interface CreateThemeOptions<TAdapter extends ThemeAdapter = ThemeAdapter> {
@@ -444,6 +446,20 @@ export interface CreateThemeOptions<TAdapter extends ThemeAdapter = ThemeAdapter
   readonly keyframesOverlay?: Record<string, Record<string, Keyframe>>;
   /** DTCG round-trip — prebuilt query containers to splice into the Model root. See {@link ruleSetsOverlay}. */
   readonly containersOverlay?: Record<string, ContainerModel>;
+  /**
+   * §30 — write this theme as a **scoped child** of `scopeParent`: under a selector, either only what
+   * differs from the parent (a string) or the whole theme (`{ selector, isolate: true }`). Usually set
+   * through `theme.override(partial, { scope })` or a config's `scope` next to `parent`.
+   */
+  readonly scope?: ScopeOption;
+  /** The parent a `scope` is written against. Required with `scope`. */
+  readonly scopeParent?: Theme;
+}
+
+/** `theme.override`'s options. */
+export interface OverrideOptions {
+  /** Write the child under a selector (§30): see {@link CreateThemeOptions.scope}. */
+  readonly scope?: ScopeOption;
 }
 
 /** The public theme surface. Grows: `css`/recipe helpers (step 1). */
@@ -467,7 +483,7 @@ export interface Theme {
    * same options. The parent theme is untouched — call it again to derive siblings. Removing something
    * another part still references fails, naming what the child removed.
    */
-  readonly override: (partial: RawTheme) => Theme;
+  readonly override: (partial: RawTheme, options?: OverrideOptions) => Theme;
   /**
    * What built but probably isn't what was meant: near-duplicate mode names, a mode named like an ARIA
    * state, two recipe modes setting one property without a combination entry. Empty when there's none.
@@ -583,9 +599,12 @@ export function createTheme(
 
   return assembleTheme(
     model,
-    { adapter, derivationRegistry, allowedStates, allowedPseudos, mediaConfig, unitConfig, modeRegistry },
+    {
+      adapter, derivationRegistry, allowedStates, allowedPseudos, mediaConfig, unitConfig, modeRegistry,
+      ...(options.scope !== undefined ? { scope: renderScopeOf(options.scope, options.scopeParent, mediaConfig) } : {}),
+    },
     [...modeIssues.warnings, ...deprecationWarnings(raw)],
-    partial => buildChildTheme(rawTheme, model, partial, options),
+    (partial, overrideOptions, self) => buildChildTheme(rawTheme, model, partial, options, overrideOptions, self),
   );
 }
 
@@ -595,11 +614,23 @@ export function createTheme(
  * change the same property, recipe group or keyframe, so the child's change wins. When the child
  * fails validation after removing something (`null`), the error names what it removed.
  */
-function buildChildTheme(parent: RawTheme, parentModel: ThemeModel, partial: RawTheme, options: CreateThemeOptions): Theme {
+function buildChildTheme(
+  parent: RawTheme,
+  parentModel: ThemeModel,
+  partial: RawTheme,
+  options: CreateThemeOptions,
+  overrideOptions: OverrideOptions | undefined,
+  self: Theme,
+): Theme {
   const removed = removedPaths(parent, partial);
+  // A child of a scoped theme isn't scoped itself unless asked; a scope is written against this theme.
+  const { scope: _scope, scopeParent: _scopeParent, ...inherited } = options;
+  const scope = overrideOptions?.scope;
+  if (scope !== undefined) assertScopedChild(partial);
+  const childOptions: CreateThemeOptions = scope !== undefined ? { ...inherited, scope, scopeParent: self } : inherited;
   let child: Theme;
   try {
-    child = createTheme(extendTheme(parent, partial), withoutPatchedOverlays(options, partial));
+    child = createTheme(extendTheme(parent, partial), withoutPatchedOverlays(childOptions, partial));
   } catch (error) {
     if (!(error instanceof RefractError) || !removed.length) throw error;
     throw removedNote(error, removed);
@@ -607,6 +638,46 @@ function buildChildTheme(parent: RawTheme, parentModel: ThemeModel, partial: Raw
   const errors = removed.length ? removedReferenceErrors(parentModel, child.model, child.tokens, removed) : [];
   if (errors.length) throw validationError(errors);
   return child;
+}
+
+/**
+ * ADR 0005 rule 3 — a scoped child follows its parent's modes: its changes can't carry a `modes`
+ * registry of their own.
+ */
+export function assertScopedChild(partial: RawTheme): void {
+  if ((partial as { modes?: unknown }).modes !== undefined) {
+    throw new RefractError(
+      "REFRACT_E_VALIDATION",
+      "scope: a scoped child theme follows its parent's modes, so its changes can't set `modes`. Remove `modes` from the child (ADR 0005).",
+    );
+  }
+}
+
+/** A selector a scope can be written under: one compound selector that adds specificity. */
+const SCOPE_SELECTOR = /^[^\s,>+~]+$/;
+
+/**
+ * §30 — a `scope` option read into the adapter's {@link RenderScope}: the selector checked, the parent's
+ * Model and render context attached. Used by `createTheme` and by the build's emit rebind.
+ */
+export function renderScopeOf(scope: ScopeOption, parent: Theme | undefined, mediaConfig?: MediaConfig): RenderScope {
+  const { selector, isolate = false } = typeof scope === "string" ? { selector: scope } : scope;
+  if (typeof selector !== "string" || !SCOPE_SELECTOR.test(selector.trim()) || /:where\(/.test(selector)) {
+    throw new RefractError(
+      "REFRACT_E_VALIDATION",
+      `scope: "${String(selector)}" must be one compound selector (".brand-x", '[data-brand="blue"]'): no spaces, ` +
+        "combinators or lists, and not :where(), so the scoped blocks can outrank the parent's (ADR 0005).",
+    );
+  }
+  if (!parent) {
+    throw new RefractError("REFRACT_E_VALIDATION", "scope: a scoped child theme needs the parent it is written against (`scopeParent`).");
+  }
+  const ctx: RenderContext = {
+    media: buildMedia(parent.model.breakpoints, mediaConfig),
+    containers: buildContainerDescriptors(parent.model.containers, mediaConfig),
+    resolve: parent.resolveToken,
+  };
+  return { selector: selector.trim(), isolate, parent: { model: parent.model, ctx } };
 }
 
 /** A child theme's validation error, with what the child removed appended. */
@@ -955,7 +1026,7 @@ function assembleTheme(
   model: ThemeModel,
   engine: ThemeEngine,
   warnings: readonly RefractWarning[],
-  override: (partial: RawTheme) => Theme,
+  override: (partial: RawTheme, options: OverrideOptions | undefined, self: Theme) => Theme,
 ): Theme {
   const media = buildMedia(model.breakpoints, engine.mediaConfig);
   // Per-named-container `@container` descriptors (§10.5), sharing the media unit config.
@@ -976,7 +1047,7 @@ function assembleTheme(
   // Resolve one token path to a literal via the 0e resolver (also fills RenderContext.resolve).
   const resolve = (path: string): Literal =>
     resolveToken(getTokens(), engine.derivationRegistry, path);
-  const ctx: RenderContext = { media, containers, resolve };
+  const ctx: RenderContext = { media, containers, resolve, ...(engine.scope ? { scope: engine.scope } : {}) };
 
   // Bind the adapter once (curries Model + ctx onto the render surface). Its `extend` attaches the
   // adapter's own output surface (the CSS adapter → `css` / `variablesCss` / `recipesCss` / `nodes`
@@ -989,7 +1060,7 @@ function assembleTheme(
       return getTokens();
     },
     resolveToken: resolve,
-    override,
+    override: (partial, options) => override(partial, options, theme),
     warnings,
   };
 

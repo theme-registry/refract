@@ -26,6 +26,21 @@ Three ways to write one, all merging the same way:
 - `extendTheme(parent, ...patches)` — on raw themes (scripts, tests);
 - `parent: "@acme/base-theme"` in `theme.config.ts` — `raw` holds only the changes (see **build-config**).
 
+## Scoped child themes (one page, several brands)
+
+`theme.override(partial, { scope: ".brand-x" })` — or `scope` next to `parent` in the config — writes the
+child **under a selector**, loaded after the parent's CSS: the changed variables, every variable that reads
+them, and the changed rules (`.brand-x .df-…`). Modes follow in every nesting order, so dark, light and any
+other mode work inside and around the scope. `{ selector, isolate: true }` writes the whole child under the
+selector (a micro-frontend sharing the host's class names). For full separation, give a micro-frontend its
+own `prefix` instead, with the host's `modePrefix`.
+
+- The selector is one compound selector: `.brand-x` or `[data-brand="blue"]`, no spaces or lists.
+- The child follows the parent's `modes` (it can't set its own) and the parent's `prefix`.
+- CSS (`single` / `split`, not `inline`) and SCSS (`single`, values baked) scope; styled-components and
+  JSON write the full child (nest a `ThemeProvider`).
+- A brand next to a mode on the same tokens (a palette look on the steps) is a scope, not a second mode.
+
 ## The merge rules
 
 - **Plain objects merge to any depth**: `{ colors: { brand: { base: "#d6336c" } } }` keeps the

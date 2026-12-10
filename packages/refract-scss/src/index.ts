@@ -151,20 +151,28 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
       };
 
       // §28 Q1 — with utility classes, a layer splits in two: the theme in `<layer>.components`, the
-      // utilities in `<layer>.utilities`, each file stating the order.
+      // utilities in `<layer>.utilities`, each file stating the order. §30 — globals get `<layer>.base`,
+      // declared first.
       const utilityGroups = model.subsystems.utilities?.ruleSets ?? {};
       const hasUtilities = Object.keys(utilityGroups).length > 0;
-      const subLayers = layerName && hasUtilities ? { theme: `${layerName}.components`, utilities: `${layerName}.utilities` } : undefined;
-      const layerHead = (): string => `${orderLine}${subLayers ? `@layer ${subLayers.theme}, ${subLayers.utilities};\n\n` : ""}`;
-      const wrapLayer = (scss: string, part: "theme" | "utilities" = "theme"): string => {
+      const hasBase = Object.values(model.subsystems.globals?.ruleSets ?? {}).some(group => Object.keys(group).length > 0);
+      const subLayers = layerName && (hasUtilities || hasBase)
+        ? { base: `${layerName}.base`, theme: `${layerName}.components`, utilities: `${layerName}.utilities` }
+        : undefined;
+      type LayerPart = "base" | "theme" | "utilities";
+      const subLayerOrder = (): string =>
+        subLayers ? `@layer ${[hasBase && subLayers.base, subLayers.theme, hasUtilities && subLayers.utilities].filter(Boolean).join(", ")};\n\n` : "";
+      const layerHead = (): string => `${orderLine}${subLayerOrder()}`;
+      const wrapLayer = (scss: string, part: LayerPart = "theme"): string => {
         if (!layerName || !scss) return scss;
         return `${layerHead()}@layer ${subLayers ? subLayers[part] : layerName} {\n${indentBody(scss)}\n}\n`;
       };
-      const layerDoc = (theme: string, utilities: string): string => {
-        if (!utilities) return wrapLayer(theme);
-        if (!layerName) return [theme, utilities].filter(Boolean).join("\n\n");
-        const parts = [theme && `@layer ${subLayers!.theme} {\n${indentBody(theme)}\n}\n`, `@layer ${subLayers!.utilities} {\n${indentBody(utilities)}\n}\n`];
-        return `${layerHead()}${parts.filter(Boolean).join("\n")}`;
+      const layerDoc = (theme: string, utilities: string, base = ""): string => {
+        if (!layerName) return [base, theme, utilities].filter(Boolean).join("\n\n");
+        if (!subLayers) return wrapLayer(theme);
+        const block = (name: string, body: string): string => body && `@layer ${name} {\n${indentBody(body)}\n}\n`;
+        const parts = [block(subLayers.base, base), block(subLayers.theme, theme), block(subLayers.utilities, utilities)].filter(Boolean);
+        return parts.length ? `${layerHead()}${parts.join("\n")}` : "";
       };
 
       const safeResolve = (path: string): Literal | undefined => {
@@ -581,11 +589,15 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
           .filter(Boolean)
           .join("\n\n");
 
-      /** Rules: `theme` (everything but utilities, keyframes first), `utilities`, or `all`. */
-      const allRecipes = (part: "theme" | "utilities" | "all" = "all"): string => {
+      /**
+       * Rules: `theme` (everything but globals and utilities, keyframes first), `base` (globals),
+       * `utilities`, `rules` (theme + globals in model order, for an unlayered file), or `all`.
+       */
+      const allRecipes = (part: LayerPart | "rules" | "all" = "all"): string => {
         const parts: string[] = [];
         for (const [subsystem, subModel] of Object.entries(model.subsystems)) {
-          if ((part === "theme" && subsystem === "utilities") || (part === "utilities" && subsystem !== "utilities")) continue;
+          const own: LayerPart = subsystem === "utilities" ? "utilities" : subsystem === "globals" ? "base" : "theme";
+          if (part === "rules" ? own === "utilities" : part !== "all" && part !== own) continue;
           for (const [group, ruleSetGroup] of Object.entries(subModel.ruleSets ?? {})) {
             for (const variant of Object.keys(ruleSetGroup)) {
               const rule = renderRecipeFor(subsystem, group, variant, optionInline);
@@ -593,7 +605,7 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
             }
           }
         }
-        const frames = part === "utilities" ? "" : renderKeyframes(optionInline);
+        const frames = part === "theme" || part === "rules" || part === "all" ? renderKeyframes(optionInline) : "";
         return [frames, ...parts].filter(Boolean).join("\n\n");
       };
 
@@ -603,13 +615,42 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
        * sublayers the `$variables` go first, outside both: Sass scopes a variable to its block, and they
        * write no CSS.
        */
+      /**
+       * §30 — a scoped child theme: Sass values are fixed at compile time, so the scope holds each rule with
+       * its values baked, under the selector (`S { .df-… { … } }`). A delta keeps the rules whose baked
+       * output differs from the parent's (a changed token reaches every rule that reads it); `isolate`
+       * keeps every rule. Globals stay with the parent.
+       */
+      const scope = ctx.scope;
+      const scopedScss = (): string => {
+        const S = scope!.selector;
+        const baked = { ...options, inline: true, layer: undefined, forcedColors: false };
+        const child = createScssAdapter(baked).bind(model, { ...ctx, scope: undefined });
+        const parent = scope!.isolate ? undefined : createScssAdapter(baked).bind(scope!.parent.model, scope!.parent.ctx);
+        const parts: Record<"theme" | "utilities", string[]> = { theme: [], utilities: [] };
+        for (const [subsystem, subModel] of Object.entries(model.subsystems)) {
+          if (subsystem === "globals") continue;
+          for (const [group, ruleSetGroup] of Object.entries(subModel.ruleSets ?? {})) {
+            for (const variant of Object.keys(ruleSetGroup)) {
+              const rule = child.renderRecipe(subsystem, group, variant);
+              if (!rule || (parent && parent.renderRecipe(subsystem, group, variant) === rule)) continue;
+              parts[subsystem === "utilities" ? "utilities" : "theme"].push(rule);
+            }
+          }
+        }
+        const under = (rules: string[]): string => (rules.length ? `${S} {\n${indentBody(rules.join("\n\n"))}\n}` : "");
+        const frames = scope!.isolate ? renderKeyframes(true) : "";
+        return layerDoc([frames, under(parts.theme)].filter(Boolean).join("\n\n"), under(parts.utilities));
+      };
+
       const layeredScss = (): string => {
+        if (scope) return scopedScss();
         const utilities = allRecipes("utilities");
-        if (!subLayers || !utilities) {
-          return withForcedColors(layerDoc([allVariables(), allRecipes("theme")].filter(Boolean).join("\n\n"), utilities), allForcedColors());
+        if (!subLayers) {
+          return withForcedColors(layerDoc([allVariables(), allRecipes("rules")].filter(Boolean).join("\n\n"), utilities), allForcedColors());
         }
         const variables = allVariables();
-        const doc = layerDoc(allRecipes("theme"), utilities);
+        const doc = layerDoc(allRecipes("theme"), utilities, allRecipes("base"));
         return withForcedColors(variables ? `${variables}\n\n${doc}` : doc, allForcedColors());
       };
 
@@ -707,6 +748,9 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
 
         emit(plan) {
           const type = plan?.type ?? "single";
+          if (scope && type !== "single") {
+            throw new Error(`scss adapter: a scoped child theme emits one file (single), not '${type}': its rules carry baked values, so there's no variables partial to split out.`);
+          }
 
           if (type === "single") {
             const file = plan?.type === "single" ? plan.file : "theme.scss";
@@ -727,19 +771,20 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
             const varsFile = scssPartial(plan.variables);
             const rulesFile = scssName(plan.file);
             const use = `@use "${useRef(varsFile)}" as *;\n\n`;
-            // `utilities` names the utility classes' own file; without it they end the rules file.
-            if (plan.utilities) {
-              const utilities = allRecipes("utilities");
-              return {
-                files: {
-                  [rulesFile]: withForcedColors(`${use}${wrapLayer(allRecipes("theme"))}`, allForcedColors()),
-                  ...(utilities ? { [scssName(plan.utilities)]: `${use}${wrapLayer(utilities, "utilities")}` } : {}),
-                  [varsFile]: allVariables(),
-                },
-              };
-            }
+            // `utilities` names the utility classes' own file and `base` the globals' own file (§30);
+            // without them they join the rules file, each in its sublayer.
+            const utilities = allRecipes("utilities");
+            const base = allRecipes("base");
+            const rules = subLayers
+              ? layerDoc(allRecipes("theme"), plan.utilities ? "" : utilities, plan.base ? "" : base)
+              : layerDoc(allRecipes(plan.base ? "theme" : "rules"), plan.utilities ? "" : utilities);
             return {
-              files: { [rulesFile]: withForcedColors(`${use}${layerDoc(allRecipes("theme"), allRecipes("utilities"))}`, allForcedColors()), [varsFile]: allVariables() },
+              files: {
+                [rulesFile]: withForcedColors(`${use}${rules}`, allForcedColors()),
+                ...(plan.utilities && utilities ? { [scssName(plan.utilities)]: `${use}${wrapLayer(utilities, "utilities")}` } : {}),
+                ...(plan.base && base ? { [scssName(plan.base)]: `${use}${wrapLayer(base, "base")}` } : {}),
+                [varsFile]: allVariables(),
+              },
             };
           }
 
