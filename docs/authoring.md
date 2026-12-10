@@ -1429,6 +1429,23 @@ export default defineConfig({
 theme, or a Refract DTCG profile `.json`), or a raw theme object. `raw` may itself be a profile path.
 A removal that breaks a reference fails the build, naming what the child removed.
 
+Add `scope` to write the child **under a selector**, next to the parent's CSS ([details](./css-adapter.md#scoped-child-themes)):
+
+```ts
+export default defineConfig({
+  parent: "@diffract/theme",
+  scope: '[data-df-brand="blue"]',            // or { selector: ".mfe-a", isolate: true }
+  raw: { colors: { accent: { base: "#0086d4" } } },
+  targets: [{ name: "css", adapter: createCssAdapter({ prefix: "df" }), outDir: "dist/brand-blue" }],
+});
+```
+
+A string writes only what differs (changed variables, every variable that reads them, changed rules);
+`isolate: true` writes the whole child under the selector. At run time: `theme.override(partial, { scope })`.
+CSS and SCSS targets scope (SCSS bakes each changed rule's values under the selector); styled-components
+and JSON write the full child, so nest a `ThemeProvider`. A brand next to a mode on the same tokens (a
+palette look on the steps) is a scope, not a second mode: one mode per token still holds.
+
 Set `banner` on a target to start every emitted stylesheet and module with a comment naming the
 package, its version, its licence and the Refract version that built it, for support and licence checks:
 
@@ -1523,6 +1540,8 @@ decides which modes it honors** — the modes below are the CSS adapter's:
 
 `utilities` (split, components) gives the [utility classes](#utility-classes--generated-from-the-tokens)
 their own file. Without it, `split` keeps them at the end of the styles file and `components` writes none.
+`base` (split) gives the globals their own file, so an app can leave them out; with a `layer` they sit in
+`<layer>.base`, declared first.
 
 | Mode | Files | Notes |
 | --- | --- | --- |

@@ -82,6 +82,8 @@ export interface EmitOutput {
  *
  * - **utilities** (§28) — `split` and `components` take `utilities: "<file>"` for the utility classes'
  *   own file. Without it, `split` keeps them at the end of the styles file and `components` writes none.
+ * - **base** (§30) — `split` takes `base: "<file>"` for the globals (element rules and resets), so an app
+ *   can leave them out. Without it they open the styles file. With a `layer` they sit in `<layer>.base`.
  *
  * NOTE (docs location): post-cutover author docs (AGENT / examples) were removed in the clean-room
  * rebuild and not yet re-authored, so this TSDoc + the `tmp-build-example/theme.config.ts` comments
@@ -94,7 +96,7 @@ export type Emit =
   | "subsystem"
   | "components"
   | { type?: "single"; file?: string }
-  | { type?: "split"; file?: string; variables?: string; utilities?: string }
+  | { type?: "split"; file?: string; variables?: string; utilities?: string; base?: string }
   | { type: "subsystem"; filename?: (subsystem: string, kind: "styles" | "variables") => string }
   | {
       type: "components";
@@ -110,7 +112,7 @@ export type Emit =
  */
 export type NormalizedEmit =
   | { type: "single"; file: string }
-  | { type: "split"; file: string; variables: string; utilities?: string }
+  | { type: "split"; file: string; variables: string; utilities?: string; base?: string }
   | { type: "subsystem"; filename: (subsystem: string, kind: "styles" | "variables") => string }
   | {
       type: "components";
@@ -255,7 +257,26 @@ export interface RenderContext<TBreakpoint extends string = string> {
    * adapter that writes utility classes drops the rest. Absent ⇒ every utility class is written.
    */
   readonly keepClass?: (name: string) => boolean;
+  /**
+   * A scoped child theme (§30, ADR 0005): write the output under `selector`. With `isolate`, the whole
+   * theme; otherwise only what differs from `parent` (changed variables, every variable that reads them,
+   * changed rules). An adapter that can't scope (JSON, styled-components) writes the full child.
+   */
+  readonly scope?: RenderScope;
 }
+
+/** The scope a child theme is written under, with its parent's Model and context to diff against. */
+export interface RenderScope {
+  /** One compound selector (`.brand-x`, `[data-df-brand="blue"]`): no combinators, no list. */
+  readonly selector: string;
+  /** Write the whole child under the selector, not only the difference from the parent. */
+  readonly isolate: boolean;
+  /** The parent theme, as built: its Model and render context. */
+  readonly parent: { readonly model: ThemeModel; readonly ctx: RenderContext };
+}
+
+/** How a child theme is scoped: a selector (delta), or `{ selector, isolate }`. */
+export type ScopeOption = string | { readonly selector: string; readonly isolate?: boolean };
 
 /**
  * The render surface an author's `bind` returns: the required primitives, plus

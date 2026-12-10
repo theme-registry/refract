@@ -19,7 +19,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, extname, isAbsolute, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import type { ThemeAdapter, Emit } from "../core/ThemeAdapter";
+import type { ThemeAdapter, Emit, ScopeOption } from "../core/ThemeAdapter";
+import { assertScopedChild } from "../core/createTheme";
 import type { RawTheme } from "../core/rawTheme";
 import type { MediaConfig } from "../core/media";
 import type { UnitsConfig } from "../core/units";
@@ -82,6 +83,13 @@ export interface ThemeConfig {
    * default raw theme), or a Refract DTCG profile file (`.json`).
    */
   readonly parent?: RawTheme | string;
+  /**
+   * §30 — write the child **under a selector** (needs `parent`). `".brand-x"` writes only what differs from
+   * the parent: the changed variables, every variable that reads them, and the changed rules, loaded next to
+   * the parent's CSS. `{ selector: ".mfe-a", isolate: true }` writes the whole child under the selector. CSS
+   * and SCSS targets scope; styled-components and JSON write the full child (nest a ThemeProvider instead).
+   */
+  readonly scope?: ScopeOption;
   readonly targets: readonly EmitTarget[];
   /**
    * Media-query output config (§10.5) — `{ unit: "px" | "em" | "rem"; baseFontSize }`. Applies to
@@ -229,9 +237,13 @@ export async function loadConfig(
   } else {
     loaded = { config: rest as ResolvedThemeConfig, path, themes: {} };
   }
-  if (parent === undefined) return loaded;
+  if (parent === undefined) {
+    if (config.scope !== undefined) throw new Error(`"${path}": \`scope\` writes a child theme under a selector, so it needs a \`parent\`.`);
+    return loaded;
+  }
   const parentRaw = await loadParent(parent, path);
   const child = loaded.config.raw;
+  if (config.scope !== undefined) assertScopedChild(child);
   return {
     ...loaded,
     config: { ...loaded.config, raw: extendTheme(parentRaw, child) },

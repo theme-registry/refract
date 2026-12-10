@@ -18,11 +18,11 @@
 import type { RefractWarning } from "../core/modes";
 import { globSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import type { ThemeAdapter, Emit } from "../core/ThemeAdapter";
+import type { ThemeAdapter, Emit, ScopeOption } from "../core/ThemeAdapter";
 import type { RawTheme } from "../core/rawTheme";
 import type { MediaConfig } from "../core/media";
 import type { UnitsConfig } from "../core/units";
-import { createTheme } from "../core/createTheme";
+import { createTheme, renderScopeOf } from "../core/createTheme";
 import { buildMediaDescriptor, buildContainerDescriptors, mediaQueryString, resolveMediaConfig } from "../core/media";
 import { VENDOR_HELPERS, findVendorHelper } from "./vendor";
 import { findPackageRoot, readVendorSource, transpileToEsm } from "./paths";
@@ -118,6 +118,13 @@ export interface EmitThemeOptions {
   readonly keep?: readonly string[];
   /** The folder `content` globs are read from. Defaults to the working directory. */
   readonly contentRoot?: string;
+  /**
+   * §30 — write `raw` as a scoped child of `scopeParent` (the parent's raw theme): only what differs, under
+   * a selector, or the whole theme with `{ selector, isolate: true }`.
+   */
+  readonly scope?: ScopeOption;
+  /** The parent raw theme a `scope` is written against. Required with `scope`. */
+  readonly scopeParent?: RawTheme;
 }
 
 /**
@@ -242,7 +249,11 @@ export async function emitTheme(options: EmitThemeOptions): Promise<EmitThemeRes
   const withBanner = (name: string, contents: string): string =>
     bannerLine && BANNER_FILE.test(name) ? `${bannerLine}\n${contents}` : contents;
 
-  const theme = createTheme(raw, { adapter, media: mediaConfig, units, baseFontSize });
+  const base = { adapter, media: mediaConfig, units, baseFontSize };
+  const scopeParent = options.scope !== undefined && options.scopeParent ? createTheme(options.scopeParent, base) : undefined;
+  if (options.scope !== undefined && !scopeParent) throw new Error("emitTheme: `scope` needs `scopeParent`, the parent raw theme.");
+  const theme = createTheme(raw, scopeParent ? { ...base, scope: options.scope, scopeParent } : base);
+  const scope = scopeParent ? renderScopeOf(options.scope!, scopeParent, mediaConfig) : undefined;
 
   // Re-bind with the PLAIN core media descriptor: `emit()` isn't on the theme surface, and an
   // adapter may decorate `theme.media` (SC → tagged templates), whereas emitted vendored helpers
@@ -251,7 +262,9 @@ export async function emitTheme(options: EmitThemeOptions): Promise<EmitThemeRes
     mediaQueryString(o, resolveMediaConfig(mediaConfig)),
   );
   const containers = buildContainerDescriptors(theme.model.containers, mediaConfig);
-  const bound = adapter.bind(theme.model, { media, containers, resolve: theme.resolveToken, ...(keepClass ? { keepClass } : {}) });
+  const bound = adapter.bind(theme.model, {
+    media, containers, resolve: theme.resolveToken, ...(keepClass ? { keepClass } : {}), ...(scope ? { scope } : {}),
+  });
 
   if (!bound.emit) {
     throw new Error(`Adapter "${adapter.name}" does not implement emit(); it cannot build to disk.`);
