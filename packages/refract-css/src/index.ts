@@ -193,6 +193,86 @@ const parseComponentReference = (
   return { subsystem, group: rest.slice(0, dot), variant: rest.slice(dot + 1) };
 };
 
+/** Split a selector list on its top-level commas (not those inside `:not(…)` / `:is(…)`). */
+const selectorParts = (list: string): string[] => {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < list.length; i++) {
+    const ch = list[i];
+    if (ch === "(" || ch === "[") depth++;
+    else if (ch === ")" || ch === "]") depth--;
+    else if (ch === "," && depth === 0) {
+      parts.push(list.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  parts.push(list.slice(start).trim());
+  return parts.filter(Boolean);
+};
+
+/** A selector's first compound and the rest (`:root:not([x]) .a` → [`:root:not([x])`, `.a`]). */
+const firstCompound = (selector: string): [string, string] => {
+  let depth = 0;
+  for (let i = 0; i < selector.length; i++) {
+    const ch = selector[i];
+    if (ch === "(" || ch === "[") depth++;
+    else if (ch === ")" || ch === "]") depth--;
+    else if (/\s/.test(ch) && depth === 0) return [selector.slice(0, i), selector.slice(i).trim()];
+  }
+  return [selector, ""];
+};
+
+/**
+ * §30, ADR 0005 — a variables block's selector under scope `S`. `:root` → `S`. A mode selector `M` is
+ * written for every place the mode can sit: around the scope as `:where(M) S` (no added specificity: it
+ * ties with the scope's base block and wins by order, as inheritance would), inside it as `S M`, and on
+ * the scope element as `S` joined with `M`, which outranks any ancestor's mode. A block anchored at the
+ * root (`:root:not([…="light"])`) keeps its anchor in `:where()`. A combination `A B` also gets `A`
+ * around the scope and `B` on it: `:where(A) S B`.
+ */
+export const scopeVariableSelector = (list: string, S: string): string => {
+  const out: string[] = [];
+  const compound = (part: string): boolean => !/\s/.test(part.replace(/\[[^\]]*\]|\([^)]*\)/g, ""));
+  for (const part of selectorParts(list)) {
+    if (part === ":root") {
+      out.push(S);
+      continue;
+    }
+    if (part.startsWith(":root")) {
+      const [anchor, rest] = firstCompound(part);
+      out.push(rest ? `:where(${anchor}) ${S} ${rest}` : `:where(${anchor}) ${S}`);
+      if (rest && compound(rest)) out.push(`:where(${anchor}) ${S}${rest}`);
+      continue;
+    }
+    out.push(`:where(${part}) ${S}`, `${S} ${part}`);
+    if (compound(part)) {
+      out.push(`${S}${part}`);
+    } else {
+      const [outer, inner] = firstCompound(part);
+      if (compound(inner)) out.push(`:where(${outer}) ${S}${inner}`);
+    }
+  }
+  return [...new Set(out)].join(", ");
+};
+
+/** Whether a variables block applies at the root only (`:root`-anchored, not `:root` itself): OS dark. */
+const rootAnchored = (list: string): boolean =>
+  selectorParts(list).every(part => part.startsWith(":root") && part !== ":root");
+
+/**
+ * §30 — a rule's selector under scope `S`: `S P`, so it outranks the parent's rule by one class. A rule
+ * anchored at the root (`:root:not([…]) .x`) keeps its anchor first: `<anchor> S .x`.
+ */
+export const scopeRuleSelector = (list: string, S: string): string =>
+  selectorParts(list)
+    .map(part => {
+      if (!part.startsWith(":root")) return `${S} ${part}`;
+      const [anchor, rest] = firstCompound(part);
+      return rest ? `${anchor} ${S} ${rest}` : `${anchor} ${S}`;
+    })
+    .join(", ");
+
 export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<string> => {
   if (options.modePrefix !== undefined && !/^[a-z][a-z0-9-]*$/.test(options.modePrefix)) {
     throw new Error(`css adapter: modePrefix "${options.modePrefix}" must be lowercase letters, digits and hyphens (it becomes data-${options.modePrefix}-<mode>).`);
@@ -520,21 +600,134 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
           nodes.push(...sub.variableNodes, ...sub.recipeNodes);
         }
         enrichDeclarationsWithRefs(nodes);
-        return nodes;
+        return scope ? scopedNodes(nodes) : nodes;
+      };
+
+      // ── §30 scoped child theme (ADR 0005): this theme written under a selector. A delta keeps the
+      //    variables that differ from the parent plus every variable that reads them (an alias resolves
+      //    where it's declared, so a dependent declared on `:root` must be declared again under the
+      //    scope), and the rules that differ. `isolate` keeps everything. Globals stay with the parent;
+      //    keyframe names are global, so a delta leaves them to the parent too. ──
+      const scope = ctx.scope;
+      if (scope && inline) {
+        throw new Error("css adapter: a scoped child theme re-declares variables under its selector, so it can't be combined with `inline`.");
+      }
+      let scopedCache: CssNode[] | undefined;
+      const scopedNodes = (nodes: CssNode[]): CssNode[] => {
+        if (scopedCache) return scopedCache;
+        const S = scope!.selector;
+        const keyOf = (node: CssNode): string => node.kind === "keyframes" ? `@keyframes ${node.name}` : `${node.media ?? ""}\u0000${node.selector}`;
+        // The parent's variables per block (several subsystems write a `:root` block, so they merge),
+        // and its rules per block and occurrence.
+        let parentVars: Map<string, Record<string, unknown>> | undefined;
+        let parentRules: Map<string, CssRuleNode> | undefined;
+        const occurrence = new Map<string, number>();
+        const ruleKey = (node: CssRuleNode, seen: Map<string, number>): string => {
+          const key = keyOf(node);
+          const n = seen.get(key) ?? 0;
+          seen.set(key, n + 1);
+          return `${key}\u0000${n}`;
+        };
+        if (!scope!.isolate) {
+          const parentBound = spec.bind(scope!.parent.model, scope!.parent.ctx);
+          const parentNodes = (parentBound.extend?.({}) as { nodes?: CssNode[] } | undefined)?.nodes ?? [];
+          parentVars = new Map();
+          parentRules = new Map();
+          const seen = new Map<string, number>();
+          for (const node of parentNodes) {
+            if (node.kind === "variables") parentVars.set(keyOf(node), { ...parentVars.get(keyOf(node)), ...node.variables });
+            else if (node.kind === "rule") parentRules.set(ruleKey(node, seen), node);
+          }
+        }
+        const globals = new Set<CssNode>(lowered.globals?.recipeNodes ?? []);
+        const utilities = new Set<CssNode>(lowered.utilities?.recipeNodes ?? []);
+
+        // The variables to write: every one that differs from the parent (in any block), then every
+        // one whose value reads a variable already kept, until nothing is added.
+        const keep = new Set<string>();
+        if (parentVars) {
+          for (const node of nodes) {
+            if (node.kind !== "variables") continue;
+            const previous = parentVars.get(keyOf(node)) ?? {};
+            for (const [name, value] of Object.entries(node.variables)) {
+              if (String(previous[name]) !== String(value)) keep.add(name);
+            }
+          }
+          for (let grew = true; grew;) {
+            grew = false;
+            for (const node of nodes) {
+              if (node.kind !== "variables") continue;
+              for (const [name, value] of Object.entries(node.variables)) {
+                if (keep.has(name)) continue;
+                const reads = String(value).match(/var\((--[^),\s]+)/g) ?? [];
+                if (reads.some(read => keep.has(read.slice(4)))) {
+                  keep.add(name);
+                  grew = true;
+                }
+              }
+            }
+          }
+        }
+
+        const sameRule = (a: CssRuleNode, b: CssNode | undefined): boolean =>
+          b?.kind === "rule" &&
+          JSON.stringify(a.declarations.map(d => [d.property, String(d.value)])) ===
+            JSON.stringify(b.declarations.map(d => [d.property, String(d.value)]));
+
+        const out: CssNode[] = [];
+        const anchored = new Set<CssNode>();
+        for (const node of nodes) {
+          if (globals.has(node)) continue;
+          if (node.kind === "keyframes") {
+            if (scope!.isolate) out.push(node);
+            continue;
+          }
+          if (node.kind === "variables") {
+            const variables = scope!.isolate
+              ? node.variables
+              : Object.fromEntries(Object.entries(node.variables).filter(([name]) => keep.has(name)));
+            if (!Object.keys(variables).length) continue;
+            const scoped: CssVariablesNode = { ...node, selector: scopeVariableSelector(node.selector, S), variables };
+            if (rootAnchored(node.selector)) anchored.add(scoped);
+            out.push(scoped);
+            continue;
+          }
+          if (parentRules && sameRule(node, parentRules.get(ruleKey(node, occurrence)))) continue;
+          const scoped: CssRuleNode = { ...node, selector: scopeRuleSelector(node.selector, S) };
+          if (utilities.has(node)) utilityNodes.add(scoped);
+          out.push(scoped);
+        }
+        // Order: the base blocks, then the root-anchored ones (OS dark), then every other block as the
+        // parent writes them, so an explicit mode around the scope beats the OS default on order.
+        const rank = (node: CssNode): number =>
+          node.kind !== "variables" ? 2 : node.selector === S ? 0 : anchored.has(node) ? 1 : 2;
+        scopedCache = out
+          .map((node, i) => ({ node, i }))
+          .sort((x, y) => rank(x.node) - rank(y.node) || x.i - y.i)
+          .map(({ node }) => node);
+        return scopedCache;
       };
 
       // §W9 / §W-motion — full-document post-processing (single emit + runtime `css`): optional cascade
       // `@layer` wrap, then an optional `prefers-reduced-motion` block (outside the layer). Both off →
       // byte-identical.
-      const reducedMotion = options.reducedMotion ?? false;
+      // A scoped child leaves the reduce block to its parent's stylesheet.
+      const reducedMotion = (options.reducedMotion ?? false) && !ctx.scope;
       // §28 Q1: with utility classes, a layer splits in two — everything else in `<layer>.components`,
       // the utilities in `<layer>.utilities` — so a utility follows any component rule in the cascade
       // (a rule written straight in `<layer>` would beat every sublayer). Each file states the order.
       const utilityNodes = new Set<CssNode>(lowered.utilities?.recipeNodes ?? []);
       const isUtility = (node: CssNode): boolean => utilityNodes.has(node);
-      const subLayers = layerName && utilityNodes.size
-        ? { theme: `${layerName}.components`, utilities: `${layerName}.utilities` }
+      // §30 — globals (the element rules and resets) get a sub-layer of their own, `<layer>.base`,
+      // declared first, so an app can drop or beat them without touching the components.
+      const globalsNodes = new Set<CssNode>(lowered.globals?.recipeNodes ?? []);
+      const isBase = (node: CssNode): boolean => globalsNodes.has(node);
+      const isTheme = (node: CssNode): boolean => !isUtility(node) && !isBase(node);
+      const hasBase = [...globalsNodes].some(node => node.kind === "rule" || node.kind === "keyframes");
+      const subLayers = layerName && (utilityNodes.size || hasBase)
+        ? { base: `${layerName}.base`, theme: `${layerName}.components`, utilities: `${layerName}.utilities` }
         : undefined;
+      type LayerPart = "base" | "theme" | "utilities";
       const wrapLayer = (css: string, name: string): string => {
         const body = css
           .trimEnd()
@@ -543,21 +736,29 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
           .join("\n");
         return `@layer ${name} {\n${body}\n}\n`;
       };
-      const layerHead = (): string =>
-        [layerStatement, subLayers && `@layer ${subLayers.theme}, ${subLayers.utilities};`].filter(Boolean).join("\n\n");
+      const subLayerOrder = (): string | undefined => {
+        if (!subLayers) return undefined;
+        const names = [hasBase && subLayers.base, subLayers.theme, utilityNodes.size && subLayers.utilities].filter(Boolean);
+        return `@layer ${names.join(", ")};`;
+      };
+      const layerHead = (): string => [layerStatement, subLayerOrder()].filter(Boolean).join("\n\n");
       // One file's layer wrap (+ the order statements first). An empty file stays empty.
-      const layerFile = (css: string, part: "theme" | "utilities" = "theme"): string => {
+      const layerFile = (css: string, part: LayerPart = "theme"): string => {
         if (!layerName || !css) return css;
         const wrapped = wrapLayer(css, subLayers ? subLayers[part] : layerName);
         const head = layerHead();
         return head ? `${head}\n\n${wrapped}` : wrapped;
       };
-      // A file holding both parts: the theme's rules, then the utilities (each in its sublayer).
-      const layerDoc = (themeCss: string, utilitiesCss: string): string => {
-        if (!utilitiesCss) return layerFile(themeCss);
-        if (!layerName) return themeCss ? `${themeCss}\n\n${utilitiesCss}` : utilitiesCss;
-        const parts = [themeCss && wrapLayer(themeCss, subLayers!.theme), wrapLayer(utilitiesCss, subLayers!.utilities)];
-        return `${layerHead()}\n\n${parts.filter(Boolean).join("\n")}`;
+      // A file holding several parts: the globals, the theme's rules, then the utilities (each in its sublayer).
+      const layerDoc = (themeCss: string, utilitiesCss: string, baseCss = ""): string => {
+        if (!layerName) return [baseCss, themeCss, utilitiesCss].filter(Boolean).join("\n\n");
+        if (!subLayers) return layerFile(themeCss);
+        const parts = [
+          baseCss && wrapLayer(baseCss, subLayers.base),
+          themeCss && wrapLayer(themeCss, subLayers.theme),
+          utilitiesCss && wrapLayer(utilitiesCss, subLayers.utilities),
+        ].filter(Boolean);
+        return parts.length ? `${layerHead()}\n\n${parts.join("\n")}` : "";
       };
       // The reduce block sits outside the layer, so its `!important` behaves predictably.
       const withReducedMotion = (css: string): string =>
@@ -565,7 +766,6 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
       // §30 — the forced-colors block for the given rules, outside the layer. Rules with one fix share a
       // selector list. Globals, utilities and rules under a media query are left alone.
       const forcedColors = options.forcedColors ?? false;
-      const globalsNodes = new Set<CssNode>(lowered.globals?.recipeNodes ?? []);
       // A declaration's literal, for the check: its resolved value, else its `var()`s read off the base values.
       let baseValues: Map<string, string> | undefined;
       const literalOf = (decl: CssDeclaration): string => {
@@ -624,7 +824,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
       };
       // The whole document: the theme, then the utilities; layered, then the reduced-motion block.
       const renderDoc = (nodes: CssNode[]): string =>
-        withReducedMotion(withForcedColors(layerDoc(renderCss(nodes, node => !isUtility(node)), renderCss(nodes, isUtility)), nodes));
+        withReducedMotion(withForcedColors(layerDoc(renderCss(nodes, isTheme), renderCss(nodes, isUtility), renderCss(nodes, isBase)), nodes));
 
       // ── classes: subsystem → group → variant → className. Recipe subsystems map to the plain
       //    class string; the composition subsystem maps to `{ className, classList }` (referenced
@@ -923,6 +1123,13 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
           // §W9 — every file gets the same `layer` wrap (blocks with one name merge across files). The
           // `reducedMotion` block goes in the file with the animations (split: the styles file;
           // subsystem: the animation styles file). Per-component files have no such file: fail loud.
+          // §30 — a scoped child is one stylesheet (or variables + styles) loaded after the parent's.
+          if (scope && (type === "components" || type === "subsystem")) {
+            throw new Error(
+              `css adapter: a scoped child theme emits single or split, not '${type}' (its rules and variables ` +
+                "are written as one delta under the scope selector).",
+            );
+          }
           if (reducedMotion && type === "components") {
             throw new Error(
               "The `reducedMotion` option isn't supported with the components emit mode (no file holds the " +
@@ -949,12 +1156,16 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
             // Two files under a load-order contract — NO `@import` (that re-joins what we split).
             // The styles file references vars by name and assumes the variables file loads first.
             const nodes = collectNodes();
-            const themeRules = renderRulesCss(nodes.filter(node => !isUtility(node)));
+            const themeRules = renderRulesCss(nodes.filter(isTheme));
             const utilityRules = renderRulesCss(nodes.filter(isUtility));
-            // `utilities` names the utility classes' own file; without it they end the styles file.
-            const files: Record<string, string> = plan.utilities
-              ? { [plan.file]: withReducedMotion(withForcedColors(layerFile(themeRules), nodes)), ...(utilityRules ? { [plan.utilities]: layerFile(utilityRules, "utilities") } : {}) }
-              : { [plan.file]: withReducedMotion(withForcedColors(layerDoc(themeRules, utilityRules), nodes)) };
+            const baseRules = renderRulesCss(nodes.filter(isBase));
+            // `utilities` names the utility classes' own file and `base` the globals' own file (§30);
+            // without them they join the styles file, each in its sublayer.
+            const files: Record<string, string> = {
+              [plan.file]: withReducedMotion(withForcedColors(layerDoc(themeRules, plan.utilities ? "" : utilityRules, plan.base ? "" : baseRules), nodes)),
+              ...(plan.utilities && utilityRules ? { [plan.utilities]: layerFile(utilityRules, "utilities") } : {}),
+              ...(plan.base && baseRules ? { [plan.base]: layerFile(baseRules, "base") } : {}),
+            };
             return { files: { ...files, [plan.variables]: layerFile(renderVariablesCss(nodes)) } };
           }
 
@@ -971,7 +1182,8 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
               const variablesCss = renderVariablesCss(sub.variableNodes);
               const stylesCss = renderRulesCss(sub.recipeNodes);
               if (variablesCss) files[plan.filename(key, "variables")] = layerFile(variablesCss);
-              if (stylesCss) files[plan.filename(key, "styles")] = withForcedColors(layerFile(stylesCss, key === "utilities" ? "utilities" : "theme"), sub.recipeNodes);
+              const part: LayerPart = key === "utilities" ? "utilities" : key === "globals" ? "base" : "theme";
+              if (stylesCss) files[plan.filename(key, "styles")] = withForcedColors(layerFile(stylesCss, part), sub.recipeNodes);
             }
             if (reducedMotion) {
               const motion = plan.filename("animation", "styles");

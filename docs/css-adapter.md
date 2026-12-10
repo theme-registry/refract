@@ -199,6 +199,12 @@ every file (any of them may load first). The order must include the theme's laye
 `!important`. (A rule written straight in `diffract` would beat both sublayers, which is why the theme
 moves into one.) The app's own order (`@layer reset, diffract, app;`) still works as written.
 
+**With globals** (element rules and resets from `globals`), they get a sublayer of their own,
+`<layer>.base`, declared first: `@layer diffract.base, diffract.components, diffract.utilities;`. An app
+adding the theme next to its own reset can beat them from any later layer, or leave them out: the
+`split` emit takes `base: "base.css"` for their own file (without it they open the styles file, in
+their sublayer). Without a layer, globals come first in the styles file, as before.
+
 `reducedMotion` goes outside the layer, in the file with the animations: the single file, the split
 styles file, or the subsystem `animation` styles file. The `components` emit mode has no such file, so
 it fails there: add the reduce block in your app instead.
@@ -214,3 +220,36 @@ with recipe rules: the single file, the split styles file, each subsystem styles
 - [Authoring a theme](./authoring.md) — the raw theme surface and `createTheme`.
 - [Extending with adapters](./extending.md) — the adapter contract and how the CSS adapter
   is built (worked reference).
+
+## Scoped child themes
+
+A child theme can be written **under a selector** (ADR 0005), so one page carries several brands, or a
+micro-frontend keeps its own look next to the host:
+
+```ts
+const blue = theme.override({ colors: { accent: { base: "#0086d4" } } }, { scope: '[data-df-brand="blue"]' });
+blue.css; // load after the parent's CSS
+```
+
+- **Delta** (`scope: "<selector>"`): the variables whose value differs from the parent, then every
+  variable that reads one of them (an alias resolves where it's declared, so a role on `:root` that points
+  at a changed step is declared again under the scope), and the rules whose declarations differ, as
+  `<selector> .rule`. A mode's derived values (a pastel modifier on each step) re-derive from the child's
+  seed. Globals and keyframes stay with the parent.
+- **Isolate** (`scope: { selector, isolate: true }`): every variable and rule under the selector, for a
+  micro-frontend that shares the host's class names but not its theme version. Globals stay with the host.
+- **Modes, wherever they sit.** Each mode block is written as `:where(M) S` (the mode around the scope),
+  `S M` (inside it) and `S` joined with `M` (both on one element), so `<html data-palette="pastel">`
+  around a brand section, a pastel card inside it, and `data-palette` on the section itself all give the
+  same result. A mode on the scope element beats one around it, and an explicit mode around the scope
+  beats the OS default (`:where(:root:not([data-theme="light"])) S`, written first). Two different
+  values of one mode around the scope (a light panel on a dark page holding the section) resolve by
+  order, not nearness: set the mode on the scope element instead.
+- **Rules:** the selector is one compound selector (`.brand-x`, `[data-df-brand="blue"]`), not `:where()`;
+  the child can't set `modes` (it follows the parent's); `single` and `split` emits only; not with `inline`.
+  The child must use the parent's `prefix`, or its variables won't meet the parent's rules.
+
+For micro-frontends that should share nothing with the host, give each its own `prefix` instead (no scope
+needed): their variables and classes can't collide. Keep the same `modePrefix` so the host's dark toggle
+reaches them.
+
