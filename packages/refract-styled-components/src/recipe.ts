@@ -245,8 +245,9 @@ export const buildRecipeIR = (ruleSet: RuleSet, ctx: RecipeContext): RecipeNode[
  * 1. the OS block, `theme.scheme.<mode>` (guarded by `:root:not([…="light"])` in the helper);
  * 2. the light restore, `:root[L] X, :root [L] X` (base values) — a light toggle beats the OS;
  * 3. the attribute block, `:root[D] X, :root [D] X`;
- * 4. light inside dark, `[D] [L] X`.
- * Dark inside light inside dark resolves to light (a documented limit). `light` itself, when a theme
+ * 4. light inside dark, `[D] [L] X`;
+ * 5. a third and a fourth level, `[D] [L] [D] X` and `[D] [L] [D] [L] X`, one attribute more each, so
+ *    they win by specificity. Deeper than four levels resolves as the fourth (a documented limit). `light` itself, when a theme
  * authors values for it, keeps the plain attribute / OS blocks. `selectorFor(lead)` builds `X`.
  */
 const themeModeBlocks = (
@@ -279,6 +280,11 @@ const themeModeBlocks = (
     out.push({ type: "block", selector: list(`:root${attr(mode)} `, `:root ${attr(mode)} `), children });
   }
   for (const [mode] of attributeBlocks) out.push({ type: "block", selector: list(`${attr(mode)} ${L} `), children: restored });
+  // Deeper levels: each adds an attribute, so it outranks the shallower ones whatever their order.
+  for (const [mode, children] of attributeBlocks) {
+    out.push({ type: "block", selector: list(`${attr(mode)} ${L} ${attr(mode)} `), children });
+    out.push({ type: "block", selector: list(`${attr(mode)} ${L} ${attr(mode)} ${L} `), children: restored });
+  }
   return out;
 };
 

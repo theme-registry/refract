@@ -20,7 +20,7 @@ import {
   buildColorsPathToVar,
   buildAllPathToVar,
   inlineAliasRefs,
-  followModes,
+  followModes, nestingRank,
   deriveTypographyVariableNodes,
   buildTypographyPathToVar,
   deriveEffectsVariableNodes,
@@ -245,6 +245,36 @@ export const scopeVariableSelector = (list: string, S: string): string => {
       if (rest && compound(rest)) out.push(`:where(${anchor}) ${S}${rest}`);
       continue;
     }
+    // A mode under the OS preference (`:where(:root:not([…="light"])) [data-palette="pastel"]`): the mode
+    // around the scope, on the root, inside the scope, or on it.
+    const os = /^:where\((:root[^\s]*)\)\s+(.+)$/.exec(part);
+    if (os && compound(os[2])) {
+      const [, anchor, mode] = os;
+      out.push(
+        `:where(${anchor} ${mode}) ${S}`, // the mode around the scope
+        `:where(${anchor}${mode}) ${S}`, // on the root
+        `:where(${anchor}) ${S} ${mode}`, // inside the scope
+        `:where(${anchor}) ${S}${mode}`, // on the scope
+      );
+      continue;
+    }
+    // §30 — a nesting combination, outer mode O around or on inner mode M (`:where(O) M`, `M:where(O)`):
+    // each where the scope's nesting puts it, O never inside M, O kept at no weight.
+    const around = /^:where\(([^\s]+)\)\s+([^\s]+)$/.exec(part);
+    const on = /^([^\s:]+):where\(([^\s]+)\)$/.exec(part);
+    const nested = around ? [around[1], around[2]] : on ? [on[2], on[1]] : undefined;
+    if (nested && !nested[0].startsWith(":root") && compound(nested[0]) && compound(nested[1])) {
+      const [O, M] = nested;
+      out.push(
+        `:where(${O} ${M}) ${S}`, `:where(${M}:where(${O})) ${S}`, // both around
+        `:where(${O}) ${S}${M}`, // O around, M on the scope
+        `:where(${O}) ${S} ${M}`, // O around, M inside
+        `${S}${M}:where(${O})`, // both on the scope
+        `${S}:where(${O}) ${M}`, // O on the scope, M inside
+        `${S} :where(${O}) ${M}`, `${S} ${M}:where(${O})`, // both inside
+      );
+      continue;
+    }
     out.push(`:where(${part}) ${S}`, `${S} ${part}`);
     if (compound(part)) {
       out.push(`${S}${part}`);
@@ -288,7 +318,10 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
       const media = ctx.media;
       const inline = options.inline ?? false;
       // General modes: the attribute prefix every mode selector (tokens, recipes, globals) is built with.
-      const modes = options.modePrefix ? { modePrefix: options.modePrefix } : undefined;
+      // §30 — with a registry `nesting`, the variable lowering combines modes only outer → inner.
+      const modes = options.modePrefix || model.modeNesting
+        ? { ...(options.modePrefix ? { modePrefix: options.modePrefix } : {}), ...(model.modeNesting ? { nesting: model.modeNesting } : {}) }
+        : undefined;
       // §21: length units are resolved format-neutrally in core (`createTheme({ units })`) and baked
       // onto the Model's length leaves — the adapter only stringifies `value + unit`. No `length` here.
       // §17: the single adapter-wide naming pair. `varToken` leads every variable, `naming` drives
@@ -570,7 +603,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
       //    never fight recipe classes. ──
       // A var declared on `:root` from another var is fixed there: re-declare it under every mode
       // block that re-values what it points at, so it follows the mode on a subtree.
-      followModes(Object.values(lowered).map(sub => sub.variableNodes));
+      followModes(Object.values(lowered).map(sub => sub.variableNodes), nestingRank(model.modeNesting, modes));
       // A component item that fixes modes joins those modes' blocks: `[data-size="sm"], .…-header`
       // gives it (and its subtree) exactly what the attribute would, dependents and breakpoints included.
       const joins = new Map<string, string[]>();
@@ -882,6 +915,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
       };
 
       return {
+        colorFormat,
         recipeName(subsystem, group, variant) {
           return (selectorFor(subsystem, group, variant) ?? "").replace(/^\./, "");
         },
@@ -1307,6 +1341,24 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
                 }
               }
 
+              // The globals' own file (§30), their variables joining the tree-shaken file.
+              const baseRules = [...globalsNodes].filter(node => node.kind === "rule");
+              if (plan.base && baseRules.length) {
+                files[plan.base] = layerFile(renderRulesCss(baseRules), "base");
+                for (const node of baseRules) {
+                  if (node.kind !== "rule") continue;
+                  for (const decl of node.declarations) {
+                    for (const match of String(decl.value).match(/var\(--[^),\s]+/g) ?? []) {
+                      const varName = match.slice(4);
+                      if (!referencedVars.has(varName)) {
+                        referencedVars.add(varName);
+                        orderedVarNames.push(varName);
+                      }
+                    }
+                  }
+                }
+              }
+
               // Tree-shaken variables file, unless `variables: false` (consumer supplies the vars).
               // Base `:root` = resolved literal per referenced var (reusing the enrichment value map —
               // built from the non-responsive nodes so base values aren't shadowed by overrides); then
@@ -1430,6 +1482,14 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
               enrichDeclarationsWithRefs([...variableNodes, ...baked]);
               const rules = baked.map(n => ({ ...n, declarations: n.declarations.map(d => ({ property: d.property, value: d.resolved ?? d.value })) }));
               files[plan.utilities] = layerFile(renderToCssString(rules), "utilities");
+            }
+            // The globals' own file (§30), values baked like the components'.
+            const baseRules = [...globalsNodes].filter((n): n is CssRuleNode => n.kind === "rule");
+            if (plan.base && baseRules.length) {
+              const baked = baseRules.map(n => ({ ...n, declarations: n.declarations.map(d => ({ ...d })) }));
+              enrichDeclarationsWithRefs([...variableNodes, ...baked]);
+              const rules = baked.map(n => ({ ...n, declarations: n.declarations.map(d => ({ property: d.property, value: d.resolved ?? d.value })) }));
+              files[plan.base] = layerFile(renderToCssString(rules), "base");
             }
             return { files };
           }

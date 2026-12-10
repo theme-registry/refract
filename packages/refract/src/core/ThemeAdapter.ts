@@ -82,7 +82,7 @@ export interface EmitOutput {
  *
  * - **utilities** (§28) — `split` and `components` take `utilities: "<file>"` for the utility classes'
  *   own file. Without it, `split` keeps them at the end of the styles file and `components` writes none.
- * - **base** (§30) — `split` takes `base: "<file>"` for the globals (element rules and resets), so an app
+ * - **base** (§30) — `split` and `components` take `base: "<file>"` for the globals (element rules and resets), so an app
  *   can leave them out. Without it they open the styles file. With a `layer` they sit in `<layer>.base`.
  *
  * NOTE (docs location): post-cutover author docs (AGENT / examples) were removed in the clean-room
@@ -104,6 +104,7 @@ export type Emit =
       filename?: (c: { group: string; variant: string }) => string;
       variables?: string | false;
       utilities?: string;
+      base?: string;
     };
 
 /**
@@ -120,6 +121,7 @@ export type NormalizedEmit =
       filename: (c: { group: string; variant: string }) => string;
       variables: string | false;
       utilities?: string;
+      base?: string;
     };
 
 /** One recipe's real identity in a format — a CSS class, an SC export, a JSON key. */
@@ -313,6 +315,12 @@ export interface BoundSpec<TUnit = string> {
   renderAllVariables?(): TUnit;
   renderAll?(): TUnit;
 
+  /**
+   * The colour format this adapter writes (§30): `theme.resolveToken` returns colours in it unless the
+   * caller asks for another (`{ format }`). Omitted → `rgb`, the Model's canonical form.
+   */
+  readonly colorFormat?: ColorFormat;
+
   // ── OPTIONAL lifecycle ──
 
   /** Attach runtime-only helpers to the theme root (the `theme.media` pattern). */
@@ -346,6 +354,9 @@ export interface BoundSpec<TUnit = string> {
  * guaranteed present (supplied by `defineAdapter`). This is what `createTheme`
  * curries onto the public theme.
  */
+/** A colour serialization: `rgb()` (canonical), `#hex`, or `oklch()`. */
+export type ColorFormat = "rgb" | "hex" | "oklch";
+
 export interface BoundAdapter<TUnit = string> extends BoundSpec<TUnit> {
   /** All rule-sets combined (default: `join` over every `renderRecipe`). */
   renderAllRecipes(): TUnit;

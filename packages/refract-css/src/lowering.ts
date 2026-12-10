@@ -234,7 +234,14 @@ const assembleVariableNodes = <TBreakpoint extends string>(
 
   // Mode order: theme values first, then other modes, each in first-use order.
   const used = [...new Set([...byMode.keys(), ...entries.flatMap(e => (e.mode ? [e.mode] : []))])];
-  const modes = [...used.filter(isThemeMode), ...used.filter(m => !isThemeMode(m))];
+  const firstUse = [...used.filter(isThemeMode), ...used.filter(m => !isThemeMode(m))];
+  // §30 — with a nesting order, outer modes' blocks first, so an inner mode on the same element wins.
+  const nesting = (options as { nesting?: readonly string[] } | undefined)?.nesting;
+  const rank = (mode: string): number => {
+    const at = nesting?.indexOf(splitMode(mode).mode) ?? -1;
+    return at < 0 ? Number.MAX_SAFE_INTEGER : at;
+  };
+  const modes = nesting ? [...firstUse].sort((a, b) => rank(a) - rank(b)) : firstUse;
 
   // The vars each restore block restores: light ← every theme value but light; `<mode>.default` ← that mode.
   const restores = new Map<string, Set<string>>();
@@ -293,12 +300,46 @@ const rootOnly = (selector: string): boolean => selectorParts(selector).every(pa
  * combined selector (`[data-tone="danger"] [data-theme="dark"]`, same element as a compound).
  * Edits the lists in place; a copy lands in the list (subsystem) that owns the var.
  */
-export const followModes = (lists: CssVariablesNode[][]): void => {
+export const followModes = (lists: CssVariablesNode[][], rankOf?: NestingRank): void => {
   // Again until nothing changes, so a var pointing at a copied one is copied too (bounded).
-  for (let pass = 0; pass < 4 && followOnce(lists); pass++);
+  for (let pass = 0; pass < 4 && followOnce(lists, rankOf); pass++);
 };
 
-const followOnce = (lists: CssVariablesNode[][]): boolean => {
+/** A single-mode block's place in the registry's `nesting` (0 = outermost); `undefined` for any other block. */
+export type NestingRank = (selector: string) => number | undefined;
+
+/**
+ * §30 — the rank of a block that sets one mode (`[data-df-tone="danger"]`, `:root[data-theme="dark"],
+ * [data-theme="dark"]`), from the registry's `nesting`. A mode the list leaves out ranks innermost.
+ * `undefined` without a nesting order (every order is combined, as before).
+ */
+export const nestingRank = (nesting: readonly string[] | undefined, options?: ModeSelectorOptions): NestingRank | undefined => {
+  if (!nesting) return undefined;
+  const byAttribute = new Map(nesting.map((mode, i) => [modeAttribute(mode, options), i]));
+  return selector => {
+    const attributes = new Set<string>();
+    for (const part of selectorParts(selector)) {
+      const match = /^(?::root)?\[([\w-]+)="[^"]*"\]$/.exec(part);
+      if (!match) return undefined;
+      attributes.add(match[1]);
+    }
+    if (attributes.size !== 1) return undefined;
+    return byAttribute.get([...attributes][0]) ?? nesting.length;
+  };
+};
+
+/**
+ * §30 — an outer mode around (or on) an inner one, at the inner one's specificity:
+ * `:where([data-theme="dark"]) [data-palette="pastel"], [data-palette="pastel"]:where([data-theme="dark"])`.
+ */
+const nestedCombination = (outer: string, inner: string): string | undefined => {
+  const outers = selectorParts(outer).filter(part => !part.startsWith(":root"));
+  const inners = selectorParts(inner).filter(part => !part.startsWith(":root"));
+  const parts = outers.flatMap(o => inners.flatMap(i => [`:where(${o}) ${i}`, `${i}:where(${o})`]));
+  return parts.length ? parts.join(", ") : undefined;
+};
+
+const followOnce = (lists: CssVariablesNode[][], rankOf?: NestingRank): boolean => {
   let changed = false;
   const base: Record<string, string> = {};
   const atMedia = new Map<string, Record<string, string>>();
@@ -315,8 +356,16 @@ const followOnce = (lists: CssVariablesNode[][]): boolean => {
   // The vars each non-root selector sets (any media), and its plain values.
   const written = new Map<string, Set<string>>();
   const plainOf = new Map<string, Record<string, string>>();
+  // The OS-preference blocks (`@media (prefers-color-scheme: dark) { :root:not([…="light"]) }`).
+  const osOf = new Map<string, { media: string; selector: string; values: Record<string, string> }>();
   for (const list of lists) {
     for (const node of list) {
+      if (node.media && node.selector !== ":root" && rootOnly(node.selector) && node.selector.includes(":not(")) {
+        const key = `${node.media}||${node.selector}`;
+        const entry = osOf.get(key) ?? { media: node.media, selector: node.selector, values: {} };
+        Object.assign(entry.values, node.variables);
+        osOf.set(key, entry);
+      }
       if (node.selector === ":root") {
         let vars = base;
         if (node.media) {
@@ -336,14 +385,26 @@ const followOnce = (lists: CssVariablesNode[][]): boolean => {
       }
     }
   }
-  const put = (list: CssVariablesNode[], media: string, selector: string, name: string, value: string): void => {
+  // §30 — the nesting combinations written so far, kept in the order they were made.
+  const combinations = new Set<CssVariablesNode>();
+  const put = (list: CssVariablesNode[], media: string, selector: string, name: string, value: string, rank?: number): void => {
     let node = list.find(n => n.selector === selector && (n.media ?? "") === media);
     if (!node) {
       node = { kind: "variables", selector, ...(media ? { media } : {}), variables: {} };
       // A plain block goes before the list's first block for this selector (its breakpoint blocks win
-      // after it); a breakpoint block goes after its last one.
+      // after it); a breakpoint block goes after its last one. §30 — a nesting combination of a mode
+      // at `rank` goes after that mode's (and outer modes') blocks and before an inner mode's, which then
+      // wins on a shared element.
       const same = list.flatMap((n, i) => (n.selector === selector ? [i] : []));
-      list.splice(same.length ? (media ? same[same.length - 1] + 1 : same[0]) : list.length, 0, node);
+      let after = -1;
+      if (rank !== undefined) {
+        list.forEach((n, i) => {
+          const r = rankOf?.(n.selector);
+          if (combinations.has(n) || (r !== undefined && r <= rank && !n.selector.includes(`="${RESET_MODE_VALUE}"]`))) after = i;
+        });
+        combinations.add(node);
+      }
+      list.splice(same.length ? (media ? same[same.length - 1] + 1 : same[0]) : after >= 0 ? after + 1 : list.length, 0, node);
     }
     if (!(name in node.variables)) {
       node.variables[name] = value;
@@ -351,6 +412,9 @@ const followOnce = (lists: CssVariablesNode[][]): boolean => {
     }
   };
   for (const [selector, names] of written) {
+    // §30 — with a nesting order, only single-mode blocks take copies (no combination of combinations).
+    const rank = rankOf?.(selector);
+    if (rankOf && rank === undefined) continue;
     // Every var whose chain reaches one this selector sets, minus the ones it sets itself.
     const found = new Set<string>();
     const queue = [...names];
@@ -365,10 +429,30 @@ const followOnce = (lists: CssVariablesNode[][]): boolean => {
       const list = home.get(name)!;
       if (name in base) put(list, "", selector, name, base[name]);
       for (const [media, vars] of atMedia) if (name in vars) put(list, media, selector, name, vars[name]);
+      // Its OS-preference value too: with the OS in dark and no `data-theme`, a moded subtree would
+      // otherwise copy the light value. `:where()` keeps the block at this selector's weight, so it beats
+      // the plain copy by order and an explicit `[data-theme]` around it still beats it.
+      for (const os of osOf.values()) {
+        if (!(name in os.values)) continue;
+        // §30 — the OS preference is the theme mode: only around a mode nested inside it.
+        if (rankOf && !(rankOf(`[${/\[([\w-]+)=/.exec(os.selector)?.[1]}="x"]`)! < rank!)) continue;
+        const inner = selectorParts(selector).filter(part => !part.startsWith(":root"));
+        if (inner.length) put(list, os.media, inner.map(part => `:where(${os.selector}) ${part}`).join(", "), name, os.values[name], rank);
+      }
       // Its value in another mode survives inside this subtree.
       for (const [other, values] of plainOf) {
         // Not a restore block (`[data-tone="default"]`): it recomputes on its own element already.
         if (other === selector || !(name in values) || other.includes(`="${RESET_MODE_VALUE}"]`)) continue;
+        // §30 — with a nesting order, only a mode outside this one: an outer single-mode block.
+        if (rankOf) {
+          const outer = rankOf(other);
+          if (outer === undefined || outer >= rank!) continue;
+        }
+        if (rankOf) {
+          const combined = nestedCombination(other, selector);
+          if (combined) put(list, "", combined, name, values[name], rank);
+          continue;
+        }
         const combined = new Set<string>();
         for (const outer of selectorParts(other)) {
           if (outer.startsWith(":root")) continue;
@@ -378,6 +462,54 @@ const followOnce = (lists: CssVariablesNode[][]): boolean => {
           }
         }
         if (combined.size) put(list, "", [...combined].join(", "), name, values[name]);
+      }
+    }
+    // §30 — with a nesting order, an outer mode's own value can reach this one where the base value
+    // doesn't (dark `border: var(--accent-700)`, base `var(--neutral-200)`, a palette re-values the
+    // accent): that var gets the outer mode's value inside this one too.
+    if (!rankOf) continue;
+    const reached = new Set([...names, ...found]);
+    const reaches = (value: string): boolean => (value.match(/var\(--[\w-]+/g) ?? []).some(v => reached.has(v.slice(4)));
+    const outerBlocks: Array<{ mode: string; media: string; selectors: string[]; values: Record<string, string> }> = [];
+    const attributeOf = (sel: string): string => /\[([\w-]+)=/.exec(sel)?.[1] ?? sel;
+    // The OS blocks first: an explicit attribute, written after, beats them.
+    for (const os of osOf.values()) {
+      if (!(rankOf(`[${attributeOf(os.selector)}="x"]`)! < rank!)) continue;
+      const inner = selectorParts(selector).filter(part => !part.startsWith(":root"));
+      outerBlocks.push({ mode: attributeOf(os.selector), media: os.media, selectors: inner.map(part => `:where(${os.selector}) ${part}`), values: os.values });
+    }
+    for (const [other, values] of plainOf) {
+      const outer = rankOf(other);
+      if (outer === undefined || outer >= rank! || other.includes(`="${RESET_MODE_VALUE}"]`)) continue;
+      const combined = nestedCombination(other, selector);
+      outerBlocks.push({ mode: attributeOf(other), media: "", selectors: combined ? [combined] : [], values });
+    }
+    const ownByMode = new Map<string, Set<string>>();
+    for (const block of outerBlocks) {
+      if (!block.selectors.length) continue;
+      // Within the outer mode, a var whose value there reads (through that mode's values) one this mode moves.
+      const own = new Set<string>();
+      for (let grew = true; grew; ) {
+        grew = false;
+        // A var the outer block doesn't re-declare (the OS block has no copies) keeps its base value there.
+        for (const name of new Set([...Object.keys(base), ...Object.keys(block.values)])) {
+          const value = block.values[name] ?? base[name];
+          if (own.has(name) || names.has(name) || found.has(name)) continue;
+          if (reaches(value) || (value.match(/var\(--[\w-]+/g) ?? []).some(v => own.has(v.slice(4)))) {
+            own.add(name);
+            grew = true;
+          }
+        }
+      }
+      const set = ownByMode.get(block.mode) ?? new Set<string>();
+      for (const name of own) set.add(name);
+      ownByMode.set(block.mode, set);
+    }
+    // Every value of that mode, so the nearest one still wins (a light section on a dark OS).
+    for (const block of outerBlocks) {
+      if (!block.selectors.length) continue;
+      for (const name of ownByMode.get(block.mode) ?? []) {
+        put(home.get(name) ?? lists[0], block.media, block.selectors.join(", "), name, block.values[name] ?? base[name], rank);
       }
     }
   }
@@ -578,10 +710,15 @@ export const inlineAliasRefs = (
       if (!list) continue;
       let changed: PropertyOverride[] | undefined;
       list.forEach((entry, i) => {
-        const fields = inlineFields(entry.overrides, pathToVar, varName);
+        let fields = inlineFields(entry.overrides, pathToVar, varName);
+        // A breakpoint entry's `ref` names a same-property variant (`"hover"`) or, dotted, any token
+        // (`"colors.other"`): the dotted form links to that token's variable, like an alias.
+        const crossRef = key === "responsive" && typeof entry.ref === "string" && entry.ref.includes(".") ? entry.ref : undefined;
+        if (crossRef) fields = { ...(fields ?? entry.overrides), base: aliasValue({ ref: crossRef }, pathToVar, varName) };
         if (!fields) return;
         changed = changed ?? [...list];
-        changed[i] = { ...entry, overrides: fields };
+        const { ref: _ref, ...rest } = entry;
+        changed[i] = { ...(crossRef ? rest : entry), overrides: fields } as PropertyOverride;
       });
       if (changed) edit()[key] = changed;
     }

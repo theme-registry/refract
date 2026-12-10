@@ -27,8 +27,16 @@ exports[`json adapter — full document > lowers the whole Model to flat address
     "colors.primary.dark": {
       "value": "rgb(28, 126, 214)"
     },
+    "colors.primary.dark.text": {
+      "ref": "colors.primary.text",
+      "value": "rgb(255, 255, 255)"
+    },
     "colors.primary.light": {
       "value": "rgb(165, 216, 255)"
+    },
+    "colors.primary.light.text": {
+      "ref": "colors.primary.text",
+      "value": "rgb(255, 255, 255)"
     },
     "colors.primary.text": {
       "value": "rgb(255, 255, 255)"
@@ -51,8 +59,16 @@ exports[`json adapter — full document > lowers the whole Model to flat address
     "colors.neutral.light": {
       "value": "rgb(241, 243, 245)"
     },
+    "colors.neutral.light.text": {
+      "ref": "colors.neutral.text",
+      "value": "rgb(255, 255, 255)"
+    },
     "colors.neutral.dark": {
       "value": "rgb(52, 58, 64)"
+    },
+    "colors.neutral.dark.text": {
+      "ref": "colors.neutral.text",
+      "value": "rgb(255, 255, 255)"
     },
     "colors.neutral.text": {
       "value": "rgb(255, 255, 255)"
@@ -1210,8 +1226,16 @@ exports[`json adapter — the parts DTCG can't represent > keeps states, respons
     "colors.primary.dark": {
       "value": "rgb(28, 126, 214)"
     },
+    "colors.primary.dark.text": {
+      "ref": "colors.primary.text",
+      "value": "rgb(255, 255, 255)"
+    },
     "colors.primary.light": {
       "value": "rgb(165, 216, 255)"
+    },
+    "colors.primary.light.text": {
+      "ref": "colors.primary.text",
+      "value": "rgb(255, 255, 255)"
     },
     "colors.primary.text": {
       "value": "rgb(255, 255, 255)"

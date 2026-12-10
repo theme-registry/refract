@@ -64,7 +64,7 @@ Only `single` / `split` may omit `type`. Support matrix: **CSS** and **JSON** = 
 tree-shake, so the CSS-only modes are redundant).
 
 **Utility classes** (a `utilities` block in the raw theme): CSS and SCSS `split` / `components` take
-`utilities: "utilities.css"` for their own file; otherwise they end the rules. `split` also takes
+`utilities: "utilities.css"` for their own file; otherwise they end the rules. `split` and `components` also take
 `base: "base.css"` for the globals (in `<layer>.base` with a layer), so an app can leave them out. A target's `content`
 (globs, relative to the config file) keeps only the utility classes the app's files use, plus `keep`:
 
@@ -127,7 +127,9 @@ markup, so the adapter emits parallel pinnable rules (`.cls.rfp-s-hover`) that a
 - **CSS** — dark rides the *referenced token's own `modes`* (see **theme-foundations**); a token with
   a `dark` value emits the OS block plus `[data-theme]` blocks. Other modes (`tone.danger`) emit
   `[data-tone="danger"]` variable blocks and a `[data-tone="default"]` reset.
-- **SCSS** — `$variables` hold base values only: no token modes; recipe mode rules are emitted.
+- **SCSS** — a token a mode changes is a CSS custom property (`$df-colors-fill: var(--df-colors-fill);`),
+  its `:root` and mode blocks written next to the `$variables` with the CSS adapter's selectors; other
+  tokens stay plain values. `inline` bakes base values. Recipe mode rules are emitted.
 - **JSON** — a `modes` section (mode value → token path → value); overrides carry `mode`.
 - **styled-components** — an explicit `scheme` option: `"media"` (OS), `"attribute"`
   (`[data-theme="dark"]` manual toggle), or `"both"`. A token with another mode reads

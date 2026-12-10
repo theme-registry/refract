@@ -5504,13 +5504,17 @@ a.subtle:hover {
   --dt-colors-primary-lighter: rgb(230, 244, 255);
   --dt-colors-primary-darker: rgb(0, 96, 172);
   --dt-colors-primary-dark: rgb(28, 126, 214);
+  --dt-colors-primary-dark-text: var(--dt-colors-primary-text);
   --dt-colors-primary-light: rgb(165, 216, 255);
+  --dt-colors-primary-light-text: var(--dt-colors-primary-text);
   --dt-colors-neutral: rgb(134, 142, 150);
   --dt-colors-neutral-text: rgb(255, 255, 255);
   --dt-colors-neutral-lighter: rgb(255, 255, 255);
   --dt-colors-neutral-darker: rgb(28, 33, 39);
   --dt-colors-neutral-light: rgb(241, 243, 245);
+  --dt-colors-neutral-light-text: var(--dt-colors-neutral-text);
   --dt-colors-neutral-dark: rgb(52, 58, 64);
+  --dt-colors-neutral-dark-text: var(--dt-colors-neutral-text);
   --dt-colors-danger: rgb(255, 107, 107);
   --dt-colors-danger-text: rgb(255, 255, 255);
   --dt-colors-danger-light: rgb(255, 166, 161);
@@ -6175,13 +6179,17 @@ a.subtle:hover {
   --mfe-colors-primary-lighter: rgb(230, 244, 255);
   --mfe-colors-primary-darker: rgb(0, 96, 172);
   --mfe-colors-primary-dark: rgb(28, 126, 214);
+  --mfe-colors-primary-dark-text: var(--mfe-colors-primary-text);
   --mfe-colors-primary-light: rgb(165, 216, 255);
+  --mfe-colors-primary-light-text: var(--mfe-colors-primary-text);
   --mfe-colors-neutral: rgb(134, 142, 150);
   --mfe-colors-neutral-text: rgb(255, 255, 255);
   --mfe-colors-neutral-lighter: rgb(255, 255, 255);
   --mfe-colors-neutral-darker: rgb(28, 33, 39);
   --mfe-colors-neutral-light: rgb(241, 243, 245);
+  --mfe-colors-neutral-light-text: var(--mfe-colors-neutral-text);
   --mfe-colors-neutral-dark: rgb(52, 58, 64);
+  --mfe-colors-neutral-dark-text: var(--mfe-colors-neutral-text);
   --mfe-colors-danger: rgb(255, 107, 107);
   --mfe-colors-danger-text: rgb(255, 255, 255);
   --mfe-colors-danger-light: rgb(255, 166, 161);
@@ -6715,14 +6723,18 @@ exports[`golden output — current-behavior baseline > reactSc > nodes 1`] = `
       "--dt-colors-danger-text": "rgb(255, 255, 255)",
       "--dt-colors-neutral": "rgb(134, 142, 150)",
       "--dt-colors-neutral-dark": "rgb(52, 58, 64)",
+      "--dt-colors-neutral-dark-text": "var(--dt-colors-neutral-text)",
       "--dt-colors-neutral-darker": "rgb(28, 33, 39)",
       "--dt-colors-neutral-light": "rgb(241, 243, 245)",
+      "--dt-colors-neutral-light-text": "var(--dt-colors-neutral-text)",
       "--dt-colors-neutral-lighter": "rgb(255, 255, 255)",
       "--dt-colors-neutral-text": "rgb(255, 255, 255)",
       "--dt-colors-primary": "rgb(77, 171, 247)",
       "--dt-colors-primary-dark": "rgb(28, 126, 214)",
+      "--dt-colors-primary-dark-text": "var(--dt-colors-primary-text)",
       "--dt-colors-primary-darker": "rgb(0, 96, 172)",
       "--dt-colors-primary-light": "rgb(165, 216, 255)",
+      "--dt-colors-primary-light-text": "var(--dt-colors-primary-text)",
       "--dt-colors-primary-lighter": "rgb(230, 244, 255)",
       "--dt-colors-primary-text": "rgb(255, 255, 255)",
       "--dt-colors-shadow": "rgb(0, 0, 0)",
@@ -7830,13 +7842,17 @@ exports[`golden output — current-behavior baseline > reactSc > variablesCss 1`
   --dt-colors-primary-lighter: rgb(230, 244, 255);
   --dt-colors-primary-darker: rgb(0, 96, 172);
   --dt-colors-primary-dark: rgb(28, 126, 214);
+  --dt-colors-primary-dark-text: var(--dt-colors-primary-text);
   --dt-colors-primary-light: rgb(165, 216, 255);
+  --dt-colors-primary-light-text: var(--dt-colors-primary-text);
   --dt-colors-neutral: rgb(134, 142, 150);
   --dt-colors-neutral-text: rgb(255, 255, 255);
   --dt-colors-neutral-lighter: rgb(255, 255, 255);
   --dt-colors-neutral-darker: rgb(28, 33, 39);
   --dt-colors-neutral-light: rgb(241, 243, 245);
+  --dt-colors-neutral-light-text: var(--dt-colors-neutral-text);
   --dt-colors-neutral-dark: rgb(52, 58, 64);
+  --dt-colors-neutral-dark-text: var(--dt-colors-neutral-text);
   --dt-colors-danger: rgb(255, 107, 107);
   --dt-colors-danger-text: rgb(255, 255, 255);
   --dt-colors-danger-light: rgb(255, 166, 161);
