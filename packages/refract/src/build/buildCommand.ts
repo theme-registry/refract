@@ -170,6 +170,7 @@ export async function runBuild(options: BuildOptions = {}): Promise<BuildResult>
         banner: target.banner,
         content: options.content ?? target.content,
         keep: target.keep,
+        trimComponents: target.trimComponents,
         contentRoot: options.content ? cwd : configDir,
         ...(config.scope !== undefined && parentRaw ? { scope: config.scope, scopeParent: parentRaw } : {}),
       }));

@@ -73,6 +73,10 @@ tree-shake, so the CSS-only modes are redundant).
   content: ["../src/**/*.{html,tsx,vue}"], keep: ["df-bg-danger"] }
 ```
 
+`trimComponents: true` on the target lets `content` / `keep` trim the components too: a component is written
+only when one of its classes appears, and then whole (every variant, state and mode). Other recipes, the
+globals and the variables stay.
+
 ## The `refract` CLI
 
 - `refract init [--js|--mjs] [--force]` — scaffold a runnable `theme.config`.

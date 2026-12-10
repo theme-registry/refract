@@ -43,6 +43,7 @@ export const interpretComponentsRecipeVariant = (
       within?: string;
       pseudo?: string;
       mode?: string | readonly string[];
+      env?: "motion-reduce" | "motion-safe";
     };
     const override: InterpretedRecipeOverride<string> = {
       declarations: interpretDeltas(e, group, where),
@@ -63,6 +64,7 @@ export const interpretComponentsRecipeVariant = (
     if (e.within) override.within = e.within; // whose condition: a sibling recipe (its root), validated in normalize
     if (e.mode !== undefined) override.mode = e.mode; // a mode condition on the element (`[data-size="sm"]`)
     if (e.pseudo) override.pseudo = e.pseudo; // the pseudo-element it styles (a `pseudo` block), validated in normalize
+    if (e.env) override.env = e.env; // §33 — `motion-reduce` / `motion-safe`: inside `@media (prefers-reduced-motion: …)`
     return override;
   });
 

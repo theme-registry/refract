@@ -116,6 +116,8 @@ export interface EmitThemeOptions {
   readonly content?: readonly string[];
   /** Utility class names kept whatever `content` finds — classes an app builds at run time. */
   readonly keep?: readonly string[];
+  /** §33 — `content` / `keep` also decide which components are written (whole components). */
+  readonly trimComponents?: boolean;
   /** The folder `content` globs are read from. Defaults to the working directory. */
   readonly contentRoot?: string;
   /**
@@ -263,7 +265,8 @@ export async function emitTheme(options: EmitThemeOptions): Promise<EmitThemeRes
   );
   const containers = buildContainerDescriptors(theme.model.containers, mediaConfig);
   const bound = adapter.bind(theme.model, {
-    media, containers, resolve: theme.resolveToken, ...(keepClass ? { keepClass } : {}), ...(scope ? { scope } : {}),
+    media, containers, resolve: theme.resolveToken, ...(keepClass ? { keepClass } : {}),
+    ...(keepClass && options.trimComponents ? { trimComponents: true } : {}), ...(scope ? { scope } : {}),
   });
 
   if (!bound.emit) {

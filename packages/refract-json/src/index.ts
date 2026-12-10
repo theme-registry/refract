@@ -44,12 +44,21 @@ export type {
 /** The JSON adapter's output unit — a document fragment (see {@link JsonDoc}). */
 export type JsonUnit = JsonDoc;
 
+/** What the JSON adapter adds to the theme (§33): `createTheme(raw, { adapter: createJsonAdapter() }).json`. */
+export type JsonThemeExtension = {
+  readonly media: RenderContext["media"];
+  /** The whole document, as an object. */
+  readonly json: JsonDoc;
+  /** The same, as the pretty-printed string the build writes. */
+  readonly jsonString: string;
+};
+
 /** Normalize an emitted filename's extension to `.json` (plan defaults are CSS-centric: `theme.css`,
  *  `variables.css`, …). Any existing extension is swapped; a bare name gains `.json`. */
 const jsonName = (name: string): string =>
   name.endsWith(".json") ? name : `${name.replace(/\.[^./]+$/, "")}.json`;
 
-export const createJsonAdapter = (options: JsonAdapterOptions = {}): ThemeAdapter<JsonUnit> => {
+export const createJsonAdapter = (options: JsonAdapterOptions = {}): ThemeAdapter<JsonUnit, JsonThemeExtension> => {
   const refsMode: RefsMode = options.refs ?? "both";
   const indent = options.indent ?? 2;
 
@@ -497,5 +506,5 @@ export const createJsonAdapter = (options: JsonAdapterOptions = {}): ThemeAdapte
     },
   };
 
-  return defineAdapter(spec);
+  return defineAdapter<JsonUnit, JsonThemeExtension>(spec);
 };

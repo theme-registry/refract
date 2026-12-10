@@ -358,6 +358,19 @@ accept these forms, and an unknown name fails the build (so a typo never becomes
   `[data-<name>]` / `[data-<name>="<value>"]`: `data-state=open`, `data-highlighted`. The name is
   lowercase; they sort after every other state.
 
+**A calmer form for reduced motion.** `motion-reduce` (and `motion-safe`) aren't states of the element
+but of the reader's settings, written inside `@media (prefers-reduced-motion: reduce)` (`no-preference`),
+after the element's states: a spinner slows down instead of stopping.
+
+```ts
+spinner: { root: { css: { animation: "…", animationDuration: "0.8s" },
+  states: [{ state: "motion-reduce", css: { animationDuration: "2.4s" } }] } }
+```
+
+With the CSS adapter's `reducedMotion` (a blanket rule that stops every animation with `!important`), a
+recipe's `motion-reduce` declarations are written `!important` too, so its own form wins; everything
+without one is still stopped. CSS, SCSS and styled-components write it; JSON carries `env: "motion-reduce"`.
+
 `pressed` is an alias of `aria-pressed`.
 
 **`has` — what the element contains** (components). `has` is a condition, not a state: it styles a
@@ -846,6 +859,24 @@ isn't promised. Several modes on one element are fine. A mode the list leaves ou
 The theme on the root (the OS preference, or `data-theme` on `<html>`) is around every mode whatever the
 order, so a mode listed before `theme` still gets dark on a dark OS when it's set on a wrapper.
 
+**Dark written once: `colorScheme: "light-dark"`.** By default every colour the theme mode changes is
+written again for dark: in an OS-preference block, in the `[data-theme="dark"]` block, and for each
+variable that reads it. The CSS and SCSS adapters' `colorScheme: "light-dark"` writes each such colour
+once, with both values, and lets the browser pick:
+
+```css
+:root { color-scheme: light dark; --df-colors-accent: light-dark(var(--df-colors-violet), rgb(177, 151, 252)); }
+:root[data-theme="dark"], [data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="light"], [data-theme="light"] { color-scheme: light; }
+```
+
+The OS preference and a `data-theme` on any element choose the value where it's used, so a dark section
+inside a tone or a palette is right whatever the nesting order, and variables that read a colour need no
+dark copy (Diffract's variables: 118 → 79 kB raw). The theme mode must be exactly `light` and `dark`;
+other modes stay attribute blocks. `color-scheme` also gives form controls and scrollbars their dark
+look. Support: Chrome and Edge 123, Firefox 120, Safari 17.5 (Baseline 2024). With `inline` the values
+are baked and the theme switch is gone, as without it. styled-components keeps its `scheme` option.
+
 ### Warnings
 
 Some problems aren't errors. They land in `theme.warnings` (and `refract build` prints them):
@@ -1147,12 +1178,16 @@ share a name both become `df-text-<name>`. Rename one family (`rename`) or leave
 **Only the classes an app uses.** In a build, `content` lists the app's files; only the utility classes
 whose names appear in them are written (an exact word match: `df-p` doesn't keep `df-p-md`). `keep` adds
 classes an app builds at run time. `keep` without `content` is an allow-list: exactly those classes
-(a theme package's core set). Components and every other rule are written as before.
+(a theme package's core set). Components and every other rule are written as before, unless the target
+sets `trimComponents: true`: then a component is written only when one of its classes appears in
+`content` / `keep`, and whole (every variant, state and mode, so `df-button-${tone}` built at run time
+still works once one button class is in the files). A `within` rule that names an unused component goes
+with it. Layout, typography and the other recipe subsystems, the globals and every variable stay.
 
 ```ts
 // theme.config.ts — globs relative to the config file
 targets: [{ adapter, outDir: "src/styles", emit: { type: "split", file: "components.css", variables: "variables.css", utilities: "utilities.css" },
-  content: ["../src/**/*.{html,tsx,vue,svelte}"], keep: ["df-bg-danger"] }]
+  content: ["../src/**/*.{html,tsx,vue,svelte}"], keep: ["df-bg-danger"], trimComponents: true }]
 ```
 
 `refract build --content "src/**/*.tsx"` does the same for every target, globs from the working
@@ -1223,6 +1258,8 @@ createCssAdapter({
   reducedMotion: true,  // append a `@media (prefers-reduced-motion: reduce)` block that kills motion
   forcedColors: true,   // append a `@media (forced-colors: active)` block for Windows High Contrast
   shareVariantBase: true, // write what a component's variants share once, under a selector list
+  minify: true,         // no whitespace or comments; values as written
+  colorScheme: "light-dark", // each themed colour once, as light-dark(<light>, <dark>) (see Modes)
 });
 ```
 
@@ -1247,6 +1284,11 @@ was, so no rule moves past another; states, modes and breakpoints are untouched.
 longhands (`padding` and `padding-inline`) stay together in their rule. Same class names, layer and
 specificity. CSS `single` and `split` output and the SCSS adapter; each `components` file keeps its whole
 rule. In SCSS a declaration a variant's state also sets stays per variant. Off by default.
+
+**`minify`** — the CSS without the whitespace and comments a browser doesn't need, in every output (the
+runtime `theme.css`, every emitted file). Values are never rewritten (no `0.12` → `.12`, no colour
+shortening), so the result is exactly what Refract compiled; `/*!` comments (a banner) stay. Diffract's
+theme: 1359 → 1122 kB raw, 108 → 98 kB gzipped. For SCSS, ask Sass (`style: "compressed"`).
 
 **`forcedColors`** — Windows High Contrast drops backgrounds and box-shadows, so a filled control loses
 its edges and a focus ring drawn with a box-shadow vanishes. Refract reads the recipes and writes the
@@ -1293,7 +1335,9 @@ user-chosen themes, live editing). You can also do both: ship the default theme 
 and only load the runtime on the surface that actually re-themes.
 
 `createTheme` returns a `Theme`. The **format-neutral** surface is always present; the
-**adapter** attaches its format-specific helpers via `extend`:
+**adapter** attaches its format-specific helpers via `extend`, and its type says which: `createTheme(raw,
+{ adapter: createJsonAdapter() }).json` is a `JsonDoc`, `.css` a string with the CSS adapter, `.scss` with
+SCSS, with no casts. (The JSON adapter writes no class names, so it takes no `prefix`.)
 
 ```ts
 // Format-neutral (core):

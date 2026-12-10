@@ -45,6 +45,8 @@ export type MergedResponsiveEntry = {
   mode?: string | readonly string[];
   container?: string;
   size?: string;
+  /** §33 — `motion-reduce` / `motion-safe`: the bucket is written inside `@media (prefers-reduced-motion: …)`. */
+  env?: "motion-reduce" | "motion-safe";
   declarations: Record<string, Ref>;
 };
 
@@ -98,7 +100,7 @@ const mergeDeclarations = (target: Record<string, Ref>, source: Record<string, R
 
 /** Stable string key for a conditioned bucket — `(breakpoint, query, orientation, state, container, size)`. */
 const responsiveKey = (o: RuleSetOverride): string =>
-  `${o.breakpoint ?? ""}|${o.query ?? ""}|${o.orientation ?? ""}|${o.state ?? ""}|${o.has ?? ""}|${o.container ?? ""}|${o.size ?? ""}|${o.pseudo ?? ""}|${modeKey(o.mode)}`;
+  `${o.breakpoint ?? ""}|${o.query ?? ""}|${o.orientation ?? ""}|${o.state ?? ""}|${o.has ?? ""}|${o.container ?? ""}|${o.size ?? ""}|${o.pseudo ?? ""}|${modeKey(o.mode)}|${o.env ?? ""}`;
 
 const modeKey = (mode: RuleSetOverride["mode"]): string => (typeof mode === "object" ? mode.join(" ") : (mode ?? ""));
 
@@ -150,7 +152,8 @@ export const mergeComponentRuleSet = (
         override.container !== undefined ||
         override.has !== undefined ||
         override.pseudo !== undefined ||
-        override.mode !== undefined
+        override.mode !== undefined ||
+        override.env !== undefined
       ) {
         const key = responsiveKey(override);
         let entry = responsiveByKey.get(key);
@@ -165,6 +168,7 @@ export const mergeComponentRuleSet = (
             ...(override.mode !== undefined ? { mode: override.mode } : {}),
             ...(override.container !== undefined ? { container: override.container } : {}),
             ...(override.size !== undefined ? { size: override.size } : {}),
+            ...(override.env !== undefined ? { env: override.env as "motion-reduce" | "motion-safe" } : {}),
             declarations: {},
           };
           responsiveByKey.set(key, entry);

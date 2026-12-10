@@ -260,6 +260,11 @@ export interface RenderContext<TBreakpoint extends string = string> {
    */
   readonly keepClass?: (name: string) => boolean;
   /**
+   * §33 — `keepClass` applies to the components too: an adapter that writes component classes writes a
+   * component (recipe group, whole) only when `keepClass` keeps one of its variants' classes.
+   */
+  readonly trimComponents?: boolean;
+  /**
    * A scoped child theme (§30, ADR 0005): write the output under `selector`. With `isolate`, the whole
    * theme; otherwise only what differs from `parent` (changed variables, every variable that reads them,
    * changed rules). An adapter that can't scope (JSON, styled-components) writes the full child.
@@ -392,8 +397,17 @@ export interface AdapterSpec<TUnit = string> {
   bind(model: ThemeModel, ctx: RenderContext): BoundSpec<TUnit>;
 }
 
-/** The full adapter core/`createTheme` consumes: `bind` returns a complete `BoundAdapter`. */
-export interface ThemeAdapter<TUnit = string> {
+/** What an adapter adds to the theme (`theme.css`, `theme.json`, …): nothing, unless the adapter says so. */
+export type NoExtension = Record<never, never>;
+
+/**
+ * The full adapter core/`createTheme` consumes: `bind` returns a complete `BoundAdapter`. `TExtension` types
+ * what the adapter's `extend` puts on the theme, so `createTheme(raw, { adapter })` returns `Theme & TExtension`
+ * (§33): `theme.json` for the JSON adapter, `theme.css` for the CSS adapter.
+ */
+export interface ThemeAdapter<TUnit = string, TExtension extends object = NoExtension> {
+  /** Type only: never set at run time. Carries `TExtension` to `createTheme`'s return type. */
+  readonly __extension?: TExtension;
   readonly name: string;
   readonly version: number;
   /** The adapter's known-state set (see {@link AdapterSpec.allowedStates}); core validates against it. */

@@ -38,6 +38,8 @@ export type InterpretedRecipeOverride<TBreakpoint extends string> = {
   /** Container-query axis (§10.5): the named container + its size-name (in place of `breakpoint`). */
   container?: string;
   size?: string;
+  /** §33 — `motion-reduce` / `motion-safe`: written inside `@media (prefers-reduced-motion: …)`. */
+  env?: "motion-reduce" | "motion-safe";
   declarations: RecipeDeclarations;
 };
 

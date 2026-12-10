@@ -44,6 +44,7 @@ import {
   FORCED_COLORS_QUERY,
   forcedColorsFix,
   isForcedColorsFocus,
+  trimComponents,
 } from "@theme-registry/refract/adapter-kit";
 import type { ClassKind, ModeSelectorOptions, UtilityAddress } from "@theme-registry/refract/adapter-kit";
 import { RefractError } from "@theme-registry/refract";
@@ -51,6 +52,17 @@ import type { ResolvedComponentClass, ScssAdapterOptions, ScssUnit } from "./typ
 import { createCssAdapter } from "@theme-registry/refract-css";
 
 export type { ResolvedComponentClass, ScssAdapterOptions, ScssUnit } from "./types";
+
+/** What the SCSS adapter adds to the theme (§33): `createTheme(raw, { adapter: createScssAdapter() }).scss`. */
+export type ScssThemeExtension = {
+  readonly media: RenderContext["media"];
+  /** The whole document: `$variables`, then the rules. */
+  readonly scss: string;
+  readonly variablesScss: string;
+  readonly rulesScss: string;
+  /** subsystem → group → variant → class (a component's `{ className, classList }`). */
+  readonly classes: Record<string, Record<string, Record<string, unknown>>>;
+};
 
 /** `state → selector suffix`, nested as `&<suffix>` — the shared CSS-family table (SCSS compiles to CSS). */
 const SCSS_KNOWN_STATES: ReadonlyArray<string> = KNOWN_STATES;
@@ -89,7 +101,7 @@ const useRef = (partial: string): string => {
     .replace(/\.scss$/, "");
 };
 
-export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapter<ScssUnit> => {
+export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapter<ScssUnit, ScssThemeExtension> => {
   const prefix = options.prefix ?? "dt";
   const optionInline = options.inline ?? false;
   if (options.modePrefix !== undefined && !/^[a-z][a-z0-9-]*$/.test(options.modePrefix)) {
@@ -123,6 +135,11 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
     allowedPseudos: KNOWN_PSEUDOS,
     bind(model: ThemeModel, ctx: RenderContext) {
       const media = ctx.media;
+      const ENV_MEDIA: Record<string, string> = {
+        print: "@media print",
+        "motion-reduce": "@media (prefers-reduced-motion: reduce)",
+        "motion-safe": "@media (prefers-reduced-motion: no-preference)",
+      };
       const tokenMap = buildTokenMap(model);
 
       // §7B / §28 — the optional naming hook (the CSS adapter's `NamingOverrides`), with its collision
@@ -150,6 +167,10 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
         classSeen.set(name, key);
         return name;
       };
+      // §33 — `trimComponents`: only the components whose classes `content` / `keep` name.
+      if (ctx.trimComponents && ctx.keepClass) {
+        model = trimComponents(model, ctx.keepClass, (group, variant) => classNameOf("recipe", "components", group, variant));
+      }
 
       // §28 Q1 — with utility classes, a layer splits in two: the theme in `<layer>.components`, the
       // utilities in `<layer>.utilities`, each file stating the order. §30 — globals get `<layer>.base`,
@@ -284,6 +305,12 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
             let cur = level;
             if (atRule) {
               open.push(`${pad(cur)}${atRule} {`);
+              close.unshift(`${pad(cur)}}`);
+              cur += 1;
+            }
+            // §33 — `motion-reduce` / `motion-safe` (and a utility's `print`): a nested media query.
+            if (override.env) {
+              open.push(`${pad(cur)}${ENV_MEDIA[override.env]} {`);
               close.unshift(`${pad(cur)}}`);
               cur += 1;
             }
@@ -450,7 +477,7 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
           Object.values(sub.properties ?? {}).some(property => (property as { modes?: unknown[] }).modes?.length),
         );
         if (optionInline || !hasModes) return (modedCache = { nodes: [], moded: new Set(), varOf: () => undefined });
-        const css = (createCssAdapter({ prefix, ...(options.modePrefix ? { modePrefix: options.modePrefix } : {}) }) as unknown as {
+        const css = (createCssAdapter({ prefix, ...(options.modePrefix ? { modePrefix: options.modePrefix } : {}), ...(options.colorScheme ? { colorScheme: options.colorScheme } : {}) }) as unknown as {
           bind: (m: ThemeModel, c: RenderContext) => { extend: (x: object) => { nodes: Array<{ kind: string }>; varName: (path: string) => string | undefined } };
         })
           .bind(model, ctx)
@@ -458,6 +485,22 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
         const nodes = css.nodes.filter((node): node is VariablesNode => node.kind === "variables");
         const moded = new Set<string>();
         for (const node of nodes) if (node.selector !== ":root") for (const name of Object.keys(node.variables)) moded.add(name);
+        // §33 — `light-dark()`: a colour lives on `:root` only, as its light/dark pair, and so does every var
+        // that reads one; each stays a custom property (a Sass value would fix the light one).
+        const root = nodes.filter(node => node.selector === ":root" && !node.media).flatMap(node => Object.entries(node.variables));
+        const pairs = root.filter(([, value]) => String(value).includes("light-dark("));
+        for (const [name] of pairs) moded.add(name);
+        for (let grew = pairs.length > 0; grew; ) {
+          grew = false;
+          for (const [name, value] of root) {
+            if (moded.has(name)) continue;
+            if ((String(value).match(/var\(--[^),\s]+/g) ?? []).some(match => moded.has(match.slice(4)))) {
+              moded.add(name);
+              grew = true;
+            }
+          }
+        }
+        moded.delete("color-scheme");
         return (modedCache = { nodes, moded, varOf: css.varName });
       };
       /** `--df-x` when the token at `path` changes with a mode. */
@@ -475,6 +518,8 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
         const { nodes, moded } = modedVars();
         const wanted = new Set([...moded].filter(keep));
         if (!wanted.size) return "";
+        // §33 — the `color-scheme` that picks a `light-dark()` value goes wherever the theme blocks go.
+        wanted.add("color-scheme");
         for (let grew = true; grew; ) {
           grew = false;
           for (const node of nodes) {
@@ -1075,5 +1120,5 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
     },
   };
 
-  return defineAdapter(spec);
+  return defineAdapter<ScssUnit, ScssThemeExtension>(spec);
 };

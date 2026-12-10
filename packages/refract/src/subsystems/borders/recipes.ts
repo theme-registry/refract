@@ -25,6 +25,7 @@ const RESERVED_KEYS: ReadonlySet<string> = new Set([
   "breakpoint",
   "query",
   "state",
+  "env",
   "variant",
   "target",
   "orientation",
@@ -103,6 +104,7 @@ export const interpretBordersRecipeVariant = (
       container,
       size,
       mode,
+      env,
       as: entryAs,
       side: entrySide,
       ...rawDecls
@@ -116,6 +118,7 @@ export const interpretBordersRecipeVariant = (
       container?: string;
       size?: string;
       mode?: string | readonly string[];
+      env?: "motion-reduce" | "motion-safe";
     };
 
     const as = (entryAs as RenderTarget) ?? baseAs;
@@ -138,6 +141,7 @@ export const interpretBordersRecipeVariant = (
     }
     if (state) override.state = state;
     if (mode !== undefined) override.mode = mode; // a mode condition on the element (`[data-size="sm"]`)
+    if (env !== undefined) override.env = env; // §33 — inside `@media (prefers-reduced-motion: …)`
     if (orientation) override.orientation = orientation;
     if (target) override.target = target; // dec.8 — scope onto the `<item>-<target>` sibling
     return override;

@@ -512,7 +512,10 @@ const normalizeRecipeStates = <
         `Recipe state entry${label} needs a \`state\`, a \`has\`, a \`within\` or a \`mode\`.`,
       );
     }
-    if (stateName !== undefined) checkState(stateName, "state");
+    // §33 — `motion-reduce` / `motion-safe` are media conditions, not element states: written inside
+    // `@media (prefers-reduced-motion: …)` (the names utilities take).
+    const env = stateName === "motion-reduce" || stateName === "motion-safe" ? stateName : undefined;
+    if (stateName !== undefined && env === undefined) checkState(stateName, "state");
 
     // `has` — a condition on what the element contains: a state name, or `{ state }`. Refract names
     // only (never CSS selectors), so every adapter can write its own form.
@@ -539,7 +542,8 @@ const normalizeRecipeStates = <
 
     const out = {
       ...(rest as Partial<TProps>),
-      ...(stateName !== undefined ? { state: stateName } : {}),
+      ...(stateName !== undefined && env === undefined ? { state: stateName } : {}),
+      ...(env !== undefined ? { env } : {}),
       ...(hasState !== undefined ? { has: hasState } : {}),
       ...(mode !== undefined ? { mode: canonicalModeCondition(mode) } : {}),
     } as RecipeResponsiveOverride<TProps, TBreakpoint>;

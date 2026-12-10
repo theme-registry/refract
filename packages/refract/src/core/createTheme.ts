@@ -20,7 +20,7 @@
  */
 
 import { collectModeIssues, normalizeModeRegistry, type ModeRegistry, type RefractWarning } from "./modes";
-import type { ThemeAdapter, RenderContext, RenderScope, ScopeOption, ColorFormat } from "./ThemeAdapter";
+import type { ThemeAdapter, NoExtension, RenderContext, RenderScope, ScopeOption, ColorFormat } from "./ThemeAdapter";
 import { toHexColor, toOklchColor } from "../subsystems/colors/utils";
 import { RefractError } from "./errors";
 import { extendTheme, removedPaths, removedReferenceErrors } from "./extendTheme";
@@ -475,7 +475,7 @@ export interface OverrideOptions {
 }
 
 /** The public theme surface. Grows: `css`/recipe helpers (step 1). */
-export interface Theme {
+export interface Theme<TExtension extends object = NoExtension> {
   /** The format-neutral held state — the single source of truth. */
   readonly model: ThemeModel;
   /**
@@ -496,7 +496,7 @@ export interface Theme {
    * same options. The parent theme is untouched — call it again to derive siblings. Removing something
    * another part still references fails, naming what the child removed.
    */
-  readonly override: (partial: RawTheme, options?: OverrideOptions) => Theme;
+  readonly override: (partial: RawTheme, options?: OverrideOptions) => Theme<TExtension> & TExtension;
   /**
    * What built but probably isn't what was meant: near-duplicate mode names, a mode named like an ARIA
    * state, two recipe modes setting one property without a combination entry. Empty when there's none.
@@ -504,6 +504,15 @@ export interface Theme {
   readonly warnings: readonly RefractWarning[];
 }
 
+/**
+ * The theme, with what the adapter adds to it (§33): `createTheme(raw, { adapter: createJsonAdapter() }).json`,
+ * `createTheme(raw, { adapter: createCssAdapter() }).css`, typed.
+ */
+export function createTheme<TExtension extends object = NoExtension>(
+  rawTheme: RawTheme,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- any unit: the theme surface doesn't depend on it
+  options: CreateThemeOptions<ThemeAdapter<any, TExtension>>,
+): Theme<TExtension> & TExtension;
 export function createTheme(
   rawTheme: RawTheme,
   options: CreateThemeOptions,
