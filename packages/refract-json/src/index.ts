@@ -145,10 +145,13 @@ export const createJsonAdapter = (options: JsonAdapterOptions = {}): ThemeAdapte
           target?: string;
           pseudo?: string;
           mode?: string | readonly string[];
+          around?: string;
+          env?: string;
+          marker?: "group" | "peer";
         },
         dst: JsonOverride,
       ): void => {
-        for (const key of ["state", "has", "within", "breakpoint", "query", "orientation", "container", "size", "variant", "target", "pseudo", "mode"] as const) {
+        for (const key of ["state", "has", "within", "breakpoint", "query", "orientation", "container", "size", "variant", "target", "pseudo", "mode", "around", "env", "marker"] as const) {
           const value = src[key];
           if (value !== undefined) Object.assign(dst, { [key]: Array.isArray(value) ? [...value] : value });
         }

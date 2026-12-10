@@ -98,9 +98,11 @@ export function shortNames(options: ShortNamesOptions = {}): NamingOverrides {
   return {
     className(address, defaults) {
       if (address.kind === "utility" && address.utility) {
-        const { family, token, state, breakpoint } = address.utility;
+        const { family, token, state, breakpoint, container, size } = address.utility;
         const short = families[family] ?? family;
-        return [defaults.classToken, state ?? breakpoint, short, token === "base" ? "" : token].filter(Boolean).join("-");
+        // §32 — stacked: breakpoint then state (`df-md-hover-bg-accent`); a container size: `df-cq-card-md-…`.
+        const condition = [breakpoint, state?.replace(/[^a-zA-Z0-9-]/g, "-"), container && `cq-${container}-${size}`];
+        return [defaults.classToken, ...condition, short, token === "base" ? "" : token].filter(Boolean).join("-");
       }
       if (address.kind === "recipe" && recipes) return [defaults.classToken, address.group, address.variant].filter(Boolean).join("-");
       return defaults.name;

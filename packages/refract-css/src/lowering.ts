@@ -31,6 +31,7 @@ import {
   KNOWN_PSEUDOS,
   PSEUDO_SELECTORS,
   STATE_SELECTORS,
+  stateSelector as stateSelectorOf,
   conditionSuffixes,
   elementConditionSuffix,
   pseudoSuffixes,
@@ -145,6 +146,12 @@ const isThemeMode = (mode: string): boolean => splitMode(mode).mode === THEME_MO
  * carry the attribute — a themed island, nested either way. Other modes have no OS block to beat, so
  * the bare attribute is enough: `[data-tone="danger"]` re-values the tokens for that subtree.
  */
+/** One mode value's attribute selector, for any mode (`"dark"` → `[data-theme="dark"]`). */
+const modeSelectorOf = (mode: string, options?: ModeSelectorOptions): string => {
+  const { mode: name, value } = splitMode(mode);
+  return `[${modeAttribute(name, options)}="${value}"]`;
+};
+
 const modeSelector = (mode: string, options?: ModeSelectorOptions): string => {
   const { mode: name, value } = splitMode(mode);
   const attribute = `[${modeAttribute(name, options)}="${value}"]`;
@@ -339,6 +346,21 @@ const nestedCombination = (outer: string, inner: string): string | undefined => 
   return parts.length ? parts.join(", ") : undefined;
 };
 
+/** The attribute a mode selector sets (`data-theme` from `:root[data-theme="dark"]` or `:root:not([data-theme="light"])`). */
+const attributeOf = (selector: string): string => /\[([\w-]+)=/.exec(selector)?.[1] ?? selector;
+
+/**
+ * §32 — the theme on the root (an OS preference, or `data-theme` on `<html>`) is around every mode, whatever
+ * the nesting order: `:where(:root[data-theme="dark"]) [data-palette="pastel"]:not(:where([data-theme]))`.
+ * An element that sets the theme itself is left to its own block. `undefined` when `outer` can't sit on the root.
+ */
+const rootCombination = (outer: string, inner: string): string | undefined => {
+  const roots = selectorParts(outer).filter(part => part.startsWith(":root[") || part.startsWith(":root:not("));
+  const inners = selectorParts(inner).filter(part => !part.startsWith(":root"));
+  const parts = roots.flatMap(r => inners.map(i => `:where(${r}) ${i}:not(:where([${attributeOf(r)}]))`));
+  return parts.length ? parts.join(", ") : undefined;
+};
+
 const followOnce = (lists: CssVariablesNode[][], rankOf?: NestingRank): boolean => {
   let changed = false;
   const base: Record<string, string> = {};
@@ -434,8 +456,13 @@ const followOnce = (lists: CssVariablesNode[][], rankOf?: NestingRank): boolean 
       // the plain copy by order and an explicit `[data-theme]` around it still beats it.
       for (const os of osOf.values()) {
         if (!(name in os.values)) continue;
-        // §30 — the OS preference is the theme mode: only around a mode nested inside it.
-        if (rankOf && !(rankOf(`[${/\[([\w-]+)=/.exec(os.selector)?.[1]}="x"]`)! < rank!)) continue;
+        // §32 — with a nesting order, a mode ordered outside the theme still has the OS preference around it
+        // (it sits on `:root`).
+        if (rankOf && !(rankOf(`[${attributeOf(os.selector)}="x"]`)! < rank!)) {
+          const combined = rootCombination(os.selector, selector);
+          if (combined) put(list, os.media, combined, name, os.values[name], rank);
+          continue;
+        }
         const inner = selectorParts(selector).filter(part => !part.startsWith(":root"));
         if (inner.length) put(list, os.media, inner.map(part => `:where(${os.selector}) ${part}`).join(", "), name, os.values[name], rank);
       }
@@ -446,7 +473,13 @@ const followOnce = (lists: CssVariablesNode[][], rankOf?: NestingRank): boolean 
         // §30 — with a nesting order, only a mode outside this one: an outer single-mode block.
         if (rankOf) {
           const outer = rankOf(other);
-          if (outer === undefined || outer >= rank!) continue;
+          if (outer === undefined) continue;
+          // §32 — a mode nested inside this one, except the theme on the root, which is around everything.
+          if (outer >= rank!) {
+            const combined = rootCombination(other, selector);
+            if (combined) put(list, "", combined, name, values[name], rank);
+            continue;
+          }
         }
         if (rankOf) {
           const combined = nestedCombination(other, selector);
@@ -471,16 +504,22 @@ const followOnce = (lists: CssVariablesNode[][], rankOf?: NestingRank): boolean 
     const reached = new Set([...names, ...found]);
     const reaches = (value: string): boolean => (value.match(/var\(--[\w-]+/g) ?? []).some(v => reached.has(v.slice(4)));
     const outerBlocks: Array<{ mode: string; media: string; selectors: string[]; values: Record<string, string> }> = [];
-    const attributeOf = (sel: string): string => /\[([\w-]+)=/.exec(sel)?.[1] ?? sel;
     // The OS blocks first: an explicit attribute, written after, beats them.
     for (const os of osOf.values()) {
-      if (!(rankOf(`[${attributeOf(os.selector)}="x"]`)! < rank!)) continue;
       const inner = selectorParts(selector).filter(part => !part.startsWith(":root"));
-      outerBlocks.push({ mode: attributeOf(os.selector), media: os.media, selectors: inner.map(part => `:where(${os.selector}) ${part}`), values: os.values });
+      const nested = rankOf(`[${attributeOf(os.selector)}="x"]`)! < rank!;
+      const combined = nested ? inner.map(part => `:where(${os.selector}) ${part}`).join(", ") : rootCombination(os.selector, selector);
+      outerBlocks.push({ mode: attributeOf(os.selector), media: os.media, selectors: combined ? [combined] : [], values: os.values });
     }
     for (const [other, values] of plainOf) {
       const outer = rankOf(other);
-      if (outer === undefined || outer >= rank! || other.includes(`="${RESET_MODE_VALUE}"]`)) continue;
+      if (outer === undefined || other.includes(`="${RESET_MODE_VALUE}"]`)) continue;
+      // §32 — the theme on the root, around a mode nested outside it.
+      if (outer >= rank!) {
+        const combined = rootCombination(other, selector);
+        if (combined) outerBlocks.push({ mode: attributeOf(other), media: "", selectors: [combined], values });
+        continue;
+      }
       const combined = nestedCombination(other, selector);
       outerBlocks.push({ mode: attributeOf(other), media: "", selectors: combined ? [combined] : [], values });
     }
@@ -1364,12 +1403,52 @@ export const CSS_KNOWN_PSEUDOS: ReadonlyArray<string> = KNOWN_PSEUDOS;
 
 const STATE_ORDER: Record<string, number> = Object.fromEntries(KNOWN_STATES.map((name, i) => [name, i]));
 
+/** §32 — a utility's media condition. */
+const ENV_MEDIA: Record<string, string> = {
+  print: "@media print",
+  "motion-reduce": "@media (prefers-reduced-motion: reduce)",
+  "motion-safe": "@media (prefers-reduced-motion: no-preference)",
+};
+
+/**
+ * §32 — a utility override's selectors and media, one entry per rule: a mode around the element (on it or an
+ * ancestor; the theme also by the OS), a marked parent (`group`) or earlier sibling (`peer`) in a state, and a
+ * media condition. `undefined` when the override carries none of these.
+ */
+const utilityConditionRules = (
+  override: RuleSetOverride,
+  selector: string,
+  baseMedia: string,
+  modes: ModeSelectorOptions | undefined,
+  markerClass: ((marker: "group" | "peer") => string) | undefined,
+): Array<{ selector: string; media: string }> | undefined => {
+  if (override.around === undefined && override.env === undefined && override.marker === undefined) return undefined;
+  const withMedia = (extra: string | undefined): string => (!extra ? baseMedia : baseMedia ? combineMedia(baseMedia, extra) : extra);
+  const media = withMedia(override.env ? ENV_MEDIA[override.env] : undefined);
+  let target = selector;
+  if (override.marker) {
+    const own = override.state === undefined ? "" : (stateSelectorOf(override.state) ?? "");
+    const marker = `.${markerClass ? markerClass(override.marker) : override.marker}${own}`;
+    target = override.marker === "group" ? `${marker} ${selector}` : `${marker} ~ ${selector}`;
+  } else if (override.state !== undefined) {
+    target = `${selector}${stateSelectorOf(override.state) ?? ""}`;
+  }
+  if (override.around === undefined) return [{ selector: target, media }];
+  const attribute = modeSelectorOf(override.around, modes);
+  const rules = [{ selector: `:where(${attribute}) ${target}, ${target}:where(${attribute})`, media }];
+  // The theme follows the OS too, unless the page asks for the other value.
+  const osMedia = isThemeMode(override.around) ? MODE_MEDIA[override.around] : undefined;
+  if (osMedia) rules.unshift({ selector: `:where(${modeOsSelector(override.around, modes)}) ${target}`, media: withMedia(osMedia) });
+  return rules;
+};
+
 const deriveStateNodes = <TBreakpoint extends string>(
   ruleSet: RuleSet,
   selector: string,
   media: MediaDescriptor<TBreakpoint>,
   pathToVar: Record<string, string>,
   modes?: ModeSelectorOptions,
+  markerClass?: (marker: "group" | "peer") => string,
 ): CssRuleNode[] => {
   // dec.8 — `target`ed state overrides emit against a SIBLING selector, appended last by the caller
   // so they win; the base state rules here are the un-targeted ones (byte-identical to before).
@@ -1389,6 +1468,17 @@ const deriveStateNodes = <TBreakpoint extends string>(
           override.orientation,
         )
       : "";
+
+    // §32 — a utility's mode, media or marker condition.
+    const utilityRules = utilityConditionRules(override, selector, mediaQuery, modes, markerClass);
+    if (utilityRules) {
+      for (const rule of utilityRules) {
+        const node: CssRuleNode = { kind: "rule", selector: rule.selector, declarations };
+        if (rule.media) node.media = rule.media;
+        nodes.push(node);
+      }
+      continue;
+    }
 
     // One rule per suffix: a vendor pseudo-element family (`range-thumb`) is written as separate rules.
     for (const stateSelector of conditionSuffixes(override, modes) ?? []) {
@@ -1411,6 +1501,8 @@ export type LowerRecipeGroupOptions<TBreakpoint extends string = string> = {
   /** components: another component's `within` (`components:rating.root`) → the selectors of that
    *  recipe and each of its variants; `undefined` when it names no recipe. */
   crossWithin?: (within: string) => string[] | undefined;
+  /** §32, utilities: the class a `group-<state>` / `peer-<state>` utility reads its state from. */
+  markerClass?: (marker: "group" | "peer") => string;
 };
 
 /**
@@ -1479,7 +1571,7 @@ export const lowerRecipeGroup = <TBreakpoint extends string = string>(
 
   const stateNodes: CssRuleNode[] = [];
   for (const [name, ruleSet] of Object.entries(group)) {
-    stateNodes.push(...deriveStateNodes(ruleSet, selectorBuilder(name), media, pathToVar, modes));
+    stateNodes.push(...deriveStateNodes(ruleSet, selectorBuilder(name), media, pathToVar, modes, options.markerClass));
   }
 
   // `within` state overrides (components): the condition is a sibling recipe's (its root, and each
@@ -1831,7 +1923,7 @@ export const lowerMergedRuleSet = <TBreakpoint extends string = string>(
   if (baseDeclarations.length) nodes.push({ kind: "rule", selector, declarations: baseDeclarations });
 
   for (const state of orderStateKeys(Object.keys(merged.states))) {
-    const stateSelector = CSS_STATE_SELECTORS[state];
+    const stateSelector = stateSelectorOf(state);
     if (!stateSelector) continue;
     const declarations = declarationsFromRefs(merged.states[state], pathToVar);
     if (declarations.length) {

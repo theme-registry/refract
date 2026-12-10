@@ -67,7 +67,9 @@ Options are passed when constructing the adapter, never as CLI flags. The common
   for deterministic precedence under app CSS; `order` writes the order statement, for an app's own theme
   only), `reducedMotion: true` (append a `prefers-reduced-motion` reduce block in the file with the
   animations; not with `components` emit), `forcedColors: true` (append a `@media (forced-colors: active)`
-  block for Windows High Contrast, derived from the recipes; also on SCSS and styled-components). All off
+  block for Windows High Contrast, derived from the recipes; also on SCSS and styled-components),
+  `shareVariantBase: true` (CSS and SCSS: the declarations a component's consecutive variants share,
+  written once under a selector list; `components` emit files keep whole rules). All off
   by default (byte-identical). `modePrefix` (all CSS-family
   adapters) prefixes mode attributes (`data-df-tone`); use the same one on every adapter.
 - **styled-components** — `language: "ts" | "js"`, `emit: "single" | "split"`,

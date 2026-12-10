@@ -9,8 +9,10 @@
  *   each breakpoint by ascending width; within each, categories and families in catalogue order.
  */
 import { RefractError } from "./errors";
-import type { Ref, RuleSet, RuleSetGroup, ThemeModel } from "./model";
+import type { Ref, RuleSet, RuleSetGroup, RuleSetOverride, ThemeModel, UtilityEnv } from "./model";
 import { buildTokenMap } from "./model";
+import type { ModeRegistry } from "./modes";
+import { isAllowedState } from "./states";
 
 /** A family's declarations for one token path, or for one keyword value. */
 type Family = {
@@ -188,10 +190,17 @@ export type UtilityCategoryOptions = {
   include?: string[];
   /** Token paths under the category's scale to leave out. */
   exclude?: string[];
-  /** A class per state (`hover-background-accent`), in the adapter's state order. */
+  /**
+   * A class per state (`hover-background-accent`), in the adapter's state order. §32 also: a mode value
+   * (`dark`, `tone.danger`), `print` / `motion-reduce` / `motion-safe`, and `group-<state>` / `peer-<state>`.
+   */
   states?: string[];
   /** Breakpoint classes (`md-padding-lg`, `min-width`): `true` for every family, or a list of families. */
   breakpoints?: boolean | string[];
+  /** §32 — every breakpoint family × every state as one class (`md-hover-background-accent`). */
+  stack?: boolean;
+  /** §32 — container-size classes (`cq-card-md-flex-row`) from the theme's `containers`: `true` or a list of families. */
+  containers?: boolean | string[];
   /** Keyword classes (`w-full`, `w-1-2`) next to the tokens' (`sizing`); `layout` is keywords only. */
   keywords?: boolean;
 };
@@ -202,6 +211,12 @@ export type UtilityFamilyOptions = {
   include?: string[];
   /** Token paths or keyword names to leave out. */
   exclude?: string[];
+  /** §32 — this family's states: a part of the category's `states` list. */
+  states?: string[];
+  /** §32 — whether this family gets breakpoint classes (default: the category's choice). */
+  breakpoints?: boolean;
+  /** §32 — whether this family gets container-size classes (default: the category's choice). */
+  containers?: boolean;
 };
 
 /** The raw theme's `utilities` block: category → `true` (every token, no variants) or its options. */
@@ -214,7 +229,18 @@ export type UtilitiesRaw = Partial<
 
 type CategoryOptions = UtilityCategoryOptions;
 
-const OPTION_KEYS = ["families", "include", "exclude", "states", "breakpoints", "keywords"];
+const OPTION_KEYS = ["families", "include", "exclude", "states", "breakpoints", "stack", "containers", "keywords"];
+const FAMILY_KEYS = ["include", "exclude", "states", "breakpoints", "containers"];
+
+/** §32 — the media conditions a utility state may name. */
+const ENVS: readonly UtilityEnv[] = ["print", "motion-reduce", "motion-safe"];
+
+/** §32 — what a `states` entry asks for: an element state, a mode around the element, a media condition, or
+ *  a state of a marked parent / earlier sibling. `undefined` for an unknown name. */
+type Condition = Pick<RuleSetOverride, "state" | "around" | "env" | "marker">;
+
+/** A state name as a class-name piece: `tone.danger` → `tone-danger`, `aria-current=page` → `aria-current-page`. */
+export const utilityStateToken = (state: string): string => state.replace(/[^a-zA-Z0-9-]/g, "-");
 
 /** One family's classes: class name → declarations. */
 type Classes = Array<[name: string, declarations: Record<string, Ref>]>;
@@ -227,6 +253,7 @@ export function buildUtilities(
   raw: unknown,
   model: ThemeModel,
   allowedStates: ReadonlyArray<string> | undefined,
+  modes?: ModeRegistry,
 ): Record<string, RuleSetGroup> | undefined {
   if (raw === undefined) return undefined;
   const errors: string[] = [];
@@ -250,7 +277,42 @@ export function buildUtilities(
     .sort((a, b) => a[1] - b[1])
     .map(([name]) => name);
 
-  type Plan = { category: string; classes: Array<[family: string, Classes]>; states: string[]; breakpoints: Set<string> };
+  const elementState = (name: string): boolean => (allowedStates ? isAllowedState(name, allowedStates) : !/[.]/.test(name));
+  const isMode = (name: string): boolean => {
+    const dot = name.indexOf(".");
+    if (dot < 0) return (modes?.theme ?? new Set(["dark", "light"])).has(name);
+    const [mode, value] = [name.slice(0, dot), name.slice(dot + 1)];
+    if (!/^[a-z][a-z0-9-]*$/.test(mode) || !/^[a-z0-9][a-z0-9-]*$/.test(value)) return false;
+    return modes?.others ? (modes.others.get(mode)?.has(value) ?? false) : true;
+  };
+  /** §32 — classify a `states` entry; an element state wins, then a media condition, a marker, a mode. */
+  const conditionOf = (name: string): Condition | undefined => {
+    // With an adapter's list, a name it knows is an element state first (`open`); without one (JSON),
+    // the §32 names come first and anything else is an element state.
+    if (allowedStates && elementState(name)) return { state: name };
+    if ((ENVS as readonly string[]).includes(name)) return { env: name as UtilityEnv };
+    const marker = /^(group|peer)-(.+)$/.exec(name);
+    if (marker && elementState(marker[2])) return { marker: marker[1] as "group" | "peer", state: marker[2] };
+    if (isMode(name)) return { around: name };
+    if (!allowedStates && elementState(name)) return { state: name };
+    return undefined;
+  };
+
+  const containerSizes = Object.entries(model.containers ?? {}).flatMap(([container, c]) =>
+    Object.entries(c.sizes)
+      .sort((a, b) => a[1] - b[1])
+      .map(([size]) => [container, size] as const),
+  );
+
+  type Plan = {
+    category: string;
+    classes: Array<[family: string, Classes]>;
+    states: string[];
+    familyStates: Map<string, string[]>;
+    breakpoints: Set<string>;
+    stack: boolean;
+    containers: Set<string>;
+  };
   const plans: Plan[] = [];
 
   for (const [category, value] of Object.entries(raw as Record<string, unknown>)) {
@@ -287,6 +349,8 @@ export function buildUtilities(
     // `families`: a list, or a map of family → true | false | { include, exclude } (F1).
     let families: string[] | undefined;
     const own = new Map<string, { include?: string[]; exclude?: string[] }>();
+    const familyStates = new Map<string, string[]>();
+    const familyFlags = new Map<string, { breakpoints?: boolean; containers?: boolean }>();
     const rawFamilies = options.families;
     if (rawFamilies !== undefined && !Array.isArray(rawFamilies) && rawFamilies && typeof rawFamilies === "object") {
       families = [];
@@ -295,16 +359,20 @@ export function buildUtilities(
         families.push(name);
         if (v === true) continue;
         if (!v || typeof v !== "object" || Array.isArray(v)) {
-          errors.push(`${at}.families.${name}: expected true, false or { include, exclude }`);
+          errors.push(`${at}.families.${name}: expected true, false or { ${FAMILY_KEYS.join(", ")} }`);
           continue;
         }
         const narrowing: { include?: string[]; exclude?: string[] } = {};
         for (const [key, names] of Object.entries(v)) {
-          if (key !== "include" && key !== "exclude") errors.push(`${at}.families.${name}.${key}: unknown option (known: include, exclude)`);
-          else if (!Array.isArray(names) || names.some(x => typeof x !== "string")) errors.push(`${at}.families.${name}.${key}: expected a list of names`);
-          else narrowing[key] = names;
+          if (!FAMILY_KEYS.includes(key)) errors.push(`${at}.families.${name}.${key}: unknown option (known: ${FAMILY_KEYS.join(", ")})`);
+          else if (key === "breakpoints" || key === "containers") {
+            if (typeof names !== "boolean") errors.push(`${at}.families.${name}.${key}: expected true or false`);
+            else familyFlags.set(name, { ...familyFlags.get(name), [key]: names });
+          } else if (!Array.isArray(names) || names.some(x => typeof x !== "string")) errors.push(`${at}.families.${name}.${key}: expected a list of names`);
+          else if (key === "states") familyStates.set(name, names);
+          else narrowing[key as "include" | "exclude"] = names;
         }
-        own.set(name, narrowing);
+        if (narrowing.include || narrowing.exclude) own.set(name, narrowing);
       }
     } else {
       families = list("families");
@@ -316,7 +384,13 @@ export function buildUtilities(
 
     const states = list("states") ?? [];
     for (const state of states) {
-      if (allowedStates && !allowedStates.includes(state)) errors.push(`${at}.states: unknown state '${state}'`);
+      if (!conditionOf(state)) errors.push(`${at}.states: unknown state '${state}' (an element state, a mode value, ${ENVS.join(", ")}, or group-<state> / peer-<state>)`);
+    }
+    // §32 — a family's own states narrow the category's.
+    for (const [name, own] of familyStates) {
+      for (const state of own) {
+        if (!states.includes(state)) errors.push(`${at}.families.${name}.states: '${state}' isn't in the category's states`);
+      }
     }
 
     let responsive = new Set<string>();
@@ -329,6 +403,27 @@ export function buildUtilities(
     } else if (options.breakpoints !== undefined && options.breakpoints !== false) {
       errors.push(`${at}.breakpoints: expected true or a list of families`);
     }
+    // §32 — per-family switches, after the category's choice.
+    for (const [name, flags] of familyFlags) {
+      if (flags.breakpoints === true && chosen.has(name)) responsive.add(name);
+      if (flags.breakpoints === false) responsive.delete(name);
+    }
+    if (options.stack !== undefined && typeof options.stack !== "boolean") errors.push(`${at}.stack: expected true or false`);
+    let sized = new Set<string>();
+    if (options.containers === true) sized = new Set(chosen);
+    else if (Array.isArray(options.containers)) {
+      for (const name of options.containers) {
+        if (!chosen.has(name)) errors.push(`${at}.containers: '${name}' isn't a family of this category`);
+      }
+      sized = new Set(options.containers.filter(name => chosen.has(name)));
+    } else if (options.containers !== undefined && options.containers !== false) {
+      errors.push(`${at}.containers: expected true or a list of families`);
+    }
+    for (const [name, flags] of familyFlags) {
+      if (flags.containers === true && chosen.has(name)) sized.add(name);
+      if (flags.containers === false) sized.delete(name);
+    }
+    if (sized.size && !containerSizes.length) errors.push(`${at}.containers: the theme declares no containers`);
 
     const include = list("include");
     const exclude = list("exclude") ?? [];
@@ -393,7 +488,7 @@ export function buildUtilities(
         if (out.length) classes.push([family.name, out]);
       }
     }
-    plans.push({ category, classes, states, breakpoints: responsive });
+    plans.push({ category, classes, states, familyStates, breakpoints: responsive, stack: options.stack === true, containers: sized });
   }
 
   if (errors.length) {
@@ -416,14 +511,25 @@ export function buildUtilities(
       for (const [name, declarations] of list) add(family, name, { kind: "utility", utility: { family, token: name }, declarations, overrides: [] });
     }
   }
-  // The adapter's state order; with no adapter set, the order the theme listed them.
-  const stateOrder = allowedStates ?? [...new Set(sorted.flatMap(plan => plan.states))];
+  // Element states in the adapter's state order (with no adapter set, the order the theme listed them;
+  // data states in listed order at the `data-*` slot), then §32 conditions: modes, media, group, peer.
+  const listed = [...new Set(sorted.flatMap(plan => plan.states))];
+  const kindOf = (state: string): number => {
+    const c = conditionOf(state);
+    return c?.around ? 1 : c?.env ? 2 : c?.marker === "group" ? 3 : c?.marker === "peer" ? 4 : 0;
+  };
+  const elementOrder = allowedStates
+    ? allowedStates.flatMap(s => (s === "data-*" ? listed.filter(l => kindOf(l) === 0 && !allowedStates.includes(l)) : listed.includes(s) ? [s] : []))
+    : listed.filter(s => kindOf(s) === 0);
+  const stateOrder = [...elementOrder, ...[1, 2, 3, 4].flatMap(k => listed.filter(s => kindOf(s) === k))];
+  const statesOf = (plan: Plan, family: string): string[] => plan.familyStates.get(family) ?? plan.states;
   for (const state of stateOrder) {
+    const condition = conditionOf(state)!;
     for (const plan of sorted) {
-      if (!plan.states.includes(state)) continue;
       for (const [family, list] of plan.classes) {
+        if (!statesOf(plan, family).includes(state)) continue;
         for (const [name, declarations] of list) {
-          add(`${state}-${family}`, name, { kind: "utility", utility: { family, token: name, state }, declarations: {}, overrides: [{ state, declarations }] });
+          add(`${utilityStateToken(state)}-${family}`, name, { kind: "utility", utility: { family, token: name, state }, declarations: {}, overrides: [{ ...condition, declarations }] });
         }
       }
     }
@@ -438,6 +544,43 @@ export function buildUtilities(
             utility: { family, token: name, breakpoint },
             declarations: {},
             overrides: [{ breakpoint, query: "min", declarations }],
+          });
+        }
+      }
+    }
+  }
+  // §32 — stacked: a breakpoint family × each of its states, inside the breakpoint's query, after the
+  // breakpoint classes (breakpoint first in the name, as `md:hover:`).
+  for (const breakpoint of breakpoints) {
+    for (const state of stateOrder) {
+      const condition = conditionOf(state)!;
+      for (const plan of sorted) {
+        if (!plan.stack) continue;
+        for (const [family, list] of plan.classes) {
+          if (!plan.breakpoints.has(family) || !statesOf(plan, family).includes(state)) continue;
+          for (const [name, declarations] of list) {
+            add(`${breakpoint}-${utilityStateToken(state)}-${family}`, name, {
+              kind: "utility",
+              utility: { family, token: name, state, breakpoint },
+              declarations: {},
+              overrides: [{ ...condition, breakpoint, query: "min", declarations }],
+            });
+          }
+        }
+      }
+    }
+  }
+  // §32 — container sizes: per container, smallest size first, against the nearest marked container.
+  for (const [container, size] of containerSizes) {
+    for (const plan of sorted) {
+      for (const [family, list] of plan.classes) {
+        if (!plan.containers.has(family)) continue;
+        for (const [name, declarations] of list) {
+          add(`cq-${container}-${size}-${family}`, name, {
+            kind: "utility",
+            utility: { family, token: name, container, size },
+            declarations: {},
+            overrides: [{ container, size, query: "min", declarations }],
           });
         }
       }

@@ -24,6 +24,7 @@ import type {
 } from "./types";
 import { RefractError } from "../errors";
 import { PSEUDOS_WITH_CONTENT } from "../pseudo";
+import { isAllowedState } from "../states";
 
 /** Allowed-reference sets threaded into recipe normalization for validation. */
 export type RecipeNormalizationOptions<TBreakpoint extends string> = {
@@ -498,7 +499,7 @@ const normalizeRecipeStates = <
     const { state: stateName, has, within, mode, ...rest } = entry;
     const label = formatContextLabel(path);
     const checkState = (name: unknown, key: string) => {
-      if (typeof name !== "string" || (context.allowedStates && !isAllowedValue(name, context.allowedStates))) {
+      if (typeof name !== "string" || (context.allowedStates && !isAllowedState(name, context.allowedStates))) {
         throw new RefractError("REFRACT_E_STATE", `Recipe state entry${label} references unknown ${key} "${String(name)}".`);
       }
     };
@@ -626,7 +627,7 @@ const normalizeRecipeResponsive = <
       );
     }
 
-    if (entry.state && context.allowedStates && !isAllowedValue(entry.state, context.allowedStates)) {
+    if (entry.state && context.allowedStates && !isAllowedState(entry.state, context.allowedStates)) {
       throw new RefractError(
         "REFRACT_E_STATE",
         `Responsive recipe entry${formatContextLabel(path)} references unknown state "${entry.state}".`,

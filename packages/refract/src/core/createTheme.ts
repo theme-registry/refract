@@ -580,7 +580,7 @@ export function createTheme(
   const { model: aliased, errors: aliasErrors } = resolveAliases(baked, derivationRegistry);
 
   // §28 utility classes: built from every subsystem's tokens, so after aliases resolve.
-  const utilities = buildUtilities(raw.utilities, aliased, allowedStates);
+  const utilities = buildUtilities(raw.utilities, aliased, allowedStates, modeRegistry);
   const withUtilities: ThemeModel = utilities
     ? { ...aliased, subsystems: { ...aliased.subsystems, utilities: { ruleSets: utilities } } }
     : aliased;

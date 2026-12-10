@@ -20,7 +20,7 @@
  *
  * Worked reference: `src/adapters/css/`. Core stays format-agnostic; all naming + state handling live here.
  */
-import type { Literal, Ref, RuleSet, RuleSetOverride, StructuredValue, ThemeModel } from "@theme-registry/refract";
+import type { Literal, Ref, RuleSet, RuleSetGroup, RuleSetOverride, StructuredValue, ThemeModel } from "@theme-registry/refract";
 import { buildTokenMap, mergeComponentRuleSet, parseRuleSetReference } from "@theme-registry/refract";
 import type { MergedRuleSet } from "@theme-registry/refract";
 import type { MediaDescriptor, MediaVariant } from "@theme-registry/refract";
@@ -571,6 +571,88 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
         return renderRuleSet(`.${cls}`, ruleSet.declarations, ruleSet.overrides, inline, within);
       };
 
+      /**
+       * §32 — `shareVariantBase`: a component group's rules, the declarations a run of consecutive variants
+       * shares written once under a selector list (`.a, .b { … }`) before them. A declaration is shared when
+       * every variant of the window renders it alike and no variant sets a property of its family elsewhere
+       * (its other declarations, any state / mode / breakpoint / `within` rule): hoisting it then changes no
+       * outcome, even for an element carrying two of the classes. A window needs three shared declarations.
+       */
+      const familyOf = (property: string): string => {
+        if (property.startsWith("--")) return property;
+        if (/^(inset|top|right|bottom|left)(-|$)/.test(property)) return "inset";
+        if (/^(gap|row-gap|column-gap)$/.test(property)) return "gap";
+        if (/^(place|align|justify)-/.test(property)) return "place";
+        return property.split("-")[0];
+      };
+      const sharedGroup = (group: string, ruleSetGroup: RuleSetGroup, inline: boolean): string[] => {
+        const variants = Object.keys(ruleSetGroup);
+        const plain = (v: string): boolean => {
+          const rs = ruleSetGroup[v];
+          return !rs.child && rs.kind !== "globals" && rs.kind !== "reset";
+        };
+        const line = (rs: RuleSet, key: string): string => renderDeclarations({ [key]: rs.declarations[key] }, 1, inline);
+        const touched = (rs: RuleSet, variant: string): Set<string> => {
+          const families = new Set<string>();
+          const within = withinOverridesOf(ruleSetGroup, variant);
+          for (const o of [...rs.overrides, ...within]) for (const key of Object.keys(o.declarations ?? {})) families.add(familyOf(key));
+          return families;
+        };
+        const sharedOf = (window: string[]): string[] => {
+          const sets = window.map(v => ruleSetGroup[v]);
+          const [first, ...rest] = sets;
+          let common = Object.keys(first.declarations).filter(k => rest.every(rs => k in rs.declarations && line(rs, k) === line(first, k)));
+          const blocked = new Set<string>();
+          window.forEach((v, i) => touched(sets[i], v).forEach(f => blocked.add(f)));
+          for (;;) {
+            const keep = new Set(common.filter(k => !blocked.has(familyOf(k))));
+            let grew = false;
+            for (const rs of sets) {
+              for (const k of Object.keys(rs.declarations)) {
+                if (!keep.has(k) && !blocked.has(familyOf(k))) {
+                  blocked.add(familyOf(k));
+                  grew = true;
+                }
+              }
+            }
+            common = [...keep];
+            if (!grew) return common.filter(k => !blocked.has(familyOf(k)));
+          }
+        };
+        const out: string[] = [];
+        for (let i = 0; i < variants.length; ) {
+          if (!plain(variants[i])) {
+            const rule = renderRecipeFor("components", group, variants[i], inline);
+            if (rule) out.push(rule);
+            i++;
+            continue;
+          }
+          let stop = i + 1;
+          let shared: string[] = [];
+          while (stop < variants.length && plain(variants[stop])) {
+            const next = sharedOf(variants.slice(i, stop + 1));
+            if (next.length < 3) break;
+            shared = next;
+            stop++;
+          }
+          const window = variants.slice(i, stop);
+          if (window.length > 1) {
+            const first = ruleSetGroup[window[0]];
+            const selectorsOf = window.map(v => `.${classNameOf("recipe", "components", group, v)}`);
+            out.push(`${selectorsOf.join(", ")} {\n${renderDeclarations(Object.fromEntries(shared.map(k => [k, first.declarations[k]])), 1, inline)}\n}`);
+          }
+          for (const v of window) {
+            const rs = ruleSetGroup[v];
+            const own = window.length > 1 ? Object.fromEntries(Object.entries(rs.declarations).filter(([k]) => !shared.includes(k))) : rs.declarations;
+            const within = { group, overrides: withinOverridesOf(ruleSetGroup, v) };
+            const rule = renderRuleSet(`.${classNameOf("recipe", "components", group, v)}`, own, rs.overrides, inline, within);
+            if (rule.split("\n").length > 2) out.push(rule);
+          }
+          i = stop;
+        }
+        return out;
+      };
+
       // §30 — the forced-colors fixes of one rule set: its base rule and each state rule (not `within`,
       // not a breakpoint), judged on the baked values. Rendered as one block outside the layer.
       type ForcedRule = [selector: string, body: string];
@@ -668,6 +750,10 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
           const own: LayerPart = subsystem === "utilities" ? "utilities" : subsystem === "globals" ? "base" : "theme";
           if (part === "rules" ? own === "utilities" : part !== "all" && part !== own) continue;
           for (const [group, ruleSetGroup] of Object.entries(subModel.ruleSets ?? {})) {
+            if (subsystem === "components" && options.shareVariantBase) {
+              parts.push(...sharedGroup(group, ruleSetGroup, optionInline));
+              continue;
+            }
             for (const variant of Object.keys(ruleSetGroup)) {
               const rule = renderRecipeFor(subsystem, group, variant, optionInline);
               if (rule) parts.push(rule);

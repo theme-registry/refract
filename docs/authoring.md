@@ -338,13 +338,13 @@ An entry needs `state`, `has` or both (`{ state: "hover", has: "checked" }` → 
 `has` and `within` only exist in the list form; the `{ hover: {…} }` map form takes `state` names only.
 
 **State names.** A state is something the element *is*. The CSS, SCSS and styled-components adapters
-accept three forms, and an unknown name fails the build (so a typo never becomes a silent selector):
+accept these forms, and an unknown name fails the build (so a typo never becomes a silent selector):
 
 - a CSS state from this list, emitted in this order (later wins at equal specificity):
   `link`, `visited`, `hover`, `focus`, `focus-visible`, `focus-within`, `active`, `checked`,
-  `indeterminate`, `placeholder-shown`, `read-only`, `disabled` (→ `:is(:disabled, [disabled])`, so a control inside a
-  `<fieldset disabled>` matches too); each renders as its
-  pseudo-class;
+  `indeterminate`, `open` (→ `[open]`, for `<details>` and `<dialog>`), `placeholder-shown`, `read-only`,
+  `disabled` (→ `:is(:disabled, [disabled])`, so a control inside a `<fieldset disabled>` matches too),
+  `placeholder` (→ `::placeholder`, the input's placeholder text); each renders as its pseudo-class;
 - `aria-<name>` for a WAI-ARIA state: `aria-selected`, `aria-expanded`, `aria-invalid`,
   `aria-checked`, `aria-current`, `aria-busy`, `aria-hidden`, `aria-readonly`, `aria-required`,
   `aria-disabled`, `aria-pressed` → `[aria-<name>="true"]`. They sort among the CSS states
@@ -353,7 +353,10 @@ accept three forms, and an unknown name fails the build (so a typo never becomes
   (also `step`, `location`, `date`, `time`), `aria-sort=ascending` (also `descending`, `other`,
   `none`), `aria-checked=mixed`, `aria-pressed=mixed`, `aria-invalid=grammar` / `spelling`, and
   `=true` / `=false` on every state above (`aria-expanded=false`). Each sorts right after its
-  `aria-<name>`; `read-only` (→ `:read-only`) sorts just before `aria-readonly`.
+  `aria-<name>`; `read-only` (→ `:read-only`) sorts just before `aria-readonly`;
+- `data-<name>` or `data-<name>=<value>` for a component library's own state attribute →
+  `[data-<name>]` / `[data-<name>="<value>"]`: `data-state=open`, `data-highlighted`. The name is
+  lowercase; they sort after every other state.
 
 `pressed` is an alias of `aria-pressed`.
 
@@ -840,6 +843,8 @@ modes: { nesting: ["theme", "palette", "hue", "tone"] },   // alone: other modes
 Then modes combine only outer around inner, two deep (`:where([data-theme="dark"]) [data-palette="pastel"]`),
 and markup in that order gets exact values; a mode set inside a later one (`tone` around `palette`)
 isn't promised. Several modes on one element are fine. A mode the list leaves out ranks innermost.
+The theme on the root (the OS preference, or `data-theme` on `<html>`) is around every mode whatever the
+order, so a mode listed before `theme` still gets dark on a dark OS when it's set on a wrapper.
 
 ### Warnings
 
@@ -1072,24 +1077,55 @@ utilities: {
   so two filter classes on one element don't combine: the later one wins. **Motion** classes set
   `transition`, or one of its parts; the CSS adapter's `reducedMotion` block neutralises them like every
   other transition.
-- **`states`** adds a class per state (`df-utilities-hover-background-accent`); **`breakpoints`** a class per
-  breakpoint, `true` for every family or a list of families (`df-utilities-md-padding-lg`, a `min-width`
-  query; a breakpoint at 0 gets none). Axes and sides are families of their own: `["padding"]` gives
-  `md-padding-*` only, `["padding", "padding-x", "padding-y"]` adds `md-padding-x-*` and `md-padding-y-*`.
-- **Names:** `<prefix>-utilities-[<state|breakpoint>-]<family>-<token>`. A scale's own base value is
+- **`states`** adds a class per state (`df-utilities-hover-background-accent`). Besides the element
+  states (the [state names](#recipes-and-states) recipes take, `data-*` included), a state can be:
+  - a **mode value**: `dark`, or `tone.danger` for a general mode (`df-utilities-dark-background-accent`
+    applies under `[data-theme="dark"]` and, where the theme follows the OS, under
+    `prefers-color-scheme: dark`; every value of every mode is accepted);
+  - **`print`**, **`motion-reduce`**, **`motion-safe`**: the class applies inside `@media print`,
+    `(prefers-reduced-motion: reduce)` or `(prefers-reduced-motion: no-preference)`;
+  - **`group-<state>`** / **`peer-<state>`**: the class reads the state of a marked ancestor or an
+    earlier sibling. Mark it with `<prefix>-group` / `<prefix>-peer` (`df-group`):
+    `.df-group:hover .df-utilities-group-hover-background-accent`,
+    `.df-peer:checked ~ .df-utilities-peer-checked-background-accent`.
+- **`breakpoints`** adds a class per breakpoint, `true` for every family or a list of families
+  (`df-utilities-md-padding-lg`, a `min-width` query; a breakpoint at 0 gets none). Axes and sides are
+  families of their own: `["padding"]` gives `md-padding-*` only, `["padding", "padding-x", "padding-y"]`
+  adds `md-padding-x-*` and `md-padding-y-*`.
+- **`stack: true`** adds, for each breakpoint family, a class per breakpoint and state together:
+  `df-utilities-md-hover-background-accent` applies on hover from `md` up. Off by default, as it multiplies
+  the class count.
+- **`containers`** adds a class per container size, `true` for every family or a list of families:
+  `df-utilities-cq-card-md-display-flex` applies when the nearest `card` container is at least `md` wide
+  (`@container card (min-width: …)`). It reads the theme's `containers`; mark the container with its class
+  (`df-cq-card`). A category asking for it in a theme with no containers fails.
+- **Per family**, the `families` map takes `states` (a subset of the category's), `breakpoints` and
+  `containers` (`true` / `false`):
+
+  ```ts
+  colors: {
+    states: ["hover", "aria-selected"],
+    families: { background: { states: ["hover"], breakpoints: false }, text: { breakpoints: true } },
+  }
+  ```
+- **Names:** `<prefix>-utilities-[<breakpoint>-][<state>-][cq-<container>-<size>-]<family>-<token>`
+  (a `data-state=open` state becomes `data-state-open`). A scale's own base value is
   `base` (`df-utilities-padding-base`); `x` / `y` are the inline / block axes, `start` / `end` the logical
   sides next to `top` / `right` / `bottom` / `left`.
-- **Cascade order** is fixed: every plain class, then states, then breakpoints from narrow to wide; a
+- **Cascade order** is fixed: every plain class, then states (element states, then modes, `print` and
+  motion, `group-`, `peer-`), then breakpoints from narrow to wide, then the stacked classes, then container
+  sizes; a
   shorthand before its axes and sides, so `df-utilities-padding-md df-utilities-padding-x-lg` gives `lg`
   left and right. They're written after the components, in their own layer when `layer` is set
   ([css-adapter.md](./css-adapter.md)).
-- **Output:** CSS and SCSS write the classes, JSON lists them as rule-sets, styled-components skips them.
+- **Output:** CSS and SCSS write the classes, JSON lists them as rule-sets (with the mode, media, marker
+  and container of each), styled-components skips them.
   The CSS and SCSS `split` and `components` emit modes take `utilities: "utilities.css"` (`.scss`) for
   their own file; in SCSS it `@use`s the variables partial.
 - A mistake fails the build with `REFRACT_E_UTILITIES`, listing every problem in the block at once.
 
 **Short names.** `naming.className` sees each utility as `kind: "utility"` with
-`address.utility = { family, token, state?, breakpoint? }`, so a theme can name them as it likes. The
+`address.utility = { family, token, state?, breakpoint?, container?, size? }`, so a theme can name them as it likes. The
 ready-made `shortNames()` gives Tailwind-style names, and drops `components-` (and every other
 subsystem) from recipe classes:
 
@@ -1110,7 +1146,8 @@ share a name both become `df-text-<name>`. Rename one family (`rename`) or leave
 
 **Only the classes an app uses.** In a build, `content` lists the app's files; only the utility classes
 whose names appear in them are written (an exact word match: `df-p` doesn't keep `df-p-md`). `keep` adds
-classes an app builds at run time. Components and every other rule are written as before.
+classes an app builds at run time. `keep` without `content` is an allow-list: exactly those classes
+(a theme package's core set). Components and every other rule are written as before.
 
 ```ts
 // theme.config.ts — globs relative to the config file
@@ -1185,6 +1222,7 @@ createCssAdapter({
                         //   rules sit deterministically below your unlayered CSS, whatever the load order
   reducedMotion: true,  // append a `@media (prefers-reduced-motion: reduce)` block that kills motion
   forcedColors: true,   // append a `@media (forced-colors: active)` block for Windows High Contrast
+  shareVariantBase: true, // write what a component's variants share once, under a selector list
 });
 ```
 
@@ -1194,6 +1232,21 @@ the layer *order* to the app (see [`layer`](./css-adapter.md#layer--deterministi
 `layer` is also available on the SCSS adapter, which wraps its rules files but not a `$variables`
 partial. `reducedMotion` goes in the file with the animations and isn't available with the
 `components` emit mode.
+
+**`shareVariantBase`** — a component's variants often repeat the same base (`button-solid`, `-soft`,
+`-ghost`, each with the same twenty declarations). With this option the declarations they share are
+written once, under a selector list, and each variant keeps only its differences:
+
+```css
+.df-button-solid, .df-button-soft, .df-button-ghost { display: inline-flex; align-items: center; … }
+.df-button-solid { background: var(--df-colors-tone); color: var(--df-colors-tone-on-fill); }
+```
+
+Only base rules written one after another share, and the shared block stands where the first of them
+was, so no rule moves past another; states, modes and breakpoints are untouched. A shorthand and its
+longhands (`padding` and `padding-inline`) stay together in their rule. Same class names, layer and
+specificity. CSS `single` and `split` output and the SCSS adapter; each `components` file keeps its whole
+rule. In SCSS a declaration a variant's state also sets stays per variant. Off by default.
 
 **`forcedColors`** — Windows High Contrast drops backgrounds and box-shadows, so a filled control loses
 its edges and a focus ring drawn with a box-shadow vanishes. Refract reads the recipes and writes the

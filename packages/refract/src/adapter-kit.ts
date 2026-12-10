@@ -73,7 +73,8 @@ export type VarNamer = (path: string) => string;
  * (the result is run through {@link sanitizeSegment}).
  */
 /** What a utility class is made of (§28): its family, its token's name, and the state or breakpoint it adds. */
-export type UtilityAddress = { family: string; token: string; state?: string; breakpoint?: string };
+/** A utility class address; `container` / `size` for a container-size class (§32). */
+export type UtilityAddress = { family: string; token: string; state?: string; breakpoint?: string; container?: string; size?: string };
 
 /** The kinds of class a naming override can rename. */
 export type ClassKind = "recipe" | "container" | "columns" | "utility";
@@ -220,6 +221,9 @@ export {
   ARIA_STATES,
   STATE_SELECTORS,
   KNOWN_STATES,
+  DATA_STATES,
+  stateSelector,
+  isAllowedState,
   PSEUDO_SELECTORS,
   KNOWN_PSEUDOS,
   PSEUDOS_WITH_CONTENT,
