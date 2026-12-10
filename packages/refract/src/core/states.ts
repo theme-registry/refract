@@ -266,8 +266,8 @@ const sortKey = (o: StateCondition, rank: ReadonlyMap<string, number>): number[]
   return [
     o.pseudo === undefined ? 0 : (rank.get(o.pseudo) as number),
     // ADR 0002 slots: no condition of its own (a pseudo-element's base style, a part following its
-    // root's variant) → mode → state → mode + state.
-    (o.mode === undefined ? 0 : 1) + (stateless ? 0 : 2),
+    // root's variant) → mode → state → mode + state → a media condition (`motion-reduce`, §33) last.
+    o.env !== undefined ? 4 : (o.mode === undefined ? 0 : 1) + (stateless ? 0 : 2),
     stateless ? -1 : orderOf((o.state ?? o.has) as string),
     o.state === undefined ? 1 : 0,
     o.has === undefined ? -1 : orderOf(o.has),

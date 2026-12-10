@@ -49,7 +49,10 @@ State names: a CSS state (`hover`, `focus-visible`, `checked`, `open` → `[open
 attribute (`data-state=open` → `[data-state="open"]`, sorted after the rest),
 `aria-<name>` (`aria-selected` → `[aria-selected="true"]`), or `aria-<name>=<value>` for an ARIA token
 (`aria-current=page` → `[aria-current="page"]`, `aria-sort=ascending`, `aria-checked=mixed`,
-`aria-expanded=false`). Component recipes also take:
+`aria-expanded=false`). `state: "motion-reduce"` (or `"motion-safe"`) is the recipe's form for readers
+who ask for less motion, written inside `@media (prefers-reduced-motion: reduce)` after the states (and
+`!important` next to the CSS adapter's blanket `reducedMotion` rule): slow a spinner, don't stop it.
+Component recipes also take:
 - `has: "<state>"` — what the element **contains**: `{ has: "checked" }` → `.x:has(:checked)`. Refract
   state names only, never CSS selectors. An entry needs a `state`, a `has`, a `within` or a `mode`.
 - `mode: "size.sm"` (or a list, all applying) — a mode attribute on the element itself:

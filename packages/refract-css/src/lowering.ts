@@ -223,6 +223,7 @@ const assembleVariableNodes = <TBreakpoint extends string>(
   formatValue: (ref: Ref) => string,
   byMode: Map<string, Record<string, string>>,
   options?: ModeSelectorOptions,
+  lightDark?: boolean,
 ): CssVariablesNode[] => {
   // Every responsive entry's media query + var updates, once.
   const entries: Array<{ media: string; mode?: string; updates: Record<string, string> }> = [];
@@ -237,6 +238,33 @@ const assembleVariableNodes = <TBreakpoint extends string>(
       const updates = mediaQuery ? computeEntryUpdates(propertyName, entry, resolveName, formatValue) : {};
       if (Object.keys(updates).length) entries.push({ media: mediaQuery, mode: entry.mode, updates });
     }
+  }
+
+  // §33 — `light-dark()`: a var the theme mode re-values (with no breakpoint value of its own) is written
+  // once on `:root` as `light-dark(<light>, <dark>)`, and `color-scheme` picks the value per element: the OS
+  // through `color-scheme: light dark` on the root, `[data-theme]` on any element. Its dependents need no
+  // dark copy (the pair is resolved where it's used); other modes still re-declare theirs.
+  if (lightDark) {
+    const themeValues = new Set([...byMode.keys(), ...entries.flatMap(e => (e.mode ? [e.mode] : []))].filter(isThemeMode));
+    const other = [...themeValues].filter(mode => mode !== LIGHT && mode !== "dark");
+    if (other.length) {
+      throw new Error(
+        `css adapter: colorScheme "light-dark" writes two values per colour, light and dark; the theme mode also has ${other.map(m => `"${m}"`).join(", ")}.`,
+      );
+    }
+    const responsive = new Set(entries.filter(e => e.mode !== undefined && isThemeMode(e.mode)).flatMap(e => Object.keys(e.updates)));
+    const dark = { ...(byMode.get("dark") ?? {}) };
+    const light = { ...(byMode.get(LIGHT) ?? {}) };
+    variables = { ...variables };
+    for (const name of new Set([...Object.keys(dark), ...Object.keys(light)])) {
+      if (responsive.has(name) || variables[name] === undefined) continue;
+      variables[name] = `light-dark(${light[name] ?? variables[name]}, ${dark[name] ?? variables[name]})`;
+      delete dark[name];
+      delete light[name];
+    }
+    byMode = new Map(byMode);
+    if (byMode.has("dark")) byMode.set("dark", dark);
+    if (byMode.has(LIGHT)) byMode.set(LIGHT, light);
   }
 
   // Mode order: theme values first, then other modes, each in first-use order.
@@ -265,7 +293,8 @@ const assembleVariableNodes = <TBreakpoint extends string>(
   }
 
   const plain = blockList();
-  plain.add("", ":root", variables);
+  plain.add("", ":root", lightDark ? { "color-scheme": "light dark", ...variables } : variables);
+  if (lightDark) plain.add("", modeSelector(LIGHT, options), { "color-scheme": "light" });
   for (const [selector, names] of restores) plain.add("", selector, pickVariables(variables, names));
   for (const e of entries) {
     if (e.mode) continue;
@@ -274,6 +303,7 @@ const assembleVariableNodes = <TBreakpoint extends string>(
   }
 
   const moded = blockList();
+  if (lightDark) moded.add("", modeSelector("dark", options), { "color-scheme": "dark" });
   for (const mode of modes) {
     const vars = byMode.get(mode) ?? {};
     const osMedia = isThemeMode(mode) ? MODE_MEDIA[mode] : undefined;
@@ -566,6 +596,8 @@ export type ColorsLoweringContext<TBreakpoint extends string = string> = {
   media: MediaDescriptor<TBreakpoint>;
   /** Formats a palette colour value for output (§20) — identity for `rgb`, else hex/oklch. */
   formatColor: (value: unknown) => string;
+  /** §33 — `colorScheme: "light-dark"`: a colour's dark value is written with its light one, `light-dark(l, d)`. */
+  lightDark?: boolean;
 };
 
 /**
@@ -616,7 +648,7 @@ export const deriveColorsVariableNodes = <TBreakpoint extends string = string>(
 
   const formatResponsive = (ref: Ref): string => formatColor(ref.value);
   const byMode = collectColorsModes(properties, varName, formatColor);
-  return assembleVariableNodes(variables, properties, ctx.media, nameFor, formatResponsive, byMode, ctx.modes);
+  return assembleVariableNodes(variables, properties, ctx.media, nameFor, formatResponsive, byMode, ctx.modes, ctx.lightDark);
 };
 
 /**
@@ -1934,8 +1966,10 @@ export const lowerMergedRuleSet = <TBreakpoint extends string = string>(
   // Mode buckets follow the other buckets, in the ADR 0002 order among themselves. (The flattened path
   // writes breakpoint / `has` / pseudo buckets after the states, an older order than ADR 0002's.)
   const buckets = [
-    ...merged.responsive.filter(e => e.mode === undefined),
-    ...orderStateOverrides(merged.responsive.filter(e => e.mode !== undefined)),
+    ...merged.responsive.filter(e => e.mode === undefined && e.env === undefined),
+    ...orderStateOverrides(merged.responsive.filter(e => e.mode !== undefined && e.env === undefined)),
+    // §33 — `motion-reduce` / `motion-safe` last, inside their media query.
+    ...orderStateOverrides(merged.responsive.filter(e => e.env !== undefined)),
   ];
   for (const entry of buckets) {
     // A viewport bucket → `@media`; a container bucket (§10.5) → `@container` (carried on the same
@@ -1955,9 +1989,11 @@ export const lowerMergedRuleSet = <TBreakpoint extends string = string>(
     if (conditioned && !atRule) continue;
     const declarations = declarationsFromRefs(entry.declarations, pathToVar);
     if (!declarations.length) continue;
+    const env = entry.env ? ENV_MEDIA[entry.env] : undefined;
+    const prelude = env ? (atRule ? combineMedia(atRule, env) : env) : atRule;
     // One rule per suffix: a vendor pseudo-element family (`range-thumb`) is written as separate rules.
     for (const stateSelector of conditionSuffixes(entry, modes) ?? [""]) {
-      nodes.push({ kind: "rule", selector: `${selector}${stateSelector}`, ...(atRule ? { media: atRule } : {}), declarations });
+      nodes.push({ kind: "rule", selector: `${selector}${stateSelector}`, ...(prelude ? { media: prelude } : {}), declarations });
     }
   }
 

@@ -13,7 +13,7 @@ import { mergeComponentRuleSet } from "@theme-registry/refract";
 import { toHexColor, toOklchColor } from "@theme-registry/refract/color-math";
 import type { AdapterSpec, PreviewDescriptor, RenderContext, ThemeAdapter, UsageRecipe } from "@theme-registry/refract";
 import { defineAdapter } from "@theme-registry/refract";
-import { FORCED_COLORS_QUERY, forcedColorsFix, isForcedColorsFocus, modeAttribute, THEME_MODE, withinRecipes } from "@theme-registry/refract/adapter-kit";
+import { FORCED_COLORS_QUERY, forcedColorsFix, isForcedColorsFocus, modeAttribute, THEME_MODE, trimComponents, withinRecipes } from "@theme-registry/refract/adapter-kit";
 import type { CssDeclaration, CssKeyframesNode, CssNode, CssRuleNode, CssVariablesNode } from "./nodes";
 import {
   deriveColorsVariableNodes,
@@ -49,6 +49,7 @@ import {
 import { resolveNaming, createNamer, sanitizeIdentifierSegment } from "./naming";
 import type { NamingOverrides } from "./naming";
 import { shareVariantBases } from "./shareBases";
+import { minifyCss } from "./minify";
 import {
   renderToCssString,
   renderVariablesCss,
@@ -127,6 +128,21 @@ export type CssAdapterOptions = {
    */
   shareVariantBase?: boolean;
   /**
+   * §33 — write the CSS without the whitespace and comments a browser doesn't need (`/*!` comments stay).
+   * Values are never rewritten. Every output: the runtime `css` / `variablesCss` / `recipesCss` and every
+   * emitted file. Off by default.
+   */
+  minify?: boolean;
+  /**
+   * §33 — `"light-dark"`: each colour the theme mode re-values is written once, as `light-dark(<light>,
+   * <dark>)`, with `color-scheme: light dark` on `:root` and `color-scheme: dark` / `light` under
+   * `[data-theme]`: the OS preference and the attribute pick the value, on any element, with no repeated
+   * dark blocks. The theme mode must be exactly `light` and `dark`; other modes stay attribute blocks.
+   * `color-scheme` also gives form controls and scrollbars their dark look. Baseline 2024 (Chrome 123,
+   * Firefox 120, Safari 17.5). Default: the dark blocks.
+   */
+  colorScheme?: "blocks" | "light-dark";
+  /**
    * General modes — an optional prefix for the mode attributes, against clashes with other `data-`
    * attributes: `"df"` → `[data-df-size="sm"]`, and `[data-df-theme="dark"]` for the theme mode. Off by
    * default (`data-theme`, `data-size`). Give every adapter of a theme the same prefix; the guide prints
@@ -140,6 +156,24 @@ export type CssAdapterOptions = {
  * full document when the `reducedMotion` option is on.
  */
 /** `layer: { name, order }` — the layer, plus the order statement written first in every file. */
+/** What the CSS adapter adds to the theme (§33): `createTheme(raw, { adapter: createCssAdapter() }).css`. */
+export type CssThemeExtension = {
+  readonly media: RenderContext["media"];
+  /** One recipe's own CSS: its base, states and breakpoint rules. */
+  readonly renderRecipe: (subsystem: string, group: string, variant: string) => string;
+  /** The class string for markup (a component's class list joined), or `undefined` for an unknown address. */
+  readonly getClass: (subsystem: string, group: string, variant: string) => string | undefined;
+  /** The custom property a token path writes (`--df-colors-accent`), or `undefined`. */
+  readonly varName: (path: string) => string | undefined;
+  /** The whole stylesheet: variables, rules, utilities. */
+  readonly css: string;
+  readonly variablesCss: string;
+  readonly recipesCss: string;
+  readonly nodes: CssNode[];
+  /** subsystem → group → variant → class (a component's `{ className, classList }`). */
+  readonly classes: Record<string, Record<string, Record<string, unknown>>>;
+};
+
 export type CssLayerOption = { readonly name: string; readonly order?: readonly string[] };
 
 const LAYER_NAME = /^[A-Za-z_-][\w-]*(\.[A-Za-z_-][\w-]*)*$/;
@@ -311,7 +345,7 @@ export const scopeRuleSelector = (list: string, S: string): string =>
     })
     .join(", ");
 
-export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<string> => {
+export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<string, CssThemeExtension> => {
   if (options.modePrefix !== undefined && !/^[a-z][a-z0-9-]*$/.test(options.modePrefix)) {
     throw new Error(`css adapter: modePrefix "${options.modePrefix}" must be lowercase letters, digits and hyphens (it becomes data-${options.modePrefix}-<mode>).`);
   }
@@ -340,6 +374,10 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
       // in place of the raw `varToken`; `namer.className` mints every recipe + container-context class.
       const namer = createNamer(naming, options.naming);
       const varName = namer.variableName;
+      // §33 — `trimComponents`: only the components whose classes `content` / `keep` name.
+      if (ctx.trimComponents && ctx.keepClass) {
+        model = trimComponents(model, ctx.keepClass, (group, variant) => namer.className("recipe", "components", group, variant));
+      }
 
       // §20: palette-colour output format. `rgb` (default) passes the Model's canonical value
       // through unchanged; `hex` / `oklch` re-serialize the same colour for the emitted CSS vars.
@@ -389,7 +427,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
         const props = propsOf(colors);
         const pathToVar = buildColorsPathToVar(props, varName);
         Object.assign(globalPathToVar, pathToVar);
-        const variableNodes = deriveColorsVariableNodes(props, { varName, media, formatColor, modes });
+        const variableNodes = deriveColorsVariableNodes(props, { varName, media, formatColor, modes, lightDark: options.colorScheme === "light-dark" });
         const { recipeNodes, selectors } = lowerRecipes("colors", colors.ruleSets ?? {}, pathToVar);
         lowered.colors = { variableNodes, recipeNodes, selectors };
       }
@@ -641,6 +679,17 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
           const sub = lowered[key];
           if (!sub) continue;
           nodes.push(...sub.variableNodes, ...sub.recipeNodes);
+        }
+        // §33 — with the blanket `reducedMotion` rule (`* { … !important }`), a recipe's or utility's own
+        // `motion-reduce` declarations are `!important` too, so its calmer form wins over the blanket one.
+        if (reducedMotion) {
+          for (const node of nodes) {
+            if (node.kind !== "rule" || !node.media?.includes("(prefers-reduced-motion: reduce)")) continue;
+            for (const decl of node.declarations) {
+              if (typeof decl.value === "string" && !decl.value.endsWith("!important")) decl.value = `${decl.value} !important`;
+              else if (typeof decl.value === "number") decl.value = `${decl.value} !important`;
+            }
+          }
         }
         enrichDeclarationsWithRefs(nodes);
         return scope ? scopedNodes(nodes) : nodes;
@@ -934,7 +983,21 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
         return renderCss(nodes);
       };
 
-      return {
+      // §33 — `minify`: every CSS string this adapter hands out.
+      const min = (css: string): string => (options.minify ? minifyCss(css) : css);
+      const withMinify = <T extends { emit?: (...args: never[]) => { files: Record<string, string> } }>(bound: T): T => {
+        if (!options.minify || !bound.emit) return bound;
+        const emit = bound.emit;
+        return {
+          ...bound,
+          emit: (...args: never[]) => {
+            const out = emit(...args);
+            return { ...out, files: Object.fromEntries(Object.entries(out.files).map(([name, text]) => [name, name.endsWith(".css") ? minifyCss(text) : text])) };
+          },
+        };
+      };
+
+      return withMinify({
         colorFormat,
         recipeName(subsystem, group, variant) {
           return (selectorFor(subsystem, group, variant) ?? "").replace(/^\./, "");
@@ -1136,7 +1199,7 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
             media,
             // Per-recipe delivery helper: `theme.renderRecipe(subsystem, group, variant)` → that one
             // recipe's own CSS (base + its state/breakpoint rules). Bound to the model/ctx already.
-            renderRecipe,
+            renderRecipe: (subsystem: string, group: string, variant: string) => min(renderRecipe(subsystem, group, variant)),
             // Class-name accessor: `theme.getClass(subsystem, group, variant)` → the class string you
             // drop into markup (composition classes joined for `components`). Mirrors `theme.classes`.
             getClass,
@@ -1145,13 +1208,13 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
             // that mints no variable. The most useful question a CSS consumer/agent can ask a token path.
             varName: (path: string): string | undefined => globalPathToVar[path],
             get css() {
-              return renderDoc(collectNodes());
+              return min(renderDoc(collectNodes()));
             },
             get variablesCss() {
-              return renderVariablesCss(collectNodes());
+              return min(renderVariablesCss(collectNodes()));
             },
             get recipesCss() {
-              return renderRulesCss(collectNodes());
+              return min(renderRulesCss(collectNodes()));
             },
             get nodes() {
               return collectNodes();
@@ -1418,6 +1481,11 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
                   }
                 }
 
+                // §33 — `light-dark()` values need the `color-scheme` that picks them.
+                if (written.has("color-scheme") && !referencedVars.has("color-scheme")) {
+                  referencedVars.add("color-scheme");
+                  orderedVarNames.unshift("color-scheme");
+                }
                 const baseValueMap = buildVariableValueMap(variableNodes);
                 const baseVars: Record<string, string> = {};
                 for (const name of orderedVarNames) {
@@ -1516,9 +1584,9 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
 
           throw new Error(`css adapter: emit mode '${type}' not yet implemented`);
         },
-      };
+      });
     },
   };
 
-  return defineAdapter(spec);
+  return defineAdapter<string, CssThemeExtension>(spec);
 };

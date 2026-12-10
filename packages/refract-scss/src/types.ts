@@ -44,6 +44,11 @@ export type ScssAdapterOptions = {
    */
   shareVariantBase?: boolean;
   /**
+   * §33 — `"light-dark"`: the CSS adapter's option. A colour the theme mode re-values is a custom property
+   * written once as `light-dark(<light>, <dark>)`, with `color-scheme` on the root and under `[data-theme]`.
+   */
+  colorScheme?: "blocks" | "light-dark";
+  /**
    * General modes — an optional prefix for the mode attributes in recipe / globals mode rules: `"df"` →
    * `&[data-df-size="sm"]`. Give every adapter of a theme the same prefix. Default none (`data-size`).
    */

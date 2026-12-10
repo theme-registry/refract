@@ -36,6 +36,12 @@ type Fragment =
   | { ref: string }
   | { modeRef: { mode: string; path: string } };
 
+const ENV_MEDIA: Record<string, string> = {
+  print: "@media print",
+  "motion-reduce": "@media (prefers-reduced-motion: reduce)",
+  "motion-safe": "@media (prefers-reduced-motion: no-preference)",
+};
+
 type RecipeNode =
   | { type: "decl"; property: string; value: Fragment[] }
   /** A nested selector block (`&:hover`, `[data-theme="dark"] &`) — arrow-form value reads. */
@@ -196,8 +202,10 @@ export const buildRecipeIR = (ruleSet: RuleSet, ctx: RecipeContext): RecipeNode[
     if (!children.length) continue;
     // One block per suffix: a vendor pseudo-element family (`range-thumb`) is written as separate
     // rules, since one unknown selector in a group drops the whole rule.
-    for (const stateSelector of conditionSuffixes(override, ctx.modes) ?? []) {
-      const block: RecipeNode = { type: "block", selector: `&${stateSelector}`, children };
+    for (const stateSelector of conditionSuffixes(override, ctx.modes) ?? (override.env ? [""] : [])) {
+      let block: RecipeNode = { type: "block", selector: `&${stateSelector}`, children };
+      // §33 — `motion-reduce` / `motion-safe`: a nested `@media` block (styled-components nests at-rules).
+      if (override.env) block = { type: "block", selector: ENV_MEDIA[override.env], children: stateSelector ? [block] : children };
       if (override.breakpoint) {
         nodes.push({
           type: "media",
@@ -223,7 +231,7 @@ export const buildRecipeIR = (ruleSet: RuleSet, ctx: RecipeContext): RecipeNode[
       };
       const build = (restore: boolean): RecipeNode[] => {
         const out = [...pick(ruleSet.declarations, restore)];
-        for (const override of orderStateOverrides(stateOverrides)) {
+        for (const override of orderStateOverrides(stateOverrides.filter(o => !o.env))) {
           const children = pick(override.declarations, restore);
           if (!children.length) continue;
           for (const stateSelector of conditionSuffixes(override, ctx.modes) ?? []) out.push({ type: "block", selector: `&${stateSelector}`, children });

@@ -14,6 +14,7 @@ import type { ThemeModel } from "./model";
 import type {
   AdapterSpec,
   ThemeAdapter,
+  NoExtension,
   BoundAdapter,
   RenderContext,
   UsageDescriptor,
@@ -44,7 +45,7 @@ export function eachRuleSet(model: ThemeModel): Array<{ subsystem: string; group
  *   required render primitives (and any optional overrides).
  * @returns a full adapter whose `bind(model, ctx)` yields a complete `BoundAdapter`.
  */
-export function defineAdapter<TUnit>(spec: AdapterSpec<TUnit>): ThemeAdapter<TUnit> {
+export function defineAdapter<TUnit, TExtension extends object = NoExtension>(spec: AdapterSpec<TUnit>): ThemeAdapter<TUnit, TExtension> {
   return {
     name: spec.name,
     version: spec.version,

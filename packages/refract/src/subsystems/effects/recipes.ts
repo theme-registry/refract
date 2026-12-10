@@ -21,6 +21,7 @@ const RESERVED_KEYS: ReadonlySet<string> = new Set([
   "breakpoint",
   "query",
   "state",
+  "env",
   "variant",
   "target",
   "orientation",
@@ -60,7 +61,7 @@ export const interpretEffectsRecipeVariant = (
   const base = interpretProps(variant.base);
 
   const responsive: InterpretedRecipeOverride<string>[] = variant.responsive.map(entry => {
-    const { breakpoint, query, state, variant: swap, target, orientation, container, size, mode, ...rawDecls } =
+    const { breakpoint, query, state, variant: swap, target, orientation, container, size, mode, env, ...rawDecls } =
       entry as EffectsRecipeProps & {
         breakpoint?: string;
         query?: "min" | "max" | "exact";
@@ -71,6 +72,7 @@ export const interpretEffectsRecipeVariant = (
         container?: string;
         size?: string;
         mode?: string | readonly string[];
+        env?: "motion-reduce" | "motion-safe";
       };
 
     const inherited = swap ? { ...ctx.resolveRecipeVariant(swap).base } : {};
@@ -90,6 +92,7 @@ export const interpretEffectsRecipeVariant = (
     }
     if (state) override.state = state;
     if (mode !== undefined) override.mode = mode; // a mode condition on the element (`[data-size="sm"]`)
+    if (env !== undefined) override.env = env; // §33 — inside `@media (prefers-reduced-motion: …)`
     if (target) override.target = target; // dec.8 — scope onto the `<item>-<target>` sibling
     if (orientation) override.orientation = orientation;
     return override;

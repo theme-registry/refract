@@ -12,7 +12,7 @@
 import { RefractError } from "./core/errors";
 import { collectWithin } from "./core/within";
 import { orderStateOverrides } from "./core/states";
-import type { GradientLayer, RuleSetGroup, RuleSetOverride, ShadowLayer, StructuredValue, TransitionPart } from "./core/model";
+import type { GradientLayer, RuleSetGroup, RuleSetOverride, ShadowLayer, StructuredValue, ThemeModel, TransitionPart } from "./core/model";
 
 /** Kebab/underscore-safe identifier segment. */
 export const sanitizeSegment = (segment: string): string =>
@@ -406,4 +406,34 @@ export const forcedColorsFix = (selector: string, decls: readonly ForcedColorsIn
     { property: "outline", value: "1px solid transparent" },
     { property: "outline-offset", value: "-1px" },
   ];
+};
+
+/**
+ * §33 — `trimComponents`: the Model with only the components (recipe groups, whole) that have a variant
+ * whose class `keep` keeps (`nameOf` gives a variant's class). A kept component's `within` rule naming a
+ * dropped one (`components:<group>.…`) goes too: that owner is never on the page.
+ */
+export const trimComponents = (
+  model: ThemeModel,
+  keep: (name: string) => boolean,
+  nameOf: (group: string, variant: string) => string,
+): ThemeModel => {
+  const components = model.subsystems.components;
+  if (!components?.ruleSets) return model;
+  const kept = new Set(
+    Object.entries(components.ruleSets)
+      .filter(([group, variants]) => Object.keys(variants).some(variant => keep(nameOf(group, variant))))
+      .map(([group]) => group),
+  );
+  const ownerKept = (override: RuleSetOverride): boolean => {
+    const owner = override.within?.startsWith("components:") ? override.within.slice("components:".length).split(".")[0] : undefined;
+    return owner === undefined || kept.has(owner);
+  };
+  const ruleSets: Record<string, RuleSetGroup> = {};
+  for (const group of kept) {
+    ruleSets[group] = Object.fromEntries(
+      Object.entries(components.ruleSets[group]).map(([variant, ruleSet]) => [variant, { ...ruleSet, overrides: ruleSet.overrides.filter(ownerKept) }]),
+    );
+  }
+  return { ...model, subsystems: { ...model.subsystems, components: { ...components, ruleSets } } };
 };

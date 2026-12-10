@@ -68,6 +68,9 @@ Options are passed when constructing the adapter, never as CLI flags. The common
   only), `reducedMotion: true` (append a `prefers-reduced-motion` reduce block in the file with the
   animations; not with `components` emit), `forcedColors: true` (append a `@media (forced-colors: active)`
   block for Windows High Contrast, derived from the recipes; also on SCSS and styled-components),
+  `minify: true` (CSS: no whitespace or comments, values untouched), `colorScheme: "light-dark"` (CSS and
+  SCSS: each colour the theme mode changes written once as `light-dark(<light>, <dark>)`, `color-scheme` on the
+  root and under `[data-theme]`; the theme mode must be exactly light + dark; Baseline 2024),
   `shareVariantBase: true` (CSS and SCSS: the declarations a component's consecutive variants share,
   written once under a selector list; `components` emit files keep whole rules). All off
   by default (byte-identical). `modePrefix` (all CSS-family

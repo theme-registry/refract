@@ -67,6 +67,11 @@ export interface EmitTarget {
   readonly content?: readonly string[];
   /** Utility class names to keep whatever `content` finds (classes built at run time). */
   readonly keep?: readonly string[];
+  /**
+   * §33 — `content` / `keep` trim the components too: a component is written (whole: every variant, state
+   * and mode) only when one of its classes appears in them. Off by default: every component is written.
+   */
+  readonly trimComponents?: boolean;
 }
 
 /** The `theme.config` shape: the raw theme + one or more emit targets. */

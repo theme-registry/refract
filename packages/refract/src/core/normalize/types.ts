@@ -242,6 +242,8 @@ export type RecipeResponsiveOverride<
   container?: string;
   /** The size-name in that container's threshold scale (used with `container`, like `breakpoint`). */
   size?: string;
+  /** §33 — a media condition: `state: "motion-reduce"` / `"motion-safe"` (the utilities' names). */
+  env?: "motion-reduce" | "motion-safe";
 } & Partial<TProps>;
 
 /**
