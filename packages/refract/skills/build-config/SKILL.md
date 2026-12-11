@@ -33,7 +33,9 @@ export default defineConfig({
 });
 ```
 
-`ThemeConfig` = `{ raw, parent?, scope?, targets, media?, units?, baseFontSize? }`. `raw` can also be the path of a
+`ThemeConfig` = `{ raw, parent?, scope?, targets, media?, units?, baseFontSize?, types? }`. **`types`** (0.1.63) writes
+the theme's token paths to a `.d.ts` (`types: "src/theme-paths.d.ts"`, relative to the config); with it in the
+`tsconfig`, `ref()` only accepts those paths, with completion — rebuild after adding a token. `raw` can also be the path of a
 Refract DTCG profile file, relative to the config — `raw: "./tokens/resolver.json"` (or a
 `.tokens.json`) — and every command reads it (see **dtcg-import**). **`parent`** makes the theme a
 child: `raw` holds only the changes, merged over the parent to any depth (`null` removes; see

@@ -11,6 +11,7 @@
  * `--target` is only allowed when the config has exactly one target (otherwise it is ambiguous).
  * Per-target `helpers` are always honored.
  */
+import { writeTokenPathTypes } from "./tokenTypes";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import type { RawTheme } from "../core/rawTheme";
 import { loadConfig, type EmitTarget } from "./config";
@@ -60,6 +61,8 @@ export interface BuildTargetSummary {
 export interface BuildResult {
   readonly configPath: string;
   readonly targets: BuildTargetSummary[];
+  /** The token-paths `.d.ts` written, when the config sets `types` (§42). */
+  readonly types?: string;
 }
 
 /** Select the target(s) to build. `--target` matches by name, then numeric index, then outDir. */
@@ -194,5 +197,13 @@ export async function runBuild(options: BuildOptions = {}): Promise<BuildResult>
     }
   }
 
-  return { configPath: path, targets: summaries };
+  // §42 — the theme's token paths for `ref()`, once per build (not per target: they don't depend on one).
+  let types: string | undefined;
+  if (config.types !== undefined) {
+    types = isAbsolute(config.types) ? config.types : resolve(configDir, config.types);
+    const opts = { adapter: createNoopAdapter(), media: config.media, units: config.units, baseFontSize: config.baseFontSize };
+    writeTokenPathTypes(types, await withRemovedNote(removed, async () => createTheme(config.raw, opts)));
+  }
+
+  return { configPath: path, targets: summaries, ...(types !== undefined ? { types } : {}) };
 }

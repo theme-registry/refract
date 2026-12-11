@@ -148,6 +148,41 @@ A `ref()` at a token that doesn't exist fails loud at build time; a bare literal
 validated. (The two contexts are deliberate: name a token where you're composing tokens,
 write a value where you're writing CSS.)
 
+### Checking paths when you type them
+
+Since 0.1.63, `tsc` can catch a mistyped path before the build does. There are two ways; use either or
+both.
+
+**`defineTheme`**: wrap the theme literal instead of writing `satisfies RawTheme`. Every `ref("…")` and
+`{ ref: "…" }` that starts with a subsystem name must be a path the theme has, and every component
+composition field (`colors: "solid.primary"`) must name a recipe the theme defines. A wrong one fails on
+its own line:
+
+```ts
+import { defineTheme, ref } from "@theme-registry/refract";
+
+export const raw = defineTheme({
+  colors: { brand: "#3366ff" },
+  components: { recipes: { button: { primary: { css: { color: ref("colors.brnd") } } } } },
+  //  error: Type '{ ref: "colors.brnd"; }' is not assignable to type '{ ref: "Unknown token path \"colors.brnd\""; }'.
+});
+```
+
+The paths are worked out from the literal, generated ones included (tones, steps, harmonies, scale
+steps, `text` and other extras, keyframes). Where the build decides at run time, the type accepts a
+little more than the build does, never less, so the build stays the final check. A path that is only
+a `string` (computed, passed in) isn't checked. A bare colour declaration (`background: "brand"` in a
+colour recipe) isn't checked yet.
+
+**Generated paths**: set `types` in `theme.config` and `refract build` writes the theme's paths into a
+`.d.ts`. Include it in your `tsconfig`, and `ref()` then accepts only those paths, anywhere in the
+project, with completion in the editor. It's exact, but rebuild after adding a token. One `types` file
+per project: two themes' files would add up.
+
+```ts
+export default defineConfig({ raw, types: "src/theme-paths.d.ts", targets: [/* … */] });
+```
+
 **Aliases.** As a property value, a variant, a mode value or a responsive `base`, a `{ ref }` with no
 `modifiers` makes the value an alias: it *is* that token.
 
@@ -1513,7 +1548,7 @@ extensionless `import { raw } from "./theme.raw"` resolves:
 ```ts
 // theme.raw.ts
 import type { RawTheme } from "@theme-registry/refract/build";
-export const raw = { /* … */ } satisfies RawTheme;
+export const raw = { /* … */ } satisfies RawTheme;   // or defineTheme({ … }), which also checks paths
 
 // theme.config.ts
 import { defineConfig } from "@theme-registry/refract/build";
