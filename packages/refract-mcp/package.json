@@ -2,6 +2,17 @@
   "name": "@theme-registry/refract-mcp",
   "version": "0.1.56",
   "description": "Model Context Protocol server for refract — query + validate a project's theme from an AI agent.",
+  "keywords": [
+    "refract",
+    "design-tokens",
+    "design-system",
+    "theming",
+    "theme",
+    "mcp",
+    "model-context-protocol",
+    "ai",
+    "agent"
+  ],
   "author": {
     "name": "Petyo Stoyanov",
     "email": "petyosv@gmail.com"

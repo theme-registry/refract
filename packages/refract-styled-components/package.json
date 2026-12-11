@@ -2,6 +2,17 @@
   "name": "@theme-registry/refract-styled-components",
   "version": "0.1.56",
   "description": "The styled-components output adapter for @theme-registry/refract — emits TS/JS theme modules (literal theme object + tree-shakeable css recipes + GlobalStyle).",
+  "keywords": [
+    "refract",
+    "design-tokens",
+    "design-system",
+    "theming",
+    "theme",
+    "styled-components",
+    "css-in-js",
+    "react",
+    "refract-adapter"
+  ],
   "author": {
     "name": "Petyo Stoyanov",
     "email": "petyosv@gmail.com"

@@ -2,6 +2,16 @@
   "name": "@theme-registry/refract-scss",
   "version": "0.1.56",
   "description": "The SCSS output adapter for @theme-registry/refract — lowers a ThemeModel to SCSS variables + mixins.",
+  "keywords": [
+    "refract",
+    "design-tokens",
+    "design-system",
+    "theming",
+    "theme",
+    "scss",
+    "sass",
+    "refract-adapter"
+  ],
   "author": {
     "name": "Petyo Stoyanov",
     "email": "petyosv@gmail.com"

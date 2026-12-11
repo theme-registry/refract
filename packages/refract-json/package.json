@@ -2,6 +2,15 @@
   "name": "@theme-registry/refract-json",
   "version": "0.1.56",
   "description": "The JSON output adapter for @theme-registry/refract — lowers a ThemeModel to a structured JSON document.",
+  "keywords": [
+    "refract",
+    "design-tokens",
+    "design-system",
+    "theming",
+    "theme",
+    "json",
+    "refract-adapter"
+  ],
   "author": {
     "name": "Petyo Stoyanov",
     "email": "petyosv@gmail.com"

@@ -2,6 +2,17 @@
   "name": "@theme-registry/refract-css",
   "version": "0.1.56",
   "description": "The CSS output adapter for @theme-registry/refract — lowers a ThemeModel to CSS custom properties + class rules.",
+  "keywords": [
+    "refract",
+    "design-tokens",
+    "design-system",
+    "theming",
+    "theme",
+    "css",
+    "css-variables",
+    "custom-properties",
+    "refract-adapter"
+  ],
   "author": {
     "name": "Petyo Stoyanov",
     "email": "petyosv@gmail.com"
