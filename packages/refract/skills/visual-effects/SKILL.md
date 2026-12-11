@@ -88,7 +88,8 @@ borders: {
 ```
 
 Reserved `recipes` (BordersRecipeProps): `as` (`"border"` default | `"outline"`) and `side`
-(`top`/`right`/`bottom`/`left`, border only) are **modifiers** that route each aspect to its
+(`top`/`right`/`bottom`/`left`, or since 0.1.62 the logical `start`/`end` → `border-inline-start/end-*`,
+flipping in RTL, and `inline`/`block` → both edges of an axis; border only) are **modifiers** that route each aspect to its
 longhand. The geometry aspects `width` / `style` / `offset` / `radius` name a **variant** of the
 matching property by bare name (`"thick"` → `borders.width.thick`). `color` is a **value-level
 `colors.*` ref** (`"colors.primary"`), never a borders token.

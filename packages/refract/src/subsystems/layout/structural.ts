@@ -363,10 +363,9 @@ export const buildContainer = (
     const declarations: Record<string, Ref> = {
       "box-sizing": literal("border-box"),
       width: literal("100%"),
-      "margin-left": literal("auto"),
-      "margin-right": literal("auto"),
-      "padding-left": configRef(insetKey),
-      "padding-right": configRef(insetKey),
+      // §40 — logical shorthands (0.1.62): the same look LTR or RTL, and right in vertical writing modes.
+      "margin-inline": literal("auto"),
+      "padding-inline": configRef(insetKey),
     };
     if (gutterRef) declarations["gap"] = configRef(gutterKey);
     if (direction) {
@@ -443,8 +442,7 @@ export const buildContainer = (
     if (entry.justify) declarations["justify-content"] = literal(entry.justify as string);
     if (entry.inset) {
       const insetKey = target ? `container--${target}--inset` : "container--inset";
-      declarations["padding-left"] = configRef(insetKey);
-      declarations["padding-right"] = configRef(insetKey);
+      declarations["padding-inline"] = configRef(insetKey);
     }
     if (entry.gutter) {
       const gutterKey = target ? `container--${target}--gutter` : "container--gutter";

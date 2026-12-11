@@ -780,10 +780,8 @@ exports[`golden output — current-behavior baseline > layout > css 1`] = `
 .dt-layout-container-full {
   box-sizing: border-box;
   width: 100%;
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: var(--dt-layout-container-full-inset);
-  padding-right: var(--dt-layout-container-full-inset);
+  margin-inline: auto;
+  padding-inline: var(--dt-layout-container-full-inset);
   gap: var(--dt-layout-container-full-gutter);
   display: flex;
   flex-direction: column;
@@ -792,10 +790,8 @@ exports[`golden output — current-behavior baseline > layout > css 1`] = `
 .dt-layout-container-wide {
   box-sizing: border-box;
   width: 100%;
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: var(--dt-layout-container-wide-inset);
-  padding-right: var(--dt-layout-container-wide-inset);
+  margin-inline: auto;
+  padding-inline: var(--dt-layout-container-wide-inset);
   gap: var(--dt-layout-container-wide-gutter);
   display: flex;
   flex-direction: column;
@@ -805,10 +801,8 @@ exports[`golden output — current-behavior baseline > layout > css 1`] = `
 .dt-layout-container-narrow {
   box-sizing: border-box;
   width: 100%;
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: var(--dt-layout-container-narrow-inset);
-  padding-right: var(--dt-layout-container-narrow-inset);
+  margin-inline: auto;
+  padding-inline: var(--dt-layout-container-narrow-inset);
   gap: var(--dt-layout-container-narrow-gutter);
   display: flex;
   flex-direction: column;
@@ -818,10 +812,8 @@ exports[`golden output — current-behavior baseline > layout > css 1`] = `
 .dt-layout-container {
   box-sizing: border-box;
   width: 100%;
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: var(--dt-layout-container-inset);
-  padding-right: var(--dt-layout-container-inset);
+  margin-inline: auto;
+  padding-inline: var(--dt-layout-container-inset);
   gap: var(--dt-layout-container-gutter);
   display: flex;
   flex-direction: column;
@@ -877,17 +869,13 @@ exports[`golden output — current-behavior baseline > layout > css 1`] = `
 }
 
 .dt-layout-section-block {
-  padding-top: var(--dt-layout-spacing-compact);
-  padding-bottom: var(--dt-layout-spacing-compact);
-  padding-left: var(--dt-layout-spacing-relaxed);
-  padding-right: var(--dt-layout-spacing-relaxed);
+  padding-block: var(--dt-layout-spacing-compact);
+  padding-inline: var(--dt-layout-spacing-relaxed);
 }
 
 .dt-layout-section-hero {
-  padding-top: var(--dt-layout-spacing-relaxed);
-  padding-bottom: var(--dt-layout-spacing-relaxed);
-  padding-left: var(--dt-layout-spacing-relaxed);
-  padding-right: var(--dt-layout-spacing-relaxed);
+  padding-block: var(--dt-layout-spacing-relaxed);
+  padding-inline: var(--dt-layout-spacing-relaxed);
 }"
 `;
 
@@ -1629,10 +1617,8 @@ exports[`golden output — current-behavior baseline > layout > css · inline 1`
 .dt-layout-container-full {
   box-sizing: border-box;
   width: 100%;
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: 16px;
-  padding-right: 16px;
+  margin-inline: auto;
+  padding-inline: 16px;
   gap: 16px;
   display: flex;
   flex-direction: column;
@@ -1641,10 +1627,8 @@ exports[`golden output — current-behavior baseline > layout > css · inline 1`
 .dt-layout-container-wide {
   box-sizing: border-box;
   width: 100%;
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: 32px;
-  padding-right: 32px;
+  margin-inline: auto;
+  padding-inline: 32px;
   gap: 16px;
   display: flex;
   flex-direction: column;
@@ -1654,10 +1638,8 @@ exports[`golden output — current-behavior baseline > layout > css · inline 1`
 .dt-layout-container-narrow {
   box-sizing: border-box;
   width: 100%;
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: 16px;
-  padding-right: 16px;
+  margin-inline: auto;
+  padding-inline: 16px;
   gap: 16px;
   display: flex;
   flex-direction: column;
@@ -1667,10 +1649,8 @@ exports[`golden output — current-behavior baseline > layout > css · inline 1`
 .dt-layout-container {
   box-sizing: border-box;
   width: 100%;
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: 16px;
-  padding-right: 16px;
+  margin-inline: auto;
+  padding-inline: 16px;
   gap: 16px;
   display: flex;
   flex-direction: column;
@@ -1726,17 +1706,13 @@ exports[`golden output — current-behavior baseline > layout > css · inline 1`
 }
 
 .dt-layout-section-block {
-  padding-top: 8px;
-  padding-bottom: 8px;
-  padding-left: 32px;
-  padding-right: 32px;
+  padding-block: 8px;
+  padding-inline: 32px;
 }
 
 .dt-layout-section-hero {
-  padding-top: 32px;
-  padding-bottom: 32px;
-  padding-left: 32px;
-  padding-right: 32px;
+  padding-block: 32px;
+  padding-inline: 32px;
 }"
 `;
 
@@ -2520,10 +2496,8 @@ exports[`golden output — current-behavior baseline > layout > css · prefixed 
 .mfe-layout-container-full {
   box-sizing: border-box;
   width: 100%;
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: var(--mfe-layout-container-full-inset);
-  padding-right: var(--mfe-layout-container-full-inset);
+  margin-inline: auto;
+  padding-inline: var(--mfe-layout-container-full-inset);
   gap: var(--mfe-layout-container-full-gutter);
   display: flex;
   flex-direction: column;
@@ -2532,10 +2506,8 @@ exports[`golden output — current-behavior baseline > layout > css · prefixed 
 .mfe-layout-container-wide {
   box-sizing: border-box;
   width: 100%;
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: var(--mfe-layout-container-wide-inset);
-  padding-right: var(--mfe-layout-container-wide-inset);
+  margin-inline: auto;
+  padding-inline: var(--mfe-layout-container-wide-inset);
   gap: var(--mfe-layout-container-wide-gutter);
   display: flex;
   flex-direction: column;
@@ -2545,10 +2517,8 @@ exports[`golden output — current-behavior baseline > layout > css · prefixed 
 .mfe-layout-container-narrow {
   box-sizing: border-box;
   width: 100%;
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: var(--mfe-layout-container-narrow-inset);
-  padding-right: var(--mfe-layout-container-narrow-inset);
+  margin-inline: auto;
+  padding-inline: var(--mfe-layout-container-narrow-inset);
   gap: var(--mfe-layout-container-narrow-gutter);
   display: flex;
   flex-direction: column;
@@ -2558,10 +2528,8 @@ exports[`golden output — current-behavior baseline > layout > css · prefixed 
 .mfe-layout-container {
   box-sizing: border-box;
   width: 100%;
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: var(--mfe-layout-container-inset);
-  padding-right: var(--mfe-layout-container-inset);
+  margin-inline: auto;
+  padding-inline: var(--mfe-layout-container-inset);
   gap: var(--mfe-layout-container-gutter);
   display: flex;
   flex-direction: column;
@@ -2617,17 +2585,13 @@ exports[`golden output — current-behavior baseline > layout > css · prefixed 
 }
 
 .mfe-layout-section-block {
-  padding-top: var(--mfe-layout-spacing-compact);
-  padding-bottom: var(--mfe-layout-spacing-compact);
-  padding-left: var(--mfe-layout-spacing-relaxed);
-  padding-right: var(--mfe-layout-spacing-relaxed);
+  padding-block: var(--mfe-layout-spacing-compact);
+  padding-inline: var(--mfe-layout-spacing-relaxed);
 }
 
 .mfe-layout-section-hero {
-  padding-top: var(--mfe-layout-spacing-relaxed);
-  padding-bottom: var(--mfe-layout-spacing-relaxed);
-  padding-left: var(--mfe-layout-spacing-relaxed);
-  padding-right: var(--mfe-layout-spacing-relaxed);
+  padding-block: var(--mfe-layout-spacing-relaxed);
+  padding-inline: var(--mfe-layout-spacing-relaxed);
 }"
 `;
 
@@ -4179,21 +4143,11 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
         "value": "100%",
       },
       {
-        "property": "margin-left",
+        "property": "margin-inline",
         "value": "auto",
       },
       {
-        "property": "margin-right",
-        "value": "auto",
-      },
-      {
-        "property": "padding-left",
-        "ref": "--dt-layout-container-full-inset",
-        "resolved": "16px",
-        "value": "var(--dt-layout-container-full-inset)",
-      },
-      {
-        "property": "padding-right",
+        "property": "padding-inline",
         "ref": "--dt-layout-container-full-inset",
         "resolved": "16px",
         "value": "var(--dt-layout-container-full-inset)",
@@ -4227,21 +4181,11 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
         "value": "100%",
       },
       {
-        "property": "margin-left",
+        "property": "margin-inline",
         "value": "auto",
       },
       {
-        "property": "margin-right",
-        "value": "auto",
-      },
-      {
-        "property": "padding-left",
-        "ref": "--dt-layout-container-wide-inset",
-        "resolved": "32px",
-        "value": "var(--dt-layout-container-wide-inset)",
-      },
-      {
-        "property": "padding-right",
+        "property": "padding-inline",
         "ref": "--dt-layout-container-wide-inset",
         "resolved": "32px",
         "value": "var(--dt-layout-container-wide-inset)",
@@ -4279,21 +4223,11 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
         "value": "100%",
       },
       {
-        "property": "margin-left",
+        "property": "margin-inline",
         "value": "auto",
       },
       {
-        "property": "margin-right",
-        "value": "auto",
-      },
-      {
-        "property": "padding-left",
-        "ref": "--dt-layout-container-narrow-inset",
-        "resolved": "16px",
-        "value": "var(--dt-layout-container-narrow-inset)",
-      },
-      {
-        "property": "padding-right",
+        "property": "padding-inline",
         "ref": "--dt-layout-container-narrow-inset",
         "resolved": "16px",
         "value": "var(--dt-layout-container-narrow-inset)",
@@ -4331,21 +4265,11 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
         "value": "100%",
       },
       {
-        "property": "margin-left",
+        "property": "margin-inline",
         "value": "auto",
       },
       {
-        "property": "margin-right",
-        "value": "auto",
-      },
-      {
-        "property": "padding-left",
-        "ref": "--dt-layout-container-inset",
-        "resolved": "16px",
-        "value": "var(--dt-layout-container-inset)",
-      },
-      {
-        "property": "padding-right",
+        "property": "padding-inline",
         "ref": "--dt-layout-container-inset",
         "resolved": "16px",
         "value": "var(--dt-layout-container-inset)",
@@ -4463,25 +4387,13 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
   {
     "declarations": [
       {
-        "property": "padding-top",
+        "property": "padding-block",
         "ref": "--dt-layout-spacing-compact",
         "resolved": "8px",
         "value": "var(--dt-layout-spacing-compact)",
       },
       {
-        "property": "padding-bottom",
-        "ref": "--dt-layout-spacing-compact",
-        "resolved": "8px",
-        "value": "var(--dt-layout-spacing-compact)",
-      },
-      {
-        "property": "padding-left",
-        "ref": "--dt-layout-spacing-relaxed",
-        "resolved": "32px",
-        "value": "var(--dt-layout-spacing-relaxed)",
-      },
-      {
-        "property": "padding-right",
+        "property": "padding-inline",
         "ref": "--dt-layout-spacing-relaxed",
         "resolved": "32px",
         "value": "var(--dt-layout-spacing-relaxed)",
@@ -4493,25 +4405,13 @@ exports[`golden output — current-behavior baseline > layout > nodes 1`] = `
   {
     "declarations": [
       {
-        "property": "padding-top",
+        "property": "padding-block",
         "ref": "--dt-layout-spacing-relaxed",
         "resolved": "32px",
         "value": "var(--dt-layout-spacing-relaxed)",
       },
       {
-        "property": "padding-bottom",
-        "ref": "--dt-layout-spacing-relaxed",
-        "resolved": "32px",
-        "value": "var(--dt-layout-spacing-relaxed)",
-      },
-      {
-        "property": "padding-left",
-        "ref": "--dt-layout-spacing-relaxed",
-        "resolved": "32px",
-        "value": "var(--dt-layout-spacing-relaxed)",
-      },
-      {
-        "property": "padding-right",
+        "property": "padding-inline",
         "ref": "--dt-layout-spacing-relaxed",
         "resolved": "32px",
         "value": "var(--dt-layout-spacing-relaxed)",
@@ -5261,10 +5161,8 @@ exports[`golden output — current-behavior baseline > layout > recipesCss 1`] =
 .dt-layout-container-full {
   box-sizing: border-box;
   width: 100%;
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: var(--dt-layout-container-full-inset);
-  padding-right: var(--dt-layout-container-full-inset);
+  margin-inline: auto;
+  padding-inline: var(--dt-layout-container-full-inset);
   gap: var(--dt-layout-container-full-gutter);
   display: flex;
   flex-direction: column;
@@ -5273,10 +5171,8 @@ exports[`golden output — current-behavior baseline > layout > recipesCss 1`] =
 .dt-layout-container-wide {
   box-sizing: border-box;
   width: 100%;
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: var(--dt-layout-container-wide-inset);
-  padding-right: var(--dt-layout-container-wide-inset);
+  margin-inline: auto;
+  padding-inline: var(--dt-layout-container-wide-inset);
   gap: var(--dt-layout-container-wide-gutter);
   display: flex;
   flex-direction: column;
@@ -5286,10 +5182,8 @@ exports[`golden output — current-behavior baseline > layout > recipesCss 1`] =
 .dt-layout-container-narrow {
   box-sizing: border-box;
   width: 100%;
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: var(--dt-layout-container-narrow-inset);
-  padding-right: var(--dt-layout-container-narrow-inset);
+  margin-inline: auto;
+  padding-inline: var(--dt-layout-container-narrow-inset);
   gap: var(--dt-layout-container-narrow-gutter);
   display: flex;
   flex-direction: column;
@@ -5299,10 +5193,8 @@ exports[`golden output — current-behavior baseline > layout > recipesCss 1`] =
 .dt-layout-container {
   box-sizing: border-box;
   width: 100%;
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: var(--dt-layout-container-inset);
-  padding-right: var(--dt-layout-container-inset);
+  margin-inline: auto;
+  padding-inline: var(--dt-layout-container-inset);
   gap: var(--dt-layout-container-gutter);
   display: flex;
   flex-direction: column;
@@ -5358,17 +5250,13 @@ exports[`golden output — current-behavior baseline > layout > recipesCss 1`] =
 }
 
 .dt-layout-section-block {
-  padding-top: var(--dt-layout-spacing-compact);
-  padding-bottom: var(--dt-layout-spacing-compact);
-  padding-left: var(--dt-layout-spacing-relaxed);
-  padding-right: var(--dt-layout-spacing-relaxed);
+  padding-block: var(--dt-layout-spacing-compact);
+  padding-inline: var(--dt-layout-spacing-relaxed);
 }
 
 .dt-layout-section-hero {
-  padding-top: var(--dt-layout-spacing-relaxed);
-  padding-bottom: var(--dt-layout-spacing-relaxed);
-  padding-left: var(--dt-layout-spacing-relaxed);
-  padding-right: var(--dt-layout-spacing-relaxed);
+  padding-block: var(--dt-layout-spacing-relaxed);
+  padding-inline: var(--dt-layout-spacing-relaxed);
 }"
 `;
 
@@ -5490,11 +5378,11 @@ a:hover {
   color: var(--dt-colors-primary-dark);
 }
 
-a.subtle {
+a.dt-subtle {
   color: var(--dt-colors-neutral);
 }
 
-a.subtle:hover {
+a.dt-subtle:hover {
   color: var(--dt-colors-primary);
 }
 
@@ -5566,13 +5454,13 @@ a.subtle:hover {
   --dt-typography-fontfamily: system-ui, -apple-system, sans-serif;
   --dt-typography-fontfamily-heading: Georgia, serif;
   --dt-typography-fontfamily-mono: 'Fira Code', monospace;
-  --dt-typography-fontsize: 16px;
-  --dt-typography-fontsize-xs: 12px;
-  --dt-typography-fontsize-sm: 14px;
-  --dt-typography-fontsize-lg: 20px;
-  --dt-typography-fontsize-xl: 24px;
-  --dt-typography-fontsize-2xl: 32px;
-  --dt-typography-fontsize-3xl: 40px;
+  --dt-typography-fontsize: 1rem;
+  --dt-typography-fontsize-xs: 0.75rem;
+  --dt-typography-fontsize-sm: 0.875rem;
+  --dt-typography-fontsize-lg: 1.25rem;
+  --dt-typography-fontsize-xl: 1.5rem;
+  --dt-typography-fontsize-2xl: 2rem;
+  --dt-typography-fontsize-3xl: 2.5rem;
   --dt-typography-fontweight: 400;
   --dt-typography-fontweight-medium: 500;
   --dt-typography-fontweight-semibold: 600;
@@ -5652,10 +5540,8 @@ a.subtle:hover {
 .dt-layout-container {
   box-sizing: border-box;
   width: 100%;
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: var(--dt-layout-container-inset);
-  padding-right: var(--dt-layout-container-inset);
+  margin-inline: auto;
+  padding-inline: var(--dt-layout-container-inset);
   max-width: 576px;
 }
 
@@ -5678,31 +5564,23 @@ a.subtle:hover {
 }
 
 .dt-layout-padding-card {
-  padding-top: var(--dt-layout-spacing-xl);
-  padding-bottom: var(--dt-layout-spacing-xl);
-  padding-left: var(--dt-layout-spacing-xl);
-  padding-right: var(--dt-layout-spacing-xl);
+  padding-block: var(--dt-layout-spacing-xl);
+  padding-inline: var(--dt-layout-spacing-xl);
 }
 
 .dt-layout-padding-section {
-  padding-top: var(--dt-layout-spacing-3xl);
-  padding-bottom: var(--dt-layout-spacing-3xl);
-  padding-left: var(--dt-layout-spacing-lg);
-  padding-right: var(--dt-layout-spacing-lg);
+  padding-block: var(--dt-layout-spacing-3xl);
+  padding-inline: var(--dt-layout-spacing-lg);
 }
 
 .dt-layout-padding-button-lg {
-  padding-top: var(--dt-layout-spacing-md);
-  padding-bottom: var(--dt-layout-spacing-md);
-  padding-left: var(--dt-layout-spacing-xl);
-  padding-right: var(--dt-layout-spacing-xl);
+  padding-block: var(--dt-layout-spacing-md);
+  padding-inline: var(--dt-layout-spacing-xl);
 }
 
 .dt-layout-padding-button-sm {
-  padding-top: var(--dt-layout-spacing-sm);
-  padding-bottom: var(--dt-layout-spacing-sm);
-  padding-left: var(--dt-layout-spacing-md);
-  padding-right: var(--dt-layout-spacing-md);
+  padding-block: var(--dt-layout-spacing-sm);
+  padding-inline: var(--dt-layout-spacing-md);
 }
 
 :root {
@@ -5845,19 +5723,19 @@ exports[`golden output — current-behavior baseline > reactSc > css · inline 1
 }
 
 :where(h2) {
-  font-size: 40px;
+  font-size: 2.5rem;
 }
 
 :where(h3) {
-  font-size: 32px;
+  font-size: 2rem;
 }
 
 :where(h4) {
-  font-size: 24px;
+  font-size: 1.5rem;
 }
 
 :where(h5) {
-  font-size: 20px;
+  font-size: 1.25rem;
 }
 
 a {
@@ -5867,7 +5745,7 @@ a {
 
 @media (min-width: 768px) {
   a {
-    font-size: 20px;
+    font-size: 1.25rem;
   }
 }
 
@@ -5875,11 +5753,11 @@ a:hover {
   color: rgb(28, 126, 214);
 }
 
-a.subtle {
+a.dt-subtle {
   color: rgb(134, 142, 150);
 }
 
-a.subtle:hover {
+a.dt-subtle:hover {
   color: rgb(77, 171, 247);
 }
 
@@ -5910,7 +5788,7 @@ a.subtle:hover {
 
 .dt-typography-heading-h1 {
   font-family: Georgia, serif;
-  font-size: 40px;
+  font-size: 2.5rem;
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.02em;
@@ -5918,54 +5796,52 @@ a.subtle:hover {
 
 .dt-typography-heading-h2 {
   font-family: Georgia, serif;
-  font-size: 32px;
+  font-size: 2rem;
   font-weight: 700;
   line-height: 1.2;
 }
 
 .dt-typography-heading-h3 {
   font-family: Georgia, serif;
-  font-size: 24px;
+  font-size: 1.5rem;
   font-weight: 600;
 }
 
 .dt-typography-body-base {
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.5;
 }
 
 .dt-typography-body-small {
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 
 .dt-typography-body-large {
-  font-size: 20px;
+  font-size: 1.25rem;
   line-height: 1.8;
 }
 
 .dt-typography-button-large {
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 500;
 }
 
 .dt-typography-button-small {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
 }
 
 .dt-typography-code-inline {
   font-family: 'Fira Code', monospace;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .dt-layout-container {
   box-sizing: border-box;
   width: 100%;
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: 8px;
-  padding-right: 8px;
+  margin-inline: auto;
+  padding-inline: 8px;
   max-width: 576px;
 }
 
@@ -5988,31 +5864,23 @@ a.subtle:hover {
 }
 
 .dt-layout-padding-card {
-  padding-top: 24px;
-  padding-bottom: 24px;
-  padding-left: 24px;
-  padding-right: 24px;
+  padding-block: 24px;
+  padding-inline: 24px;
 }
 
 .dt-layout-padding-section {
-  padding-top: 48px;
-  padding-bottom: 48px;
-  padding-left: 16px;
-  padding-right: 16px;
+  padding-block: 48px;
+  padding-inline: 16px;
 }
 
 .dt-layout-padding-button-lg {
-  padding-top: 12px;
-  padding-bottom: 12px;
-  padding-left: 24px;
-  padding-right: 24px;
+  padding-block: 12px;
+  padding-inline: 24px;
 }
 
 .dt-layout-padding-button-sm {
-  padding-top: 6px;
-  padding-bottom: 6px;
-  padding-left: 12px;
-  padding-right: 12px;
+  padding-block: 6px;
+  padding-inline: 12px;
 }
 
 .dt-effects-card-default {
@@ -6165,11 +6033,11 @@ a:hover {
   color: var(--mfe-colors-primary-dark);
 }
 
-a.subtle {
+a.mfe-subtle {
   color: var(--mfe-colors-neutral);
 }
 
-a.subtle:hover {
+a.mfe-subtle:hover {
   color: var(--mfe-colors-primary);
 }
 
@@ -6241,13 +6109,13 @@ a.subtle:hover {
   --mfe-typography-fontfamily: system-ui, -apple-system, sans-serif;
   --mfe-typography-fontfamily-heading: Georgia, serif;
   --mfe-typography-fontfamily-mono: 'Fira Code', monospace;
-  --mfe-typography-fontsize: 16px;
-  --mfe-typography-fontsize-xs: 12px;
-  --mfe-typography-fontsize-sm: 14px;
-  --mfe-typography-fontsize-lg: 20px;
-  --mfe-typography-fontsize-xl: 24px;
-  --mfe-typography-fontsize-2xl: 32px;
-  --mfe-typography-fontsize-3xl: 40px;
+  --mfe-typography-fontsize: 1rem;
+  --mfe-typography-fontsize-xs: 0.75rem;
+  --mfe-typography-fontsize-sm: 0.875rem;
+  --mfe-typography-fontsize-lg: 1.25rem;
+  --mfe-typography-fontsize-xl: 1.5rem;
+  --mfe-typography-fontsize-2xl: 2rem;
+  --mfe-typography-fontsize-3xl: 2.5rem;
   --mfe-typography-fontweight: 400;
   --mfe-typography-fontweight-medium: 500;
   --mfe-typography-fontweight-semibold: 600;
@@ -6327,10 +6195,8 @@ a.subtle:hover {
 .mfe-layout-container {
   box-sizing: border-box;
   width: 100%;
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: var(--mfe-layout-container-inset);
-  padding-right: var(--mfe-layout-container-inset);
+  margin-inline: auto;
+  padding-inline: var(--mfe-layout-container-inset);
   max-width: 576px;
 }
 
@@ -6353,31 +6219,23 @@ a.subtle:hover {
 }
 
 .mfe-layout-padding-card {
-  padding-top: var(--mfe-layout-spacing-xl);
-  padding-bottom: var(--mfe-layout-spacing-xl);
-  padding-left: var(--mfe-layout-spacing-xl);
-  padding-right: var(--mfe-layout-spacing-xl);
+  padding-block: var(--mfe-layout-spacing-xl);
+  padding-inline: var(--mfe-layout-spacing-xl);
 }
 
 .mfe-layout-padding-section {
-  padding-top: var(--mfe-layout-spacing-3xl);
-  padding-bottom: var(--mfe-layout-spacing-3xl);
-  padding-left: var(--mfe-layout-spacing-lg);
-  padding-right: var(--mfe-layout-spacing-lg);
+  padding-block: var(--mfe-layout-spacing-3xl);
+  padding-inline: var(--mfe-layout-spacing-lg);
 }
 
 .mfe-layout-padding-button-lg {
-  padding-top: var(--mfe-layout-spacing-md);
-  padding-bottom: var(--mfe-layout-spacing-md);
-  padding-left: var(--mfe-layout-spacing-xl);
-  padding-right: var(--mfe-layout-spacing-xl);
+  padding-block: var(--mfe-layout-spacing-md);
+  padding-inline: var(--mfe-layout-spacing-xl);
 }
 
 .mfe-layout-padding-button-sm {
-  padding-top: var(--mfe-layout-spacing-sm);
-  padding-bottom: var(--mfe-layout-spacing-sm);
-  padding-left: var(--mfe-layout-spacing-md);
-  padding-right: var(--mfe-layout-spacing-md);
+  padding-block: var(--mfe-layout-spacing-sm);
+  padding-inline: var(--mfe-layout-spacing-md);
 }
 
 :root {
@@ -6603,7 +6461,7 @@ exports[`golden output — current-behavior baseline > reactSc > nodes 1`] = `
       {
         "property": "font-size",
         "ref": "--dt-typography-fontsize-3xl",
-        "resolved": "40px",
+        "resolved": "2.5rem",
         "value": "var(--dt-typography-fontsize-3xl)",
       },
     ],
@@ -6615,7 +6473,7 @@ exports[`golden output — current-behavior baseline > reactSc > nodes 1`] = `
       {
         "property": "font-size",
         "ref": "--dt-typography-fontsize-2xl",
-        "resolved": "32px",
+        "resolved": "2rem",
         "value": "var(--dt-typography-fontsize-2xl)",
       },
     ],
@@ -6627,7 +6485,7 @@ exports[`golden output — current-behavior baseline > reactSc > nodes 1`] = `
       {
         "property": "font-size",
         "ref": "--dt-typography-fontsize-xl",
-        "resolved": "24px",
+        "resolved": "1.5rem",
         "value": "var(--dt-typography-fontsize-xl)",
       },
     ],
@@ -6639,7 +6497,7 @@ exports[`golden output — current-behavior baseline > reactSc > nodes 1`] = `
       {
         "property": "font-size",
         "ref": "--dt-typography-fontsize-lg",
-        "resolved": "20px",
+        "resolved": "1.25rem",
         "value": "var(--dt-typography-fontsize-lg)",
       },
     ],
@@ -6667,7 +6525,7 @@ exports[`golden output — current-behavior baseline > reactSc > nodes 1`] = `
       {
         "property": "font-size",
         "ref": "--dt-typography-fontsize-lg",
-        "resolved": "20px",
+        "resolved": "1.25rem",
         "value": "var(--dt-typography-fontsize-lg)",
       },
     ],
@@ -6697,7 +6555,7 @@ exports[`golden output — current-behavior baseline > reactSc > nodes 1`] = `
       },
     ],
     "kind": "rule",
-    "selector": "a.subtle",
+    "selector": "a.dt-subtle",
   },
   {
     "declarations": [
@@ -6709,7 +6567,7 @@ exports[`golden output — current-behavior baseline > reactSc > nodes 1`] = `
       },
     ],
     "kind": "rule",
-    "selector": "a.subtle:hover",
+    "selector": "a.dt-subtle:hover",
   },
   {
     "kind": "variables",
@@ -6850,13 +6708,13 @@ exports[`golden output — current-behavior baseline > reactSc > nodes 1`] = `
       "--dt-typography-fontfamily": "system-ui, -apple-system, sans-serif",
       "--dt-typography-fontfamily-heading": "Georgia, serif",
       "--dt-typography-fontfamily-mono": "'Fira Code', monospace",
-      "--dt-typography-fontsize": "16px",
-      "--dt-typography-fontsize-2xl": "32px",
-      "--dt-typography-fontsize-3xl": "40px",
-      "--dt-typography-fontsize-lg": "20px",
-      "--dt-typography-fontsize-sm": "14px",
-      "--dt-typography-fontsize-xl": "24px",
-      "--dt-typography-fontsize-xs": "12px",
+      "--dt-typography-fontsize": "1rem",
+      "--dt-typography-fontsize-2xl": "2rem",
+      "--dt-typography-fontsize-3xl": "2.5rem",
+      "--dt-typography-fontsize-lg": "1.25rem",
+      "--dt-typography-fontsize-sm": "0.875rem",
+      "--dt-typography-fontsize-xl": "1.5rem",
+      "--dt-typography-fontsize-xs": "0.75rem",
       "--dt-typography-fontweight": "400",
       "--dt-typography-fontweight-bold": "700",
       "--dt-typography-fontweight-medium": "500",
@@ -6880,7 +6738,7 @@ exports[`golden output — current-behavior baseline > reactSc > nodes 1`] = `
       {
         "property": "font-size",
         "ref": "--dt-typography-fontsize-3xl",
-        "resolved": "40px",
+        "resolved": "2.5rem",
         "value": "var(--dt-typography-fontsize-3xl)",
       },
       {
@@ -6916,7 +6774,7 @@ exports[`golden output — current-behavior baseline > reactSc > nodes 1`] = `
       {
         "property": "font-size",
         "ref": "--dt-typography-fontsize-2xl",
-        "resolved": "32px",
+        "resolved": "2rem",
         "value": "var(--dt-typography-fontsize-2xl)",
       },
       {
@@ -6946,7 +6804,7 @@ exports[`golden output — current-behavior baseline > reactSc > nodes 1`] = `
       {
         "property": "font-size",
         "ref": "--dt-typography-fontsize-xl",
-        "resolved": "24px",
+        "resolved": "1.5rem",
         "value": "var(--dt-typography-fontsize-xl)",
       },
       {
@@ -6964,7 +6822,7 @@ exports[`golden output — current-behavior baseline > reactSc > nodes 1`] = `
       {
         "property": "font-size",
         "ref": "--dt-typography-fontsize",
-        "resolved": "16px",
+        "resolved": "1rem",
         "value": "var(--dt-typography-fontsize)",
       },
       {
@@ -6982,7 +6840,7 @@ exports[`golden output — current-behavior baseline > reactSc > nodes 1`] = `
       {
         "property": "font-size",
         "ref": "--dt-typography-fontsize-sm",
-        "resolved": "14px",
+        "resolved": "0.875rem",
         "value": "var(--dt-typography-fontsize-sm)",
       },
       {
@@ -7000,7 +6858,7 @@ exports[`golden output — current-behavior baseline > reactSc > nodes 1`] = `
       {
         "property": "font-size",
         "ref": "--dt-typography-fontsize-lg",
-        "resolved": "20px",
+        "resolved": "1.25rem",
         "value": "var(--dt-typography-fontsize-lg)",
       },
       {
@@ -7018,7 +6876,7 @@ exports[`golden output — current-behavior baseline > reactSc > nodes 1`] = `
       {
         "property": "font-size",
         "ref": "--dt-typography-fontsize-lg",
-        "resolved": "20px",
+        "resolved": "1.25rem",
         "value": "var(--dt-typography-fontsize-lg)",
       },
       {
@@ -7036,7 +6894,7 @@ exports[`golden output — current-behavior baseline > reactSc > nodes 1`] = `
       {
         "property": "font-size",
         "ref": "--dt-typography-fontsize-sm",
-        "resolved": "14px",
+        "resolved": "0.875rem",
         "value": "var(--dt-typography-fontsize-sm)",
       },
       {
@@ -7060,7 +6918,7 @@ exports[`golden output — current-behavior baseline > reactSc > nodes 1`] = `
       {
         "property": "font-size",
         "ref": "--dt-typography-fontsize-sm",
-        "resolved": "14px",
+        "resolved": "0.875rem",
         "value": "var(--dt-typography-fontsize-sm)",
       },
     ],
@@ -7100,21 +6958,11 @@ exports[`golden output — current-behavior baseline > reactSc > nodes 1`] = `
         "value": "100%",
       },
       {
-        "property": "margin-left",
+        "property": "margin-inline",
         "value": "auto",
       },
       {
-        "property": "margin-right",
-        "value": "auto",
-      },
-      {
-        "property": "padding-left",
-        "ref": "--dt-layout-container-inset",
-        "resolved": "8px",
-        "value": "var(--dt-layout-container-inset)",
-      },
-      {
-        "property": "padding-right",
+        "property": "padding-inline",
         "ref": "--dt-layout-container-inset",
         "resolved": "8px",
         "value": "var(--dt-layout-container-inset)",
@@ -7163,25 +7011,13 @@ exports[`golden output — current-behavior baseline > reactSc > nodes 1`] = `
   {
     "declarations": [
       {
-        "property": "padding-top",
+        "property": "padding-block",
         "ref": "--dt-layout-spacing-xl",
         "resolved": "24px",
         "value": "var(--dt-layout-spacing-xl)",
       },
       {
-        "property": "padding-bottom",
-        "ref": "--dt-layout-spacing-xl",
-        "resolved": "24px",
-        "value": "var(--dt-layout-spacing-xl)",
-      },
-      {
-        "property": "padding-left",
-        "ref": "--dt-layout-spacing-xl",
-        "resolved": "24px",
-        "value": "var(--dt-layout-spacing-xl)",
-      },
-      {
-        "property": "padding-right",
+        "property": "padding-inline",
         "ref": "--dt-layout-spacing-xl",
         "resolved": "24px",
         "value": "var(--dt-layout-spacing-xl)",
@@ -7193,25 +7029,13 @@ exports[`golden output — current-behavior baseline > reactSc > nodes 1`] = `
   {
     "declarations": [
       {
-        "property": "padding-top",
+        "property": "padding-block",
         "ref": "--dt-layout-spacing-3xl",
         "resolved": "48px",
         "value": "var(--dt-layout-spacing-3xl)",
       },
       {
-        "property": "padding-bottom",
-        "ref": "--dt-layout-spacing-3xl",
-        "resolved": "48px",
-        "value": "var(--dt-layout-spacing-3xl)",
-      },
-      {
-        "property": "padding-left",
-        "ref": "--dt-layout-spacing-lg",
-        "resolved": "16px",
-        "value": "var(--dt-layout-spacing-lg)",
-      },
-      {
-        "property": "padding-right",
+        "property": "padding-inline",
         "ref": "--dt-layout-spacing-lg",
         "resolved": "16px",
         "value": "var(--dt-layout-spacing-lg)",
@@ -7223,25 +7047,13 @@ exports[`golden output — current-behavior baseline > reactSc > nodes 1`] = `
   {
     "declarations": [
       {
-        "property": "padding-top",
+        "property": "padding-block",
         "ref": "--dt-layout-spacing-md",
         "resolved": "12px",
         "value": "var(--dt-layout-spacing-md)",
       },
       {
-        "property": "padding-bottom",
-        "ref": "--dt-layout-spacing-md",
-        "resolved": "12px",
-        "value": "var(--dt-layout-spacing-md)",
-      },
-      {
-        "property": "padding-left",
-        "ref": "--dt-layout-spacing-xl",
-        "resolved": "24px",
-        "value": "var(--dt-layout-spacing-xl)",
-      },
-      {
-        "property": "padding-right",
+        "property": "padding-inline",
         "ref": "--dt-layout-spacing-xl",
         "resolved": "24px",
         "value": "var(--dt-layout-spacing-xl)",
@@ -7253,25 +7065,13 @@ exports[`golden output — current-behavior baseline > reactSc > nodes 1`] = `
   {
     "declarations": [
       {
-        "property": "padding-top",
+        "property": "padding-block",
         "ref": "--dt-layout-spacing-sm",
         "resolved": "6px",
         "value": "var(--dt-layout-spacing-sm)",
       },
       {
-        "property": "padding-bottom",
-        "ref": "--dt-layout-spacing-sm",
-        "resolved": "6px",
-        "value": "var(--dt-layout-spacing-sm)",
-      },
-      {
-        "property": "padding-left",
-        "ref": "--dt-layout-spacing-md",
-        "resolved": "12px",
-        "value": "var(--dt-layout-spacing-md)",
-      },
-      {
-        "property": "padding-right",
+        "property": "padding-inline",
         "ref": "--dt-layout-spacing-md",
         "resolved": "12px",
         "value": "var(--dt-layout-spacing-md)",
@@ -7619,11 +7419,11 @@ a:hover {
   color: var(--dt-colors-primary-dark);
 }
 
-a.subtle {
+a.dt-subtle {
   color: var(--dt-colors-neutral);
 }
 
-a.subtle:hover {
+a.dt-subtle:hover {
   color: var(--dt-colors-primary);
 }
 
@@ -7706,10 +7506,8 @@ a.subtle:hover {
 .dt-layout-container {
   box-sizing: border-box;
   width: 100%;
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: var(--dt-layout-container-inset);
-  padding-right: var(--dt-layout-container-inset);
+  margin-inline: auto;
+  padding-inline: var(--dt-layout-container-inset);
   max-width: 576px;
 }
 
@@ -7732,31 +7530,23 @@ a.subtle:hover {
 }
 
 .dt-layout-padding-card {
-  padding-top: var(--dt-layout-spacing-xl);
-  padding-bottom: var(--dt-layout-spacing-xl);
-  padding-left: var(--dt-layout-spacing-xl);
-  padding-right: var(--dt-layout-spacing-xl);
+  padding-block: var(--dt-layout-spacing-xl);
+  padding-inline: var(--dt-layout-spacing-xl);
 }
 
 .dt-layout-padding-section {
-  padding-top: var(--dt-layout-spacing-3xl);
-  padding-bottom: var(--dt-layout-spacing-3xl);
-  padding-left: var(--dt-layout-spacing-lg);
-  padding-right: var(--dt-layout-spacing-lg);
+  padding-block: var(--dt-layout-spacing-3xl);
+  padding-inline: var(--dt-layout-spacing-lg);
 }
 
 .dt-layout-padding-button-lg {
-  padding-top: var(--dt-layout-spacing-md);
-  padding-bottom: var(--dt-layout-spacing-md);
-  padding-left: var(--dt-layout-spacing-xl);
-  padding-right: var(--dt-layout-spacing-xl);
+  padding-block: var(--dt-layout-spacing-md);
+  padding-inline: var(--dt-layout-spacing-xl);
 }
 
 .dt-layout-padding-button-sm {
-  padding-top: var(--dt-layout-spacing-sm);
-  padding-bottom: var(--dt-layout-spacing-sm);
-  padding-left: var(--dt-layout-spacing-md);
-  padding-right: var(--dt-layout-spacing-md);
+  padding-block: var(--dt-layout-spacing-sm);
+  padding-inline: var(--dt-layout-spacing-md);
 }
 
 .dt-effects-card-default {
@@ -7876,13 +7666,13 @@ exports[`golden output — current-behavior baseline > reactSc > variablesCss 1`
   --dt-typography-fontfamily: system-ui, -apple-system, sans-serif;
   --dt-typography-fontfamily-heading: Georgia, serif;
   --dt-typography-fontfamily-mono: 'Fira Code', monospace;
-  --dt-typography-fontsize: 16px;
-  --dt-typography-fontsize-xs: 12px;
-  --dt-typography-fontsize-sm: 14px;
-  --dt-typography-fontsize-lg: 20px;
-  --dt-typography-fontsize-xl: 24px;
-  --dt-typography-fontsize-2xl: 32px;
-  --dt-typography-fontsize-3xl: 40px;
+  --dt-typography-fontsize: 1rem;
+  --dt-typography-fontsize-xs: 0.75rem;
+  --dt-typography-fontsize-sm: 0.875rem;
+  --dt-typography-fontsize-lg: 1.25rem;
+  --dt-typography-fontsize-xl: 1.5rem;
+  --dt-typography-fontsize-2xl: 2rem;
+  --dt-typography-fontsize-3xl: 2.5rem;
   --dt-typography-fontweight: 400;
   --dt-typography-fontweight-medium: 500;
   --dt-typography-fontweight-semibold: 600;

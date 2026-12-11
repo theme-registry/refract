@@ -28,8 +28,12 @@ export type BorderRadiusValue = PropertyValue<number | string>;
 export type BordersRecipeProps = {
   /** Render target — `"border"` (default) or `"outline"`. Routes every aspect to its longhand. */
   as?: "border" | "outline";
-  /** Per-side modifier (border only) — routes to `border-<side>-{width,style,color}`. */
-  side?: "top" | "right" | "bottom" | "left";
+  /**
+   * Per-side modifier (border only) — routes to `border-<side>-{width,style,color}`. §40: `start` / `end`
+   * are the inline edges (`border-inline-start-*`, flipping in RTL); `inline` / `block` set both edges of
+   * an axis (`border-inline-*`, `border-block-*`).
+   */
+  side?: "top" | "right" | "bottom" | "left" | "start" | "end" | "inline" | "block";
   width?: string;
   style?: string;
   offset?: string;

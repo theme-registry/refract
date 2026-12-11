@@ -160,7 +160,7 @@ const CATALOGUE: Readonly<Record<string, { families: readonly Family[]; keywords
       { name: "items", keywords: values("align-items", { start: "flex-start", end: "flex-end", center: "center", baseline: "baseline", stretch: "stretch" }) },
       { name: "justify", keywords: values("justify-content", { start: "flex-start", end: "flex-end", center: "center", between: "space-between", around: "space-around", evenly: "space-evenly" }) },
       { name: "self", keywords: values("align-self", { auto: "auto", start: "flex-start", end: "flex-end", center: "center", stretch: "stretch" }) },
-      { name: "text-align", keywords: values("text-align", same("left", "center", "right", "justify")) },
+      { name: "text-align", keywords: values("text-align", same("start", "end", "left", "center", "right", "justify")) },
       { name: "visibility", keywords: values("visibility", { visible: "visible", invisible: "hidden", collapse: "collapse" }) },
       { name: "object-fit", keywords: values("object-fit", same("contain", "cover", "fill", "none", "scale-down")) },
     ],

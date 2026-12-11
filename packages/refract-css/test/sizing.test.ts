@@ -66,7 +66,7 @@ describe("§22 sizing verbs — recipe routing", () => {
   });
 
   it("spacing verbs still route to layout.spacing (regression)", () => {
-    expect(css).toMatch(/\.app-layout-box-card\s*{[^}]*padding-left:\s*var\(--app-layout-spacing-xl\)/);
+    expect(css).toMatch(/\.app-layout-box-card\s*{[^}]*padding-inline:\s*var\(--app-layout-spacing-xl\)/);
   });
 });
 

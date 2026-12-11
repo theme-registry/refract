@@ -45,10 +45,8 @@ exports[`states — CSS output > full css snapshot 1`] = `
 .dt-layout-container {
   box-sizing: border-box;
   width: 100%;
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: var(--dt-layout-container-inset);
-  padding-right: var(--dt-layout-container-inset);
+  margin-inline: auto;
+  padding-inline: var(--dt-layout-container-inset);
   max-width: 576px;
 }
 
@@ -120,10 +118,8 @@ exports[`states — CSS output > recipesCss snapshot 1`] = `
 .dt-layout-container {
   box-sizing: border-box;
   width: 100%;
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: var(--dt-layout-container-inset);
-  padding-right: var(--dt-layout-container-inset);
+  margin-inline: auto;
+  padding-inline: var(--dt-layout-container-inset);
   max-width: 576px;
 }
 

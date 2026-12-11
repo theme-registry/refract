@@ -290,7 +290,11 @@ const readProperty = (sub: Subsystem, property: string, group: Json, graphOf: (i
     }
 
     if (name === "$root") {
-      out.base = value;
+      // §41 — a generated scale (a ratio, a layout curve) computes from its base, so a base written as a
+      // rem dimension (font sizes default to rem since 0.1.62) reads back as its px magnitude: the unit
+      // resolves again on build, and a pinned "1rem" string would leave nothing to multiply.
+      const rem = typeof value === "string" && isObject(settings.scale) ? /^(-?\d*\.?\d+)rem$/.exec(value) : null;
+      out.base = rem ? Number(rem[1]) * 16 : value;
     } else if (sub === "colors" && name === "text") {
       out.text = value;
     } else if (isObject(tokenExt.extras)) {

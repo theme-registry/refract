@@ -70,6 +70,10 @@ const ariaEntries = (name: string): Array<[string, string]> => [
 
 /** State name → selector suffix, in canonical order (each ARIA name keeps its slot; its values follow it). */
 export const STATE_SELECTORS: Readonly<Record<string, string>> = {
+  // §40 — the element's text direction (inherited from any ancestor's `dir` or the page), first so an
+  // interaction state written after it wins.
+  rtl: ":dir(rtl)",
+  ltr: ":dir(ltr)",
   link: ":link",
   visited: ":visited",
   hover: ":hover",

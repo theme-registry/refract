@@ -41,7 +41,14 @@ const MODIFIER_KEYS: ReadonlySet<string> = new Set(["as", "side"]);
 const ASPECT_KEYS: ReadonlySet<string> = new Set(["width", "style", "offset", "radius", "color"]);
 
 type RenderTarget = "border" | "outline";
-type Side = "top" | "right" | "bottom" | "left";
+type Side = "top" | "right" | "bottom" | "left" | "start" | "end" | "inline" | "block";
+
+/** §40 — a side's place in the border longhand: physical sides as written; `start` / `end` are the inline
+ *  axis's edges (they flip in RTL); `inline` / `block` are both edges of an axis. */
+const SIDE_PROPERTY: Record<Side, string> = {
+  top: "top", right: "right", bottom: "bottom", left: "left",
+  start: "inline-start", end: "inline-end", inline: "inline", block: "block",
+};
 
 /**
  * Compute the CSS declaration property for one aspect from the render target + side (§14.2).
@@ -52,7 +59,7 @@ const cssPropertyFor = (as: RenderTarget, side: Side | undefined, aspect: string
   if (aspect === "radius") return "border-radius";
   if (aspect === "offset") return "outline-offset";
   if (as === "outline") return `outline-${aspect}`;
-  return side ? `border-${side}-${aspect}` : `border-${aspect}`;
+  return side ? `border-${SIDE_PROPERTY[side] ?? side}-${aspect}` : `border-${aspect}`;
 };
 
 /** The token-path Ref for one aspect value: a `colors.*` passthrough for `color`, else a borders variant path. */

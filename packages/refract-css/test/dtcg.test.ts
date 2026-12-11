@@ -88,11 +88,11 @@ describe("dtcg — toDTCG (flat theme.tokens, model-first)", () => {
     expect(color.primary.dark.$value).toMatchObject({ colorSpace: "srgb", hex: "#1c7ed6" });
   });
 
-  it("emits typography with per-property groups and px-formatted font sizes", () => {
+  it("emits typography with per-property groups and rem font sizes (the default since 0.1.62)", () => {
     const typo = doc.typography as any;
     expect(typo.fontSize.$type).toBe("dimension");
-    expect(typo.fontSize.$root).toEqual({ $value: { value: 16, unit: "px" } });
-    expect(typo.fontSize.xs).toEqual({ $value: { value: 12, unit: "px" } });
+    expect(typo.fontSize.$root).toEqual({ $value: { value: 1, unit: "rem" } });
+    expect(typo.fontSize.xs).toEqual({ $value: { value: 0.75, unit: "rem" } });
     expect(typo.fontWeight.$type).toBe("fontWeight");
     expect(typo.fontFamily.$type).toBe("fontFamily");
   });

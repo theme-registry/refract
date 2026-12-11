@@ -40,13 +40,13 @@ const raw = {
 const buildRem = (adapter: unknown) =>
   createTheme(raw as never, { adapter, units: { default: "rem" }, baseFontSize: 16 } as never);
 
-describe("§21 default (no units) — px, byte-identical", () => {
+describe("§21 default (no units) — px, font sizes rem", () => {
   const { css } = createTheme(raw as never, {
     adapter: createCssAdapter({ prefix: "app" }),
   }) as never as { css: string };
 
   it("length leaves tag px (value unchanged)", () => {
-    expect(css).toContain("--app-typography-fontsize: 16px;");
+    expect(css).toContain("--app-typography-fontsize: 1rem;"); // §41: font sizes default to rem (0.1.62)
     expect(css).toContain("--app-borders-width: 2px;");
     expect(css).toContain("--app-layout-spacing: 16px;");
     expect(css).toContain("--app-effects-blur: 4px;");

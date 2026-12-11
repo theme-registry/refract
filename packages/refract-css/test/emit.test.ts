@@ -354,9 +354,9 @@ describe("emitTheme — CSS adapter `components` mode, inline (9d)", () => {
     // layout.spacing.md=12px / .xl=24px, borders.radius=6px — all baked from the referenced recipes.
     expect(css).toContain("background: rgb(77, 171, 247);");
     expect(css).toContain("color: rgb(255, 255, 255);");
-    expect(css).toContain("font-size: 20px;");
-    expect(css).toContain("padding-top: 12px;");
-    expect(css).toContain("padding-left: 24px;");
+    expect(css).toContain("font-size: 1.25rem;");
+    expect(css).toContain("padding-block: 12px;");
+    expect(css).toContain("padding-inline: 24px;");
     expect(css).toContain("border-radius: 6px;");
   });
 
@@ -647,13 +647,13 @@ describe("emitTheme — §21 units config reaches disk", () => {
     expect(css).toContain("--app-layout-spacing: 1rem;");
   });
 
-  it("without units, a build stays px (default unchanged)", async () => {
+  it("without units, font sizes are rem (the default since 0.1.62)", async () => {
     const outDir = makeTmp("tk-emit-nounits-");
     await emitTheme({
       raw: { typography: { fontSize: { base: 16 } } } as never,
       adapter: createCssAdapter({ prefix: "app" }),
       outDir,
     });
-    expect(readFileSync(join(outDir, "theme.css"), "utf8")).toContain("--app-typography-fontsize: 16px;");
+    expect(readFileSync(join(outDir, "theme.css"), "utf8")).toContain("--app-typography-fontsize: 1rem;");
   });
 });

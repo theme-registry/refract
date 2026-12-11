@@ -4,7 +4,7 @@
  * A layout recipe prop names a **spacing variant** (`paddingY: "xl"`, `gap: "relaxed"`),
  * which this interpreter emits as a `layout.spacing.<variant>` token-path {@link Ref}
  * (`layout.spacing` for the base). `background` passes through as a literal. One recipe prop
- * can fan out to several CSS declarations (`paddingY` â `padding-top` + `padding-bottom`).
+ * maps to its CSS declarations (spacing verbs are logical shorthands since 0.1.62: `paddingY` → `padding-block`).
  * Emits refs **directly** â no `var(--â¦)` strings; the CSS adapter maps each path to a
  * `var(--â¦)` at render time. Ported + reshaped from the old `subsystems/layout/recipes.ts`.
  */
@@ -25,13 +25,14 @@ const RESERVED_KEYS: ReadonlySet<string> = new Set([
   "mode",
 ]);
 
-/** Recipe verb â the CSS declaration property names it expands to. Spacing verbs fan out (Y â top+bottom);
+/** Recipe verb â the CSS declaration property names it expands to. Spacing verbs are logical shorthands (X → inline, Y → block);
  *  sizing verbs (Â§22) are 1:1 with their longhand; `background` is the one literal verb. */
 const PROPERTY_CSS_MAP: Record<string, string[]> = {
-  paddingY: ["padding-top", "padding-bottom"],
-  paddingX: ["padding-left", "padding-right"],
-  marginY: ["margin-top", "margin-bottom"],
-  marginX: ["margin-left", "margin-right"],
+  // §40 — logical shorthands since 0.1.62 (`X` = inline axis, `Y` = block axis).
+  paddingY: ["padding-block"],
+  paddingX: ["padding-inline"],
+  marginY: ["margin-block"],
+  marginX: ["margin-inline"],
   gap: ["gap"],
   background: ["background"],
   // Â§22 sizing verbs â resolve against `layout.sizes`, one longhand each.

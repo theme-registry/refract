@@ -23,7 +23,7 @@ import { defineAdapter } from "@theme-registry/refract";
 import { css, createGlobalStyle } from "styled-components";
 import type { RuleSet } from "styled-components";
 import type { NamingOverrides } from "@theme-registry/refract/adapter-kit";
-import { createNamer, modeAttribute, nameColumnChildren, resolveNaming, sanitizeSegment, withinOverridesOf, withinRecipes, THEME_MODE } from "@theme-registry/refract/adapter-kit";
+import { createNamer, modeAttribute, nameColumnChildren, nameGlobalsVariants, resolveNaming, sanitizeSegment, withinOverridesOf, withinRecipes, THEME_MODE } from "@theme-registry/refract/adapter-kit";
 import { SC_KNOWN_STATES, SC_KNOWN_PSEUDOS } from "./lowering";
 import { createIdentifiers, themeAccess } from "./identifiers";
 import { buildThemeData, buildRuntimeThemeObject, serializeThemeObject } from "./theme-object";
@@ -148,6 +148,8 @@ export const createStyledComponentsAdapter = (
       const namer = createNamer(resolveNaming({ prefix: options.prefix, classPrefix: options.classPrefix }), options.naming);
       // §39 — the column grid's children take prefixed names (`<ct>-span-6`), as in the CSS adapter.
       model = nameColumnChildren(model, cls => namer.className("columns", "layout", "columns", cls));
+      // §41 — a globals element variant is a prefixed class on the element (`&.dt-subtle`).
+      model = nameGlobalsVariants(model, v => `${namer.naming.classToken}-${sanitizeSegment(v)}`);
       const keyframes = model.subsystems.animation?.keyframes ?? {};
       const keyframeNames = new Map(Object.keys(keyframes).map(name => [`animation.keyframes.${name}`, `${namer.naming.classToken}-${sanitizeSegment(name)}`]));
       const keyframeRefs = Object.values(keyframes).flatMap(frame => frame.steps.flatMap(step => Object.values(step.declarations).map(ref => ref.ref))).filter((path): path is string => path !== undefined);

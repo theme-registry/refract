@@ -155,15 +155,15 @@ describe("globals — CSS adapter lowering", () => {
     expect(css).toContain("a {\n  color: var(--dt-colors-link);\n}");
     expect(css).toContain("a:hover {\n  color: var(--dt-colors-link-hover);\n}");
     expect(css).toContain("@media (min-width: 768px) {\n  a {\n    color: var(--dt-colors-link-muted);\n  }\n}");
-    expect(css).toContain("a.subtle {\n  color: var(--dt-colors-link-muted);\n}");
-    expect(css).toContain("a.subtle:hover {\n  color: var(--dt-colors-link);\n}");
+    expect(css).toContain("a.dt-subtle {\n  color: var(--dt-colors-link-muted);\n}");
+    expect(css).toContain("a.dt-subtle:hover {\n  color: var(--dt-colors-link);\n}");
   });
 
   it("a grouped selector scopes the variant per comma-part", () => {
     const css = build({
       globals: { elements: { "h1,h2": { color: ref("colors.surface.text"), variants: { hero: { color: ref("colors.link") } } } } },
     }).css;
-    expect(css).toContain("h1.hero,h2.hero {");
+    expect(css).toContain("h1.dt-hero,h2.dt-hero {");
   });
 
   it("preset layers are hoisted ahead of every recipe/variable block", () => {

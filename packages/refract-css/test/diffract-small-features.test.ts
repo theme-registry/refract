@@ -29,7 +29,7 @@ describe("fontSize steps", () => {
   const ladder = ["xs", "sm", "md", "lg", "xl", "2xl", "3xl", "4xl", "5xl", "6xl"];
 
   it("derives every named step from base × ratio^(position − md)", () => {
-    const tokens = build({ typography: { fontSize: { base: 16, ratio: "major-third", steps: ladder } } }).tokens;
+    const tokens = build({ typography: { fontSize: { base: 16, unit: "px", ratio: "major-third", steps: ladder } } }).tokens;
     expect(tokens["typography.fontSize.md"].value).toBe(16);
     expect(tokens["typography.fontSize.xs"].value).toBe(10.24);
     expect(tokens["typography.fontSize.5xl"].value).toBe(61.0352);
@@ -38,19 +38,19 @@ describe("fontSize steps", () => {
   });
 
   it("the display steps re-derive on override", () => {
-    const parent = build({ typography: { fontSize: { base: 16, ratio: "major-third", steps: ladder } } });
-    const child = parent.override({ typography: { fontSize: { base: 18, ratio: "major-third", steps: ladder } } } as never);
+    const parent = build({ typography: { fontSize: { base: 16, unit: "px", ratio: "major-third", steps: ladder } } });
+    const child = parent.override({ typography: { fontSize: { base: 18, unit: "px", ratio: "major-third", steps: ladder } } } as never);
     expect(child.tokens["typography.fontSize.6xl"].value).toBeCloseTo(18 * 1.25 ** 7, 3);
   });
 
   it("without steps the default xs…4xl ladder is unchanged", () => {
-    const tokens = build({ typography: { fontSize: { base: 16, ratio: "major-third" } } }).tokens;
+    const tokens = build({ typography: { fontSize: { base: 16, unit: "px", ratio: "major-third" } } }).tokens;
     expect(tokens["typography.fontSize.4xl"].value).toBe(48.8281);
     expect(tokens["typography.fontSize.5xl"]).toBeUndefined();
   });
 
   it("an authored step still wins over the derived one", () => {
-    const tokens = build({ typography: { fontSize: { base: 16, ratio: "major-third", steps: ladder, variants: { "6xl": 80 } } } }).tokens;
+    const tokens = build({ typography: { fontSize: { base: 16, unit: "px", ratio: "major-third", steps: ladder, variants: { "6xl": 80 } } } }).tokens;
     expect(tokens["typography.fontSize.6xl"].value).toBe(80);
   });
 
@@ -59,7 +59,7 @@ describe("fontSize steps", () => {
     [{ steps: ["sm", "md", "md"] }, "unique"],
     [{ steps: "xs,md" }, "ordered list"],
   ])("rejects a malformed steps list (%j)", (extra, hint) => {
-    const error = errorOf({ typography: { fontSize: { base: 16, ratio: "major-third", ...extra } } });
+    const error = errorOf({ typography: { fontSize: { base: 16, unit: "px", ratio: "major-third", ...extra } } });
     expect(error.code).toBe("REFRACT_E_PROPERTY");
     expect(error.message).toContain(hint);
   });

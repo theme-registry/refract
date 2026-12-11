@@ -130,7 +130,8 @@ createTheme(raw, { adapter: createCssAdapter(), units: { default: "rem" }, baseF
 ```
 
 `units` is a token-path role map (`units.default`, `units["<subsystem>"]`,
-`units["<subsystem>.<property>"]`, most-specific wins). This is **not** the unit for
+`units["<subsystem>.<property>"]`, most-specific wins). Without an entry, lengths are px and font
+sizes rem (since 0.1.62). This is **not** the unit for
 media/container-query thresholds — those live in the theme's `media` config (which also supports `em`).
 
 ## `colorFormat` — palette colour output

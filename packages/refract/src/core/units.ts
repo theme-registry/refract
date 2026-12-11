@@ -113,6 +113,15 @@ const SEED: Record<string, RoleUnit> = {
 };
 
 /**
+ * §41 — the fallback when no `units` entry applies, below the user's own `units.typography` / `units.default`
+ * (unlike {@link SEED}, which beats them). Font sizes default to `rem`, so text follows the reader's browser
+ * font-size setting; a theme keeps px with `fontSize.unit: "px"` or `units: { "typography.fontSize": "px" }`.
+ */
+const FALLBACK: Record<string, RoleUnit> = {
+  "typography.fontSize": "rem",
+};
+
+/**
  * Resolve the role unit for a length leaf at `pathKey` (`"typography.letterSpacing"`). Precedence is
  * by **grain**, most-specific first, with the built-in property-grain seed slotted at its own grain —
  * so `SEED["typography.lineHeight"] = "none"` beats a blunt subsystem-grain `units.typography = "rem"`
@@ -125,7 +134,8 @@ export const resolveRoleUnit = (pathKey: string, units: UnitsConfig | undefined)
     SEED[pathKey] ?? //     ② built-in property grain
     units?.[subsystem] ?? // ③ user subsystem grain
     units?.default ?? //    ④ user global
-    "px" //                 ⑤ built-in fallback
+    FALLBACK[pathKey] ?? // ⑤ built-in fallback for this property (font sizes: rem, since 0.1.62)
+    "px" //                 ⑥ built-in fallback
   );
 };
 
