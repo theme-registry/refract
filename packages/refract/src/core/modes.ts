@@ -228,7 +228,7 @@ export function collectModeIssues(
       if (modes.size > 1) {
         errors.push(
           `${path}: a token reacts to one mode, not ${[...modes].join(" and ")} — reach the other through a 'ref' ` +
-            `(put one mode on the palette token and point a role token at it, e.g. a brand on the steps, dark on the roles; ADR 0003)`,
+            `(put one mode on the palette token and point a role token at it, e.g. a brand on the steps, dark on the roles)`,
         );
       }
     }

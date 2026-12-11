@@ -49,7 +49,7 @@ describe("modes on tokens", () => {
   it("fails when one token uses the theme mode and another mode (ADR 0003)", () => {
     const list = failures(colors({ modes: [{ mode: "dark", base: "#f783ac" }, { mode: "tone.danger", base: "#e03131" }] }));
     expect(list).toHaveLength(1);
-    expect(list[0]).toMatch(/colors\.fill: a token reacts to one mode, not theme and tone.*ADR 0003/);
+    expect(list[0]).toMatch(/colors\.fill: a token reacts to one mode, not theme and tone.*dark on the roles\)$/);
   });
 
   it("fails when one token uses two non-theme modes, through responsive too", () => {

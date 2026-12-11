@@ -130,11 +130,12 @@ components: { recipes: { step: { root: { css: { padding: "8px" }, states: [
 ] } } } },
 ```
 
-- **A token reacts to one mode** (`theme` or one other) — cross-mode goes through a `ref` (ADR 0003).
+- **A token reacts to one mode** (`theme` or one other) — cross-mode goes through a `ref`.
 - Token values cascade: the **nearest attribute wins**; `data-tone="default"` resets to base
   (`default` is reserved, so is the mode name `theme`).
 - A **recipe** mode rule applies on its own element. The theme mode is not a recipe condition.
-- **Steps don't follow a mode's base** — give a step its own entry (`target`) if it must change.
+- **Generated shades keep their default-mode value** in a mode that changes the base, unless `shadesFollowModes: true`
+  (createTheme / theme.config option; the default from 1.0) recomputes them per mode. Or give one its own entry (`target`).
 - An **ARIA state** (`selected`, `expanded`, …) is a `state`, not a mode (warning `REFRACT_W_MODE_ARIA`).
 - Registry: a list declares theme values; a map (`{ theme: […], tone: ["danger"] }`) declares every
   mode. Without one, modes are known by use. Warnings land in `theme.warnings`.

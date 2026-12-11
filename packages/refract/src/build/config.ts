@@ -110,6 +110,8 @@ export interface ThemeConfig {
   readonly units?: UnitsConfig;
   /** Divisor when a deferred length resolves to `rem` (§21). Defaults to 16. */
   readonly baseFontSize?: number;
+  /** §45 — generated shades follow a mode that changes their colour's base (opt-in until 1.0). See `createTheme`. */
+  readonly shadesFollowModes?: boolean;
   /**
    * §42 — write this theme's token paths to a `.d.ts` (relative to the config), so `ref()` accepts only
    * those paths, with editor completion, anywhere in the project: `types: "src/theme-paths.d.ts"`.

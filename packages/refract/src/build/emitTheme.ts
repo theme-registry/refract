@@ -103,6 +103,8 @@ export interface EmitThemeOptions {
   readonly units?: UnitsConfig;
   /** Divisor when a deferred length resolves to `rem` (§21). Defaults to 16. */
   readonly baseFontSize?: number;
+  /** §45 — threaded into `createTheme`. */
+  readonly shadesFollowModes?: boolean;
   /** §C — emit a self-documenting `llms.txt` + `manifest.json` into `outDir`. Off by default. */
   readonly guide?: boolean | GuideConfig;
   /** §20 — emit a human-facing `preview.html` specimen into `outDir`. Off by default. */
@@ -295,14 +297,14 @@ const removeStaleFiles = (outDir: string, adapter: string, written: readonly str
 };
 
 export async function emitTheme(options: EmitThemeOptions): Promise<EmitThemeResult> {
-  const { raw, adapter, outDir, helpers = [], emit, media: mediaConfig, units, baseFontSize, guide, preview, banner } = options;
+  const { raw, adapter, outDir, helpers = [], emit, media: mediaConfig, units, baseFontSize, shadesFollowModes, guide, preview, banner } = options;
   const scan = scanContent(options.content, options.keep, options.contentRoot);
   const keepClass = scan?.keepClass;
   const bannerLine = bannerText(banner, outDir);
   const withBanner = (name: string, contents: string): string =>
     bannerLine && BANNER_FILE.test(name) ? `${bannerLine}\n${contents}` : contents;
 
-  const base = { adapter, media: mediaConfig, units, baseFontSize };
+  const base = { adapter, media: mediaConfig, units, baseFontSize, shadesFollowModes };
   const scopeParent = options.scope !== undefined && options.scopeParent ? createTheme(options.scopeParent, base) : undefined;
   if (options.scope !== undefined && !scopeParent) throw new Error("emitTheme: `scope` needs `scopeParent`, the parent raw theme.");
   const theme = createTheme(raw, scopeParent ? { ...base, scope: options.scope, scopeParent } : base);
