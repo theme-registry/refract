@@ -110,6 +110,12 @@ export interface ThemeConfig {
   readonly units?: UnitsConfig;
   /** Divisor when a deferred length resolves to `rem` (§21). Defaults to 16. */
   readonly baseFontSize?: number;
+  /**
+   * §42 — write this theme's token paths to a `.d.ts` (relative to the config), so `ref()` accepts only
+   * those paths, with editor completion, anywhere in the project: `types: "src/theme-paths.d.ts"`.
+   * Include the file in your `tsconfig`. Off by default.
+   */
+  readonly types?: string;
 }
 
 /** Identity fn — types the config authored in `theme.config.(ts|js|mjs)`. */

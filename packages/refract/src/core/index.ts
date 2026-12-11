@@ -5,6 +5,7 @@ export * from "./model";
 export * from "./media";
 export * from "./units";
 export * from "./ref";
+export * from "./paths";
 export * from "./normalize";
 export * from "./derive";
 export * from "./types";

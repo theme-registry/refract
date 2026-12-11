@@ -20,7 +20,10 @@ patch. Full narrative reference lives in [`docs/authoring.md`](https://github.co
 - **Type it.** `const raw = { … } satisfies RawTheme`, with
   `import type { RawTheme } from "@theme-registry/refract/build"`. The `satisfies` gives
   autocomplete and rejects bogus top-level keys — a red squiggle means the authored shape is
-  wrong; fix the theme, not the types.
+  wrong; fix the theme, not the types. Since 0.1.63, `export const raw = defineTheme({ … })`
+  (from `@theme-registry/refract`) does the same **and** checks every `ref("…")` path and component
+  composition field (`colors: "solid.primary"`) against the theme: an unknown one fails `tsc` with
+  `Unknown token path "…"`. Prefer it for new themes.
 - **Breakpoints first.** `breakpoints: { name: minWidthPx }`. Every responsive override
   references these names, so settle them before anything else (a `0`-width base is fine).
   Breakpoints, containers, and the shared responsive/variant/target/modes/states vocabulary
@@ -142,6 +145,6 @@ through the adapter's `naming.className` (`kind: "utility"`); `shortNames()` fro
   `.tokens` / `.classes`). See **adapter-usage** for the call surface.
 - Building to disk? Run `refract build` and check the files under each `outDir` — see
   **build-config**.
-- Typecheck the `satisfies RawTheme`.
+- Typecheck the `satisfies RawTheme` / `defineTheme` (an `Unknown token path` error names the typo).
 - MCP server connected? Run `validateTheme` (all problems at once) and `diffTheme` (the edit's blast
   radius) against the real adapters *before* writing — see **Agent tools** above.

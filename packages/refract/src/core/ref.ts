@@ -1,3 +1,4 @@
+import type { KnownTokenPath } from "./paths";
 /**
  * `ref(path)` — author a token **reference** inside a `css` delta or a globals element rule.
  *
@@ -8,7 +9,13 @@
  * function. (Top-level recipe composition fields — `colors: "solid.brand"` — are unaffected: a bare
  * string there is always a reference.)
  */
-export const ref = (path: string): { ref: string } => ({ ref: path });
+export function ref<const P extends string>(
+  path: string extends P ? P : P extends KnownTokenPath ? P : KnownTokenPath,
+): { ref: P } {
+  // §42 — the literal path is kept in the type, so `defineTheme` can check it; when `refract build` has
+  // written the project's paths (`RefractPaths`), only those are accepted here. A plain `string` always is.
+  return { ref: path as P };
+}
 
 /**
  * `local(name)` — read a component-local variable inside a component's `css` / `vars`: a name some item of
