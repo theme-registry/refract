@@ -109,8 +109,11 @@ export type CssAdapterOptions = {
    * transition durations for users who ask for less motion (the well-known global reset). Off by
    * default (byte-identical); opt in for an accessible default. Emitted outside any `layer` so its
    * `!important` behaves predictably. Applies to single-file emit and the runtime `theme.css` surface.
+   * `true` reaches every element (`*`), the host app's own animations included. `"scoped"` reaches only
+   * elements carrying one of this theme's classes (class starting with the class prefix), at zero
+   * specificity like `*`, so a page that mixes the theme into an existing app leaves the app's motion alone.
    */
-  reducedMotion?: boolean;
+  reducedMotion?: boolean | "scoped";
   /**
    * §30 — append a `@media (forced-colors: active)` block for Windows High Contrast, which drops
    * backgrounds and box-shadows: a recipe rule that paints a background with no border or outline gets a
@@ -199,9 +202,20 @@ const resolveLayerOption = (
   return { name, statement: `@layer ${order.join(", ")};` };
 };
 
-const REDUCED_MOTION_BLOCK =
+/**
+ * §35 — the selector the reduce block reaches: every element, or (`"scoped"`) only elements carrying a
+ * class that starts with the theme's class prefix. `:where()` keeps it at zero specificity, as `*` is, so a
+ * recipe's own `motion-reduce` rule still wins it on specificity when there is no layer.
+ */
+const reducedMotionSelector = (scoped: boolean, classPrefix: string): string => {
+  if (!scoped) return "*, *::before, *::after";
+  const own = `:where([class^="${classPrefix}-"], [class*=" ${classPrefix}-"])`;
+  return `${own}, ${own}::before, ${own}::after`;
+};
+
+const reducedMotionBlock = (selector: string): string =>
   "@media (prefers-reduced-motion: reduce) {\n" +
-  "  *, *::before, *::after {\n" +
+  `  ${selector} {\n` +
   "    animation-duration: 0.01ms !important;\n" +
   "    animation-iteration-count: 1 !important;\n" +
   "    transition-duration: 0.01ms !important;\n" +
@@ -682,7 +696,9 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
         }
         // §33 — with the blanket `reducedMotion` rule (`* { … !important }`), a recipe's or utility's own
         // `motion-reduce` declarations are `!important` too, so its calmer form wins over the blanket one.
-        if (reducedMotion) {
+        // §35 — marked whenever the option is on, a scoped child too (it leaves the block to its parent), so
+        // its rules match the parent's and the scoped diff drops the unchanged ones.
+        if (options.reducedMotion) {
           for (const node of nodes) {
             if (node.kind !== "rule" || !node.media?.includes("(prefers-reduced-motion: reduce)")) continue;
             for (const decl of node.declarations) {
@@ -804,7 +820,10 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
       // `@layer` wrap, then an optional `prefers-reduced-motion` block (outside the layer). Both off →
       // byte-identical.
       // A scoped child leaves the reduce block to its parent's stylesheet.
-      const reducedMotion = (options.reducedMotion ?? false) && !ctx.scope;
+      const reducedMotion = Boolean(options.reducedMotion) && !ctx.scope;
+      const REDUCED_MOTION_BLOCK = reducedMotionBlock(
+        reducedMotionSelector(options.reducedMotion === "scoped", namer.naming.classToken),
+      );
       // §28 Q1: with utility classes, a layer splits in two — everything else in `<layer>.components`,
       // the utilities in `<layer>.utilities` — so a utility follows any component rule in the cascade
       // (a rule written straight in `<layer>` would beat every sublayer). Each file states the order.

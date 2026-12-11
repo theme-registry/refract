@@ -23,7 +23,7 @@ one for classes — plus value/delivery knobs.
 | `inline` | `boolean` | `false` | Bakes resolved values into rules and drops the `:root` variable blocks. |
 | `colorFormat` | `"rgb" \| "hex" \| "oklch"` | `"rgb"` | Output syntax for **palette colour** variables. |
 | `layer` | `string \| boolean \| { name, order? }` | `—` | Wrap every emitted file in one cascade `@layer` (`true` → `refract`, or a name; a dotted name nests) for deterministic precedence below unlayered app CSS. `order` also writes `@layer <order>;` first. Off = byte-identical. |
-| `reducedMotion` | `boolean` | `false` | Append a `@media (prefers-reduced-motion: reduce)` block that neutralizes animation/transitions: in the single file, the split styles file, or the subsystem `animation` styles file. Not with the `components` emit mode. |
+| `reducedMotion` | `boolean \| "scoped"` | `false` | Append a `@media (prefers-reduced-motion: reduce)` block that neutralizes animation/transitions: in the single file, the split styles file, or the subsystem `animation` styles file. Not with the `components` emit mode. `true` reaches every element (`*`); `"scoped"` only elements carrying one of the theme's classes. |
 | `forcedColors` | `boolean` | `false` | Append a `@media (forced-colors: active)` block for Windows High Contrast, derived from the recipes: a transparent 1px outline inset by 1px for a rule that paints a background with no border or outline, and a transparent outline as wide as the ring for a focus rule whose ring is a box-shadow. Outside the layer, in every file that holds recipe rules (each `components` file its own); globals and utility classes are left alone. |
 | `shareVariantBase` | `boolean` | `false` | Write the declarations a component's consecutive variants share once, under a selector list (`.a, .b, .c { … }`), and only each variant's differences; states, modes and breakpoints untouched, a shorthand and its longhands kept together. `single` and `split` output; each `components` file keeps its whole rule. See [authoring.md](./authoring.md#the-css-adapter). |
 | `minify` | `boolean` | `false` | Write the CSS without the whitespace and comments a browser doesn't need, in every output (runtime `css` and every emitted file). Values are never rewritten; `/*!` comments stay. |
@@ -211,6 +211,13 @@ styles file, in their sublayer; a `components` emit leaves them out). Without a 
 `reducedMotion` goes outside the layer, in the file with the animations: the single file, the split
 styles file, or the subsystem `animation` styles file. The `components` emit mode has no such file, so
 it fails there: add the reduce block in your app instead.
+
+`reducedMotion: true` writes the well-known blanket rule, `*, *::before, *::after { … !important }`, which
+also stops the host app's own animations. When the theme is added to an existing app, use
+`reducedMotion: "scoped"`: the same block, reaching only elements whose class starts with the class prefix
+(`:where([class^="df-"], [class*=" df-"])` and their `::before` / `::after`). `:where()` keeps it at zero
+specificity, like `*`, so a recipe's own `motion-reduce` state still wins. A scoped child theme leaves the
+block to its parent's stylesheet.
 
 `forcedColors` also goes outside the layer, so it follows every layered rule. It goes in every file
 with recipe rules: the single file, the split styles file, each subsystem styles file and each

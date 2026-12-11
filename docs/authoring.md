@@ -1261,6 +1261,7 @@ createCssAdapter({
   layer: true,          // wrap all output in `@layer refract { … }` (or a custom name) — refract's
                         //   rules sit deterministically below your unlayered CSS, whatever the load order
   reducedMotion: true,  // append a `@media (prefers-reduced-motion: reduce)` block that kills motion
+                        //   ("scoped": only on elements carrying one of the theme's classes)
   forcedColors: true,   // append a `@media (forced-colors: active)` block for Windows High Contrast
   shareVariantBase: true, // write what a component's variants share once, under a selector list
   minify: true,         // no whitespace or comments; values as written
@@ -1516,7 +1517,13 @@ export default defineConfig({
 ```
 
 Each target names an adapter, an `outDir`, and an optional `emit`. `refract build`
-builds the theme once and writes every target's files. `helpers` vendors self-contained
+builds the theme once and writes every target's files. `refract build` also removes the files its previous build
+wrote into `outDir` and this one didn't — a split part that came out empty (`utilities.css` when the
+markup uses no utility), a component `trimComponents` dropped — and lists them in its summary. It reads
+what it wrote last time from `outDir/.refract-build.json` (one list per adapter), so it never touches a
+file it didn't write; the first build after upgrading removes nothing. Leave `.refract-build.json` out of
+a published package (`files` in `package.json`, or `.npmignore`). Calling `emitTheme` yourself, pass
+`removeStale: true` for the same (off by default, so a script building into fresh folders gets no list file). `helpers` vendors self-contained
 runtime helpers (e.g. `color-math` for live `lighten`/`darken`).
 
 Set `guide: true` (or `guide: { packageName: "@acme/theme" }`) on a target to also emit a

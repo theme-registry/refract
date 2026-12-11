@@ -16,8 +16,8 @@
  *    source via `VENDOR_HELPERS`. Explicit opt-in — a target names which it wants; never auto-emitted.
  */
 import type { RefractWarning } from "../core/modes";
-import { globSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { existsSync, globSync, mkdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import type { ThemeAdapter, Emit, ScopeOption } from "../core/ThemeAdapter";
 import type { RawTheme } from "../core/rawTheme";
 import type { MediaConfig } from "../core/media";
@@ -127,6 +127,12 @@ export interface EmitThemeOptions {
   readonly scope?: ScopeOption;
   /** The parent raw theme a `scope` is written against. Required with `scope`. */
   readonly scopeParent?: RawTheme;
+  /**
+   * §35 — remove the files this adapter's previous build wrote into `outDir` and this one didn't (an emptied
+   * split part, a trimmed component), recorded in `outDir/`{@link BUILD_LIST_FILE}. A file the build didn't
+   * write is never touched. Off by default here; `refract build` always turns it on.
+   */
+  readonly removeStale?: boolean;
 }
 
 /**
@@ -239,9 +245,54 @@ export interface EmitThemeResult {
   readonly outDir: string;
   /** Absolute paths of every file written, in write order. */
   readonly files: string[];
+  /**
+   * §35 — with `removeStale`, absolute paths of files the previous build of this adapter wrote into `outDir`
+   * and this one didn't (an emptied part, a trimmed component), now removed. Only files listed in `outDir`'s
+   * {@link BUILD_LIST_FILE} are ever removed. Empty without `removeStale`.
+   */
+  readonly removed: string[];
   /** The built theme's {@link Theme.warnings} (what built but probably isn't what was meant). */
   readonly warnings: readonly RefractWarning[];
 }
+
+/**
+ * §35 — the file in `outDir` recording what each adapter's last build wrote there (`{ "<adapter>": [paths
+ * relative to outDir] }`), so the next build can remove what it no longer writes and never touches a file
+ * it didn't write.
+ */
+export const BUILD_LIST_FILE = ".refract-build.json";
+
+const readBuildList = (outDir: string): Record<string, string[]> => {
+  const file = join(outDir, BUILD_LIST_FILE);
+  if (!existsSync(file)) return {};
+  try {
+    const parsed = JSON.parse(readFileSync(file, "utf8")) as unknown;
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, string[]>) : {};
+  } catch {
+    return {};
+  }
+};
+
+/** Removes the files `adapter`'s previous build listed and this one didn't write, then records this build's. */
+const removeStaleFiles = (outDir: string, adapter: string, written: readonly string[]): string[] => {
+  const root = resolve(outDir);
+  const list = readBuildList(root);
+  const now = written.map(f => relative(root, resolve(f)).split("\\").join("/"));
+  const keep = new Set(now);
+  const removed: string[] = [];
+  for (const rel of Array.isArray(list[adapter]) ? list[adapter] : []) {
+    if (typeof rel !== "string" || keep.has(rel)) continue;
+    const abs = resolve(root, rel);
+    const inside = relative(root, abs);
+    // Only a plain file inside outDir: a listed path never reaches outside it.
+    if (!inside || inside.startsWith("..") || isAbsolute(inside)) continue;
+    if (!existsSync(abs) || !statSync(abs).isFile()) continue;
+    unlinkSync(abs);
+    removed.push(abs);
+  }
+  writeFileSync(join(root, BUILD_LIST_FILE), `${JSON.stringify({ ...list, [adapter]: now }, null, 2)}\n`, "utf8");
+  return removed;
+};
 
 export async function emitTheme(options: EmitThemeOptions): Promise<EmitThemeResult> {
   const { raw, adapter, outDir, helpers = [], emit, media: mediaConfig, units, baseFontSize, guide, preview, banner } = options;
@@ -337,5 +388,6 @@ export async function emitTheme(options: EmitThemeOptions): Promise<EmitThemeRes
   }
 
   const unknown = scan ? unknownUtilityWarnings(scan.byFile, (theme as { classes?: unknown }).classes, Object.values(emitted.files)) : [];
-  return { outDir, files: written, warnings: unknown.length ? [...theme.warnings, ...unknown] : theme.warnings };
+  const removed = options.removeStale ? removeStaleFiles(outDir, adapter.name, written) : [];
+  return { outDir, files: written, removed, warnings: unknown.length ? [...theme.warnings, ...unknown] : theme.warnings };
 }
