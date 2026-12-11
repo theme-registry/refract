@@ -5,6 +5,7 @@
  * compound as a `{ ref, wrap: "blur" }` ref). It grows a hook, never the spine.
  */
 
+import { synthesizeScale } from "../../core/scale";
 import type { Subsystem, NormalizedProperties } from "../../core/subsystem";
 import type { NormalizedPropertyValue, NormalizedRecipeVariant } from "../../core/normalize";
 import {
@@ -159,9 +160,11 @@ export const effectsSubsystem: Subsystem = {
         // has an implicit `"none"` base (the coerce keyword), instead of failing base resolution.
         ...(leafFields ? { fallbackBase: "none" } : {}),
       });
-      validateNormalizedResponsiveRefs(normalized, { propertyPath: `effects.${name}` });
+      // §44 — a `ratio` / `step` declares a generated scale (xs…4xl by default), as on layout.
+      const scaled = (leafFields ? normalized : synthesizeScale("effects", "REFRACT_E_PROPERTY", name, normalized as unknown as NormalizedPropertyValue<unknown>)) as NormalizedPropertyValue<unknown>;
+      validateNormalizedResponsiveRefs(scaled, { propertyPath: `effects.${name}` });
 
-      out[name] = normalized as NormalizedPropertyValue<unknown, Record<string, unknown>>;
+      out[name] = scaled as NormalizedPropertyValue<unknown, Record<string, unknown>>;
     }
 
     return out;

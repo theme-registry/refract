@@ -230,8 +230,10 @@ const groupSettings = (sub: Subsystem, property: string, settings: Json, where: 
   if (settings.steps !== undefined) out.steps = settings.steps;
   if (settings.harmony !== undefined) out.harmony = settings.harmony;
   if (isObject(settings.scale)) {
-    const ok = (sub === "typography" && property === "fontSize") || (sub === "layout" && property !== "aspectRatio");
-    if (!ok) fail(`${where}: a scale only applies to typography.fontSize and layout spacing / gutters / sizes`);
+    // §44 — borders, effects and animation properties take a scale too (0.1.65).
+    const ok = (sub === "typography" && property === "fontSize") || (sub === "layout" && property !== "aspectRatio") ||
+      sub === "borders" || sub === "effects" || sub === "animation";
+    if (!ok) fail(`${where}: a scale applies to typography.fontSize, layout spacing / gutters / sizes, and borders, effects and animation properties`);
     Object.assign(out, settings.scale);
   }
   if ((settings.tones !== undefined || settings.steps !== undefined || settings.harmony !== undefined) && sub !== "colors") {

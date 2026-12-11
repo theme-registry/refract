@@ -81,9 +81,9 @@ knowing up front, so you look them up rather than memorize them:
 | `colors` | palettes | **yes** — OKLCH tonal steps (`light`/`dark`/…) + numeric ladders | input: hex / `[r,g,b]` / `oklch()` / `hsl()` / keyword |
 | `typography` | `fontFamily`, `fontSize`, `fontWeight`, `lineHeight`, `letterSpacing`, text props | **yes** — modular type scale | — |
 | `layout` | `spacing`, `gutters`, `sizes`, `aspectRatio` | **yes** — spacing/size scale ramps | **closed** (fixed keys); structural generators `columns`/`grids`/`stacks`/`container` |
-| `effects` | `shadow`, `gradient`, `transitions`, `opacity`, `zIndex`, `blur` | no — values pass through | recipe keys differ from token keys (`boxShadow`→`shadow`, `backgroundImage`→`gradient`, `transition`→`transitions`); `blur`→`filter` |
-| `borders` | `width`, `style`, `offset`, `radius` | no | stroke geometry; `color` is a value-level `colors.*` ref |
-| `animation` | `duration`, `easing`, `delay` | no | + `keyframes` (emitted theme-prefixed: `@keyframes dt-spin`; a component `css` can name one with `ref("animation.keyframes.spin")`); `reducedMotion` is a CSS-adapter option |
+| `effects` | `shadow`, `gradient`, `transitions`, `opacity`, `zIndex`, `blur` | **yes** — `ratio`/`step` scales on numeric properties | recipe keys differ from token keys (`boxShadow`→`shadow`, `backgroundImage`→`gradient`, `transition`→`transitions`); `blur`→`filter` |
+| `borders` | `width`, `style`, `offset`, `radius` | **yes** — `ratio`/`step` scales (`radius`, `width`, `offset`) | stroke geometry; `color` is a value-level `colors.*` ref |
+| `animation` | `duration`, `easing`, `delay` | **yes** — `ratio`/`step` scales (`duration`, `delay`) | + `keyframes` (emitted theme-prefixed: `@keyframes dt-spin`; a component `css` can name one with `ref("animation.keyframes.spin")`); `reducedMotion` is a CSS-adapter option |
 | `components` | *(none)* | n/a | **closed**, recipes-only — composes the others' recipes, owns no tokens |
 | `globals` | *(none)* | n/a | mints **no classes** — a `preset` + themed bare-element rules (`a`, `h1`, …) |
 
@@ -151,7 +151,7 @@ write a value where you're writing CSS.)
 
 ### Checking paths when you type them
 
-Since 0.1.63, `tsc` can catch a mistyped path before the build does. There are two ways; use either or
+`tsc` can catch a mistyped path before the build does. There are two ways; use either or
 both.
 
 **`defineTheme`**: wrap the theme literal instead of writing `satisfies RawTheme`. Every `ref("…")` and
@@ -174,7 +174,7 @@ steps, `text` and other extras, keyframes). Where the build decides at run time,
 little more than the build does, never less, so the build stays the final check. A path that is only
 a `string` (computed, passed in) isn't checked.
 
-Since 0.1.64 it also checks:
+It also checks:
 
 - **Subsystem recipe values.** `background: "brand.nope"` in a colour recipe, `fontSize: "xxl"` in a
   typography recipe, `paddingX: "huge"` in a layout recipe: each fails naming the token it reads
@@ -296,7 +296,7 @@ fontSize: {
 }
 ```
 
-Font sizes are written in `rem` by default (since 0.1.62; `16` → `1rem`, divided by the
+Font sizes are written in `rem` by default (`16` → `1rem`, divided by the
 `baseFontSize` option), so text follows the reader's browser font size. `unit: "px"` keeps px; a
 `units: { "typography.fontSize": … }` option on `createTheme` wins over `unit`.
 
@@ -395,7 +395,7 @@ An entry needs `state`, `has` or both (`{ state: "hover", has: "checked" }` → 
 **State names.** A state is something the element *is*. The CSS, SCSS and styled-components adapters
 accept these forms, and an unknown name fails the build (so a typo never becomes a silent selector):
 
-- `rtl` / `ltr` (since 0.1.62) → `:dir(rtl)` / `:dir(ltr)`: the element's text direction, inherited from any
+- `rtl` / `ltr` → `:dir(rtl)` / `:dir(ltr)`: the element's text direction, inherited from any
   ancestor's `dir` attribute or the page. Written before every other state, so `hover` still wins. Flip an
   icon with `{ state: "rtl", css: { transform: "scaleX(-1)" } }`;
 - a CSS state from this list, emitted in this order (later wins at equal specificity):
@@ -718,8 +718,7 @@ layout: {
 **Columns.** `columns` writes one grid class for the parent and prefixed classes for its children,
 scoped under it. The parent sets up the grid (one track per column, the `gap`, the inset as
 `padding-inline`); every direct child takes the full row by default; `df-span-N` / `df-offset-N`
-apply at every width and `df-<bp>-N` / `df-<bp>-offset-N` from each breakpoint up (before 0.1.61 the
-child classes had no prefix):
+apply at every width and `df-<bp>-N` / `df-<bp>-offset-N` from each breakpoint up:
 
 ```html
 <div class="df-columns">
@@ -793,6 +792,22 @@ the whole named scale at that breakpoint (`{ breakpoint: "sm", query: "max", rat
 flattens every step to the base on mobile). Rule of thumb: linear grid for spacing,
 geometric ramp for sizes.
 
+**The same scales on borders, effects and animation.** Any numeric property there takes a `ratio`
+or a `step` the same way, so radii, border widths, opacities, z-index layers and durations come
+from one line each:
+
+```ts
+borders:   { radius: { base: 2, ratio: 2, steps: ["sm", "md", "lg", "xl"] },      // 2 4 8 16 px
+             width:  { base: 1, step: 1, steps: { thin: 1, thick: 2, heavy: 4 } } },
+effects:   { opacity: { base: 1, step: 0.2, steps: { faint: 1, muted: 3, strong: 4 } },  // .2 .6 .8
+             zIndex:  { base: 0, step: 100, steps: { dropdown: 10, modal: 14, toast: 16 } } },
+animation: { duration: { base: 150, ratio: 1.5, steps: ["fast", "normal", "slow"] } },  // 150 225 337.5 ms
+```
+
+A recipe or a `ref()` reads a step like any variant (`radius: "lg"`, `ref("animation.duration.slow")`).
+A `ratio` needs a number `base` (`2`, not `"2px"`). Shadows, gradients and transitions are structured
+values and don't take a scale.
+
 ### Which variant or mode do I reach for?
 
 Several mechanisms share the words "variant" and "mode." They do different jobs — pick by intent:
@@ -802,7 +817,7 @@ Several mechanisms share the words "variant" and "mode." They do different jobs 
 | add a sibling **token** (a lighter brand) | **property `variants`** | `brand: { variants: { light: "#…" } }` | a new token `colors.brand.light` |
 | add a **modifier** to a recipe (a small button) | **recipe `variants`** | `primary: { variants: { sm: {…} } }` | a class `.…-primary-sm` |
 | **swap** which recipe applies at a breakpoint | responsive **`variant:`** | `responsive: [{ breakpoint:"lg", variant:"subtle" }]` | adopt a sibling recipe ≥ lg |
-| flip a token for **dark mode** | **`modes`** | `surface: { modes: { dark: "#…" } }` | `@media`/`[data-theme]` redeclaration |
+| flip a token for **dark mode** | **`modes`** | `surface: { base: "#fff", modes: [{ mode: "dark", base: "#…" }] }` | `@media`/`[data-theme]` redeclaration |
 | switch tokens or recipes by an **attribute** (`data-tone`, `data-size`) | **`modes`** / recipe **`mode`** | `{ mode: "tone.danger", ref: "…" }` | see [Modes](#modes) |
 | build a whole **child theme** (white-label) | **`override()`** / config **`parent`** | `theme.override({ … })` | a separate child `Theme` |
 | borrow a token from a **parent** theme | **`external`** | `brand: { external: "colors.brand" }` | `var(--…)`, not redefined |
@@ -1803,7 +1818,7 @@ a category the CSS adapter already covers. `emit()` writes:
 - **`styled.d.ts`** (iff `language: "ts"`) — augments styled-components' `DefaultTheme` from
   `typeof theme`, so `props.theme.…` is typed and autocompleted. Every emitted module starts with
   `/// <reference path="./styled.d.ts" />`, so compiling `theme.ts` alone is typed too. (Named apart from `theme.ts`:
-  TypeScript skips a `.d.ts` that sits next to a `.ts` of the same name. Before 0.1.47 it was
+  TypeScript skips a `.d.ts` that sits next to a `.ts` of the same name. An older build wrote
   `theme.d.ts`; delete that file from the output folder.)
 - **`color-math.ts`** (iff `helpers: ["color-math"]`) — the shared vendored helpers.
 
@@ -1977,7 +1992,7 @@ per context of an `"as": "themes"` modifier, for `override()`) and the report. A
 doesn't follow the profile still goes through `importDTCG` / `refract import`.
 
 **Recipe round-trip (opt-in).** DTCG has no component model, so recipes are out of standard scope.
-For a lossless `refract → DTCG → refract` trip, `toDTCG(theme, { includeModel: true })` (named `includeRecipes` before 0.1.58; the old name still works until 1.0) stashes the
+For a lossless `refract → DTCG → refract` trip, `toDTCG(theme, { includeModel: true })` (the old name, `includeRecipes`, still works until 1.0) stashes the
 rule-set IR under a reverse-DNS `$extensions` key (`com.theme-registry.refract`, versioned), and
 `fromDTCGTheme(doc, { adapter })` restores property tokens **and** recipes in one call. It's
 refract-specific — other tools ignore the extension — and off by default (byte-identical output).

@@ -8,6 +8,7 @@
  * step list carried on `SubsystemModel.keyframes` — neither a token nor a rule-set. It grows a hook,
  * never the spine. Transitions stay in `effects` (golden-locked).
  */
+import { synthesizeScale } from "../../core/scale";
 import type { NormalizedProperties, StructuralOutput, Subsystem } from "../../core/subsystem";
 import type { NormalizedPropertyValue, NormalizedRecipeVariant } from "../../core/normalize";
 import {
@@ -72,9 +73,11 @@ export const animationSubsystem: Subsystem = {
         propertyPath: `animation.${name}`,
         allowedBreakpoints: ctx.allowedBreakpoints,
       });
-      validateNormalizedResponsiveRefs(normalized, { propertyPath: `animation.${name}` });
+      // §44 — a `ratio` / `step` declares a generated scale (xs…4xl by default), as on layout.
+      const scaled = synthesizeScale("animation", "REFRACT_E_PROPERTY", name, normalized as unknown as NormalizedPropertyValue<unknown>);
+      validateNormalizedResponsiveRefs(scaled, { propertyPath: `animation.${name}` });
 
-      out[name] = normalized as NormalizedPropertyValue<unknown, Record<string, unknown>>;
+      out[name] = scaled as NormalizedPropertyValue<unknown, Record<string, unknown>>;
     }
 
     return out;

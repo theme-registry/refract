@@ -127,6 +127,10 @@ const scss = createTheme(raw, { adapter: createScssAdapter() }); // scss.scss â†
 
 ## Authoring the raw theme
 
+**New to Refract?** [Quick setup](https://refract.style/quick/overview.html) builds a complete set of
+foundations (colours, type, spacing, shape, motion and a component) in five short steps, each previewed
+live. The rest of this section is the full reference.
+
 The raw theme is the file you live in. It is one key per **subsystem**, each with
 properties and an optional nested `recipes` block:
 

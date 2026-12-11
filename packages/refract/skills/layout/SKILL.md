@@ -68,7 +68,7 @@ tokens by name.
 ## recipes — layout recipes
 
 The reserved `recipes` block declares spacing-bearing properties (`paddingX` / `paddingY` / `marginX`
-/ `marginY` / `gap` / `background`) (logical shorthands since 0.1.62: `paddingX` → `padding-inline`, `paddingY` → `padding-block`,
+/ `marginY` / `gap` / `background`) (logical shorthands: `paddingX` → `padding-inline`, `paddingY` → `padding-block`,
 the same for margins; the container writes `margin-inline: auto` + `padding-inline`) plus **sizing verbs** — `width` / `minWidth` / `maxWidth` /
 `height` / `minHeight` / `maxHeight`, each naming a `layout.sizes` variant and routing to its CSS
 longhand. Non-scale dimensional CSS (`display`, `position`, …) stays in a component `css` delta.
