@@ -1,5 +1,12 @@
 # @theme-registry/refract-mcp
 
+## 0.1.56
+
+### Patch Changes
+
+- Updated dependencies [7d03c28]
+  - @theme-registry/refract@0.1.56
+
 ## 0.1.55
 
 ### Patch Changes
