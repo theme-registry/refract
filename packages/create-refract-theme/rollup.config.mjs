@@ -12,7 +12,7 @@ export default {
   output: {
     file: 'dist/index.js',
     format: 'esm',
-    sourcemap: true, sourcemapExcludeSources: true,
+    sourcemap: false, sourcemapExcludeSources: true,
     banner: '#!/usr/bin/env node',
   },
   plugins: [typescript({ tsconfig: './tsconfig.json' })],

@@ -9,8 +9,8 @@
  * This file proves the promise by MOCKING `typescript` as unresolvable for the whole module:
  *  - a `.mjs` config `runBuild` (CSS emit, no `helpers`) still writes `theme.css`;
  *  - a `.mjs` config `runTokens` still writes `tokens.json`;
- *  - a `.ts` config errors CLEANLY (the actionable "install typescript" message, not an opaque resolve
- *    failure) — because loading it is the one path that needs the compiler.
+ *  - §39 (0.1.60): a `.ts` config LOADS too — Node strips its types when no usable `typescript` exists,
+ *    so Refract declares no `typescript` peer at all.
  */
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -73,15 +73,16 @@ describe("typescript optional peer — build/tokens work when it is unavailable"
     expect(existsSync(join(dir, "out", "theme.css"))).toBe(false); // tokens is adapter-free
   });
 
-  it("a `.ts` config fails with the actionable install-typescript message", async () => {
+  it("a `.ts` config loads without typescript (Node strips its types)", async () => {
     const { loadConfig } = await import("../src/build/config");
     const dir = makeTmp("tk-nots-ts-");
     writeFileSync(
       join(dir, "theme.config.ts"),
-      `const config = { raw: {}, targets: [] };\nexport default config;\n`,
+      `const prefix: string = "df";\nconst config = { raw: { colors: { accent: "#703acb" } }, targets: [], prefix };\nexport default config;\n`,
       "utf8",
     );
 
-    await expect(loadConfig({ cwd: dir })).rejects.toThrow(/optional peer dependency "typescript" is required/);
+    const { config } = await loadConfig({ cwd: dir });
+    expect(config.raw).toEqual({ colors: { accent: "#703acb" } });
   });
 });

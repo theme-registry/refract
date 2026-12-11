@@ -16,7 +16,7 @@ import { createTheme } from "../core/createTheme";
 import { assertRawTheme } from "../core/assertRawTheme";
 import { createNoopAdapter } from "../core/noopAdapter";
 import { loadConfig } from "./config";
-import { compileTsConfigGraph } from "./paths";
+import { importTsModule } from "./paths";
 import { diffThemes, type ThemeDiff } from "./diff";
 
 const WCAG_RANK: Record<string, number> = { fail: 0, "AA-large": 1, AA: 2, AAA: 3 };
@@ -64,13 +64,8 @@ async function loadCandidate(path: string): Promise<RawTheme> {
   if (extname(path) === ".json") {
     candidate = JSON.parse(readFileSync(path, "utf8"));
   } else if (extname(path) === ".ts") {
-    const { entry, cleanup } = await compileTsConfigGraph(path);
-    try {
-      const mod = (await import(pathToFileURL(entry).href)) as Record<string, unknown>;
-      candidate = mod.default ?? mod.raw ?? mod;
-    } finally {
-      cleanup();
-    }
+    const mod = await importTsModule(path);
+    candidate = mod.default ?? mod.raw ?? mod;
   } else {
     const mod = (await import(`${pathToFileURL(path).href}?v=${++counter}`)) as Record<string, unknown>;
     candidate = mod.default ?? mod.raw ?? mod;

@@ -42,10 +42,9 @@ raw theme), a config-relative module or profile `.json`, or a raw theme object. 
 writes the child under a selector: `".brand-x"` = only what differs, `{ selector, isolate: true }` = the
 whole child (CSS/SCSS; see **overrides-and-child-themes**). Each `EmitTarget` =
 `{ adapter, outDir, name?, emit?, helpers?, guide?, preview?, banner? }`. Resolution order: `theme.config.ts` → `.mjs` →
-`.js` (a `.ts` config lazy-loads the optional `typescript` peer — it must be **5.x**; a bare
-`npm i -D typescript` resolves to 7.x, whose main entry doesn't expose the compiler API, and the
-build then fails with `Cannot read properties of undefined (reading 'ESNext')`. A `.mjs`/`.js`
-config never loads it).
+`.js`. A `.ts` config needs no `typescript`: Node strips its types (relative imports name their file,
+`./theme.raw.ts`; no `enum` / `namespace`). With `typescript` 5 or 6 installed, Refract compiles the
+config instead, which also resolves extensionless imports.
 
 ## Emit modes (`emit` on a target)
 

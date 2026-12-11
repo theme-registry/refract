@@ -12,7 +12,7 @@
  */
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import type ts from "typescript";
 
 /**
@@ -115,6 +115,67 @@ export const transpileToEsm = async (sourceText: string): Promise<string> => {
   return tsc.transpileModule(sourceText, {
     compilerOptions: { module: tsc.ModuleKind.ESNext, target: tsc.ScriptTarget.ES2020 },
   }).outputText;
+};
+
+/** The `typescript` package when one with the classic compiler API is installed; otherwise `undefined`. */
+const usableTypescript = async (): Promise<typeof ts | undefined> => {
+  try {
+    return await loadTypescript();
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * A vendored helper as plain ESM. The package's own build writes each helper's JS beside `dist/`
+ * (`dist/vendor/<outfile>`), so a consumer never needs `typescript` for it; a source checkout without
+ * that file (tests, local development) transpiles the source instead.
+ */
+export const vendorHelperModule = async (source: string, outfile: string): Promise<string> => {
+  const prebuilt = join(findPackageRoot(), "dist", "vendor", outfile);
+  if (existsSync(prebuilt)) return readFileSync(prebuilt, "utf8");
+  return transpileToEsm(readVendorSource(source));
+};
+
+let tsImportCounter = 0;
+
+/**
+ * Import a `.ts` module (a theme config, or a `refract diff` candidate). With a usable `typescript`
+ * installed (5 or 6), the config and its relative `.ts` graph are compiled ({@link compileTsConfigGraph}),
+ * which also resolves extensionless imports (`./theme.raw`). Otherwise Node loads the file itself with
+ * its built-in type stripping (Node 22.18+/24): TypeScript 7 and no TypeScript at all both work, with
+ * Node's rules — relative imports name their file (`./theme.raw.ts`), and only erasable syntax (no
+ * `enum`, no `namespace`).
+ */
+export const importTsModule = async (path: string): Promise<Record<string, unknown>> => {
+  if (await usableTypescript()) {
+    const { entry, cleanup } = await compileTsConfigGraph(path);
+    try {
+      return (await import(pathToFileURL(entry).href)) as Record<string, unknown>;
+    } finally {
+      cleanup();
+    }
+  }
+  try {
+    // A fresh query key re-reads an edited file in a long-lived process (watch, the MCP server).
+    return (await import(`${pathToFileURL(path).href}?v=${++tsImportCounter}`)) as Record<string, unknown>;
+  } catch (error) {
+    const code = (error as { code?: string }).code;
+    const hint =
+      code === "ERR_MODULE_NOT_FOUND"
+        ? " Node loads `.ts` files itself here, so a relative import must name its file (`./theme.raw.ts`, not `./theme.raw`)."
+        : code === "ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX"
+          ? " Node strips types but doesn't compile `enum` or `namespace`: use plain objects."
+          : code === "ERR_UNKNOWN_FILE_EXTENSION"
+            ? " This Node can't load `.ts` files: use Node 22.18 or later (24 recommended)."
+            : "";
+    if (!hint) throw error;
+    // Rethrow Node's own error (its `code` and stack intact), with the way out added to the message.
+    (error as Error).message =
+      `refract: couldn't load "${path}": ${(error as Error).message}.${hint} ` +
+      "Installing `typescript` (5 or 6) makes refract compile the config itself instead.";
+    throw error;
+  }
 };
 
 /** The result of a graph compile: the emitted entry to import + a cleanup that unlinks every temp file. */

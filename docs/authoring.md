@@ -896,6 +896,7 @@ Some problems aren't errors. They land in `theme.warnings` (and `refract build` 
 | `REFRACT_W_MODE_ARIA` | a mode named like an ARIA state; use a `state` |
 | `REFRACT_W_DEPRECATED` | an authored form that still builds but goes at 1.0 (`layout.columns.gutter` → `gap: { x }`; a recipe `states` map → the list; the `pressed` state → `aria-pressed`) |
 | `REFRACT_W_UNKNOWN_KEY` | a key nothing reads (`stats` for `states`, `{ compounds }` at the top level, `colr` on a globals element), with the closest known key; or a breakpoint that isn't a number. Fails at 1.0. Maps of names you choose (tokens, variants, recipes) aren't checked |
+| `REFRACT_W_MODE_SHADE` | a generated shade (`colors.accent.dark`, a step) is used, and a mode changes its colour's base but not the shade, which keeps its default-mode value there; from 1.0 it follows the mode. Fix now with a mode entry `target`ing the shade |
 | `REFRACT_W_UTILITY_UNKNOWN` | a build's `content` file uses a name that looks like a utility class but isn't one (a typo, or a token the theme lacks); only in the build's `warnings`, one per file |
 
 ### Attributes and adapters

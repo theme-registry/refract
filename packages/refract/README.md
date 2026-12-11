@@ -44,11 +44,11 @@ versioned), and DTCG round-trips can bind to it. Removals/renames are breaking (
 npm install @theme-registry/refract
 ```
 
-`styled-components` and `typescript` are **optional** peers — only needed if you use the
-styled-components adapter or the `.ts` build config, respectively. Install typescript as
-**`typescript@5`**: a bare `npm i -D typescript` now resolves to 7.x, the native port, whose main
-entry exports only a version string — the compiler API a `.ts` config is transpiled with sits behind
-its `./unstable/*` subpaths. A `.mjs` or `.js` config never loads typescript at all.
+`styled-components` is an **optional** peer, needed only for the styled-components adapter. Refract
+doesn't need TypeScript, at any version. A `.ts` build config is loaded by Node itself (type
+stripping, Node 22.18+), so a relative import names its file (`./theme.raw.ts`) and `enum` /
+`namespace` aren't available; with `typescript` 5 or 6 installed, Refract compiles the config
+instead, which also allows extensionless imports.
 
 ## Scaffold a theme
 

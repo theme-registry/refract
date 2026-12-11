@@ -25,7 +25,7 @@ import type { UnitsConfig } from "../core/units";
 import { createTheme, renderScopeOf } from "../core/createTheme";
 import { buildMediaDescriptor, buildContainerDescriptors, mediaQueryString, resolveMediaConfig } from "../core/media";
 import { VENDOR_HELPERS, findVendorHelper } from "./vendor";
-import { findPackageRoot, readVendorSource, transpileToEsm } from "./paths";
+import { findPackageRoot, vendorHelperModule } from "./paths";
 import { resolveEmitPlan } from "./emit";
 import { collectModeUsage } from "./modeUsage";
 import { buildGuide } from "./guide";
@@ -349,9 +349,8 @@ export async function emitTheme(options: EmitThemeOptions): Promise<EmitThemeRes
         `Unknown vendor helper "${id}". Known: ${VENDOR_HELPERS.map(h => h.id).join(", ")}.`,
       );
     }
-    // `transpileToEsm` lazy-loads the optional `typescript` peer (Step 10e) — reached only here, on
-    // an explicit `helpers` opt-in, so a helper-free CSS build never needs `typescript` installed.
-    write(helper.outfile, withBanner(helper.outfile, await transpileToEsm(readVendorSource(helper.source))));
+    // The package ships each helper's JS (`dist/vendor/`), so this needs no `typescript`.
+    write(helper.outfile, withBanner(helper.outfile, await vendorHelperModule(helper.source, helper.outfile)));
   }
 
   // §C — self-documenting output: an llms.txt guide + manifest.json describing THIS theme's real
