@@ -24,8 +24,7 @@ for nothing. It takes its own `patch`/`minor` changesets, and `scripts/guard-cha
 It depends on `@theme-registry/refract` as a **real dependency** (not a peer), via `workspace:^`. That
 matters at release time — see [Ordering](#ordering-the-initializer-follows-core) below.
 
-The private workspaces (`@theme-registry/website`, `@theme-registry/theme-fixtures`,
-`@theme-registry/integration-tests`) are `private: true` and never publish.
+The private workspaces (`@theme-registry/theme-fixtures`, `@theme-registry/integration-tests`) are `private: true` and never publish.
 
 ## Ordering: the initializer follows core
 

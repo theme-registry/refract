@@ -299,27 +299,6 @@ importers:
         specifier: ^4.1.10
         version: 4.1.10(@types/node@24.13.3)(vite@8.1.5(@types/node@24.13.3)(terser@5.49.0))
 
-  website:
-    devDependencies:
-      '@theme-registry/refract':
-        specifier: workspace:*
-        version: link:../packages/refract
-      '@theme-registry/refract-css':
-        specifier: workspace:*
-        version: link:../packages/refract-css
-      '@theme-registry/refract-json':
-        specifier: workspace:*
-        version: link:../packages/refract-json
-      '@theme-registry/refract-scss':
-        specifier: workspace:*
-        version: link:../packages/refract-scss
-      '@theme-registry/refract-styled-components':
-        specifier: workspace:*
-        version: link:../packages/refract-styled-components
-      vite:
-        specifier: ^8.1.0
-        version: 8.1.5(@types/node@24.13.3)(terser@5.49.0)
-
 packages:
 
   '@babel/runtime@7.29.7':

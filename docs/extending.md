@@ -1,5 +1,7 @@
 # Extending refract
 
+> The full documentation, with live examples, is at **[refract.style](https://refract.style/adapters/extend.html)**.
+
 For developers adding a new **output adapter** (a format target), a new **subsystem** (a
 token domain) or a **DTCG importer** (how a `tokens.json` becomes a raw theme). For authoring a theme,
 see **[authoring.md](authoring.md)**.

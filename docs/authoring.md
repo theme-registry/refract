@@ -1,5 +1,7 @@
 # Authoring a theme
 
+> The full documentation, with live examples, is at **[refract.style](https://refract.style)**; this file is the same guide in one Markdown page.
+
 The user guide: how to author a raw theme, pick and configure an adapter, consume the
 built theme at runtime, and emit it to disk at build time. For writing your own subsystem
 or adapter, see **[extending.md](extending.md)**.

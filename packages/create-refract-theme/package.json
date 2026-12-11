@@ -22,7 +22,7 @@
   "bugs": {
     "url": "https://github.com/theme-registry/refract/issues"
   },
-  "homepage": "https://github.com/theme-registry/refract#readme",
+  "homepage": "https://refract.style",
   "license": "MIT",
   "type": "module",
   "bin": {
