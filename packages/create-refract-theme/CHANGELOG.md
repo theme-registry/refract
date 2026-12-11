@@ -1,5 +1,17 @@
 # create-refract-theme
 
+## 0.2.3
+
+### Patch Changes
+
+- 1dd482f: Refract no longer declares a `typescript` peer, so it installs next to TypeScript 6 or 7. A `.ts` config is loaded
+  by Node's own type stripping when no usable `typescript` (5 or 6) is installed, and the vendored colour helper ships
+  as JS. Packages no longer include source maps (core: 4.7 MB → 2.5 MB unpacked). New warning
+  `REFRACT_W_MODE_SHADE`: a generated shade used by the theme keeps its default-mode value in a mode that changes its
+  colour's base (from 1.0 it follows the mode). Output is unchanged.
+- Updated dependencies [1dd482f]
+  - @theme-registry/refract@0.1.60
+
 ## 0.2.2
 
 ### Patch Changes
