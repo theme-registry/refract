@@ -1,5 +1,14 @@
 # @theme-registry/refract-mcp
 
+## 0.1.59
+
+### Patch Changes
+
+- 45759a1: The documentation moved to https://refract.style: package `homepage` fields and README links point there.
+- Updated dependencies [45759a1]
+- Updated dependencies [c3398a6]
+  - @theme-registry/refract@0.1.59
+
 ## 0.1.58
 
 ### Patch Changes

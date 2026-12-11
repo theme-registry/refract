@@ -1,5 +1,15 @@
 # @theme-registry/refract
 
+## 0.1.59
+
+### Patch Changes
+
+- 45759a1: The documentation moved to https://refract.style: package `homepage` fields and README links point there.
+- c3398a6: Warn `REFRACT_W_UNKNOWN_KEY` on a key nothing reads, with its path and the closest known key: at the top level,
+  in `extends`, `components`, `globals` and `containers` entries, in layout's columns, container, grids and stacks,
+  and in the recipe items and override entries of components, effects, animation and borders (globals elements: a
+  key that isn't a CSS property). A breakpoint that isn't a number warns too. Output is unchanged; from 1.0 these fail.
+
 ## 0.1.58
 
 ### Patch Changes
