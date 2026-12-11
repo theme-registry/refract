@@ -1,5 +1,7 @@
 # The CSS adapter
 
+> The full documentation, with live examples, is at **[refract.style](https://refract.style/adapters/css.html)**.
+
 `createCssAdapter(options?)` renders a Theme to a plain-CSS stylesheet: a set of `:root`
 custom-property blocks plus the recipe class rules that reference them.
 

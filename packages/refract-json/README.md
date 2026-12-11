@@ -4,7 +4,7 @@ The **JSON adapter** for [refract](https://www.npmjs.com/package/@theme-registry
 refract's own richer document (tokens plus rule-sets, keyframes, and composition) as address-keyed JSON.
 Proves the adapter contract is format-generic (`TUnit = object`).
 
-**Docs, live playground & API:** <https://theme-registry.github.io/refract/>
+**Docs, live playground & API:** <https://refract.style>
 
 ```bash
 npm install @theme-registry/refract @theme-registry/refract-json
@@ -21,6 +21,6 @@ theme.json;   // the Model as data
 > For standardized W3C **DTCG** token interchange (Figma / Style Dictionary), use core's `./dtcg`
 > subpath instead — that's property-token interop, not this richer app-facing document.
 
-Peer-depends on `@theme-registry/refract`. See the [JSON adapter docs](https://theme-registry.github.io/refract/a-json).
+Peer-depends on `@theme-registry/refract`. See the [JSON adapter docs](https://refract.style/adapters/json.html).
 
 MIT © Petyo Stoyanov

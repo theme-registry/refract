@@ -12,7 +12,7 @@ raw theme ──▶ Model (format-neutral) ──▶ adapter ──▶ CSS │ s
 ```
 
 > **Status: `0.x` (pinned).** Published on npm as `@theme-registry/refract`. Pin exact versions
-> through `0.x`. **Docs, live playground & API reference:** <https://theme-registry.github.io/refract/>
+> through `0.x`. **Docs, live playground & API reference:** <https://refract.style>
 
 ## Stability
 
@@ -63,7 +63,7 @@ npm create refract-theme my-theme  # from nothing → a publishable theme packag
 
 The generator runs **once**; what it writes is an ordinary theme file you own and edit. It emits
 **tokens only** — no recipes, so nothing composes into a class list yet. That's the next step, and
-it's design work: see [Recipes](https://theme-registry.github.io/refract/r-recipes).
+it's design work: see [Recipes](https://refract.style/grammar/recipes.html).
 
 ## Quick start
 

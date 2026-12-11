@@ -4,7 +4,7 @@
 [![npm](https://img.shields.io/npm/v/@theme-registry/refract)](https://www.npmjs.com/package/@theme-registry/refract)
 [![license](https://img.shields.io/npm/l/@theme-registry/refract)](LICENSE)
 
-**649 tests · 5 CI gates · six gzip-budgeted packages (core ≤31 KB).** Quality signals are drift-gated and surfaced on the [status page](https://theme-registry.github.io/refract/status).
+**1,425 tests · 5 CI gates · six gzip-budgeted packages (core ≤47.5 KB).** Docs, live playground and the [status page](https://refract.style/reference/status.html) are on **[refract.style](https://refract.style)**.
 
 A framework-agnostic design-token toolkit. You author one **raw theme**; refract
 compiles it into a single, format-neutral **Model** and lowers that Model to whatever
@@ -36,7 +36,7 @@ well but ad-hoc, project by project. refract is those foundations, taken from wh
 solid and **format-neutral**, and made to **show their work** (blast-radius `diff`, WCAG `audit`) before
 anything ships. **The idea has the better part of a decade of production behind it; the package itself is
 new** — a clean, standardized rewrite that earns its own miles (see the test suite, size budgets, and
-[status](https://theme-registry.github.io/refract/status)).
+[status](https://refract.style/reference/status.html)).
 
 ## Stability
 
@@ -88,7 +88,7 @@ npm create refract-theme my-theme  # from nothing → a publishable theme packag
 
 The generator runs **once**; what it writes is an ordinary theme file you own and edit. It emits
 **tokens only** — no recipes, so nothing composes into a class list yet. That's the next step, and
-it's design work: see [Recipes](https://theme-registry.github.io/refract/r-recipes).
+it's design work: see [Recipes](https://refract.style/grammar/recipes.html).
 
 ## Quick start
 

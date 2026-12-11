@@ -1,10 +1,10 @@
 // Reproducible perf benchmark — times a full `createTheme` + `theme.css` compile and an
-// `override(delta)` + `.css` re-compile on this site's richest preset, so the docs' perf numbers have
+// `override(delta)` + `.css` re-compile on the richest of the docs' example presets, so the docs' perf numbers have
 // a committed source anyone can re-run: `node scripts/bench.mjs`. Zero deps; requires a prior build.
 //
 // Method: pick the largest root preset (by emitted CSS), warm up, then take the MEDIAN of N runs in
 // V8 (Node). Numbers scale with theme size and hardware — treat as order-of-magnitude.
-import { PRESETS } from "../website/presets.mjs";
+import { PRESETS } from "./presets.mjs";
 import { createTheme } from "../packages/refract/dist/index.esm.js";
 import { createCssAdapter } from "../packages/refract-css/dist/index.esm.js";
 
