@@ -47,13 +47,14 @@ which axis solves which problem.
 
 ## The raw theme
 
-A raw theme is `breakpoints` plus one key per **subsystem**. Every key is optional. Type
-it with `RawTheme` for autocomplete and typo detection:
+A raw theme is `breakpoints` plus one key per **subsystem**. Every key is optional. Wrap it in
+`defineTheme` for autocomplete, shape checks and token-path checks in `tsc`
+([Checking paths](#checking-paths-when-you-type-them)); `satisfies RawTheme` checks the shape only:
 
 ```ts
-import type { RawTheme } from "@theme-registry/refract/build";
+import { defineTheme } from "@theme-registry/refract";
 
-const raw = {
+const raw = defineTheme({
   breakpoints: { xs: 0, sm: 576, md: 768, lg: 1024, xl: 1440 },
 
   colors:     { /* palettes + recipes */ },
@@ -61,7 +62,7 @@ const raw = {
   effects:    { /* radius/shadow/… + recipes */ },
   layout:     { /* spacing + structural generators + recipes */ },
   components: { /* composition recipes only */ },
-} satisfies RawTheme;
+});
 ```
 
 `breakpoints` is a `name → min-width (px)` map. Every responsive override elsewhere
@@ -171,8 +172,17 @@ export const raw = defineTheme({
 The paths are worked out from the literal, generated ones included (tones, steps, harmonies, scale
 steps, `text` and other extras, keyframes). Where the build decides at run time, the type accepts a
 little more than the build does, never less, so the build stays the final check. A path that is only
-a `string` (computed, passed in) isn't checked. A bare colour declaration (`background: "brand"` in a
-colour recipe) isn't checked yet.
+a `string` (computed, passed in) isn't checked.
+
+Since 0.1.64 it also checks:
+
+- **Subsystem recipe values.** `background: "brand.nope"` in a colour recipe, `fontSize: "xxl"` in a
+  typography recipe, `paddingX: "huge"` in a layout recipe: each fails naming the token it reads
+  (`Unknown typography token "typography.fontSize.xxl"`). A colour value that names no palette
+  (`"white"`, `"transparent"`) is CSS and passes.
+- **Token paths left bare where CSS is expected.** In a component's `css` / `vars` and a globals
+  element, a bare string is literal CSS, so `color: "colors.ink"` emits `color: colors.ink;`. The type
+  fails it with `Write ref("colors.ink")`, and the build warns `REFRACT_W_LITERAL_PATH`.
 
 **Generated paths**: set `types` in `theme.config` and `refract build` writes the theme's paths into a
 `.d.ts`. Include it in your `tsconfig`, and `ref()` then accepts only those paths, anywhere in the
@@ -645,6 +655,35 @@ set to **`null`** is the removal sentinel — it drops an inherited ref (`border
 `radius.none` variant). A desugared `<recipe>-<variant>` that collides with an existing
 sibling recipe throws at build time.
 
+#### Modes or variants?
+
+| | Variant | Mode |
+| --- | --- | --- |
+| Use it for | a different kind of thing: `primary`, `outline`, `link` | an axis every kind has: size, tone, density, brand |
+| In the markup | its own class (`…-button-outline`) | an attribute on the same class (`data-size="sm"`) |
+| Two at once | variants don't nest; a variant per pair repeats what it shares | combine freely; a pair that needs more is `mode: ["size.sm", "tone.ghost"]` |
+| Reaches | the element with the class | tokens: the subtree (nearest attribute wins); recipe rules: the element |
+
+**Several axes at once (size × tone): use modes, not a variant per pair.** Colours that react to a
+`tone` mode and recipe rules that react to a `size` mode give every combination from one class and two
+attributes: `<button class="dt-components-button-base" data-tone="danger" data-size="sm">`. Nothing is
+duplicated, and a new tone or size is one entry, not a row of variants. A pair that needs something
+special gets a combination entry, `{ mode: ["size.sm", "tone.ghost"], css: { … } }`. See
+[Recipes react to a mode](#recipes-react-to-a-mode). Variants stay for differences that aren't an
+axis (`primary`, `outline`).
+
+```ts
+colors: { fill: { base: "#3366ff", modes: [{ mode: "tone.danger", base: "#e03131" }, { mode: "tone.ghost", base: "#ffffff" }] } },
+components: { recipes: { button: { base: {
+  css: { background: ref("colors.fill"), padding: "8px 16px" },
+  states: [
+    { mode: "size.sm", css: { padding: "4px 8px" } },
+    { mode: "size.lg", css: { padding: "12px 24px" } },
+    { mode: ["size.sm", "tone.ghost"], css: { padding: "4px" } },
+  ],
+} } } },
+```
+
 The axis is flat (variants don't nest), matching token variants. A responsive `variant:` /
 `target:` on a recipe references a **sibling recipe** in the group — and because variants
 desugar *into* group members, `target: "primary.sm"` resolves against the same pool. This is
@@ -940,6 +979,7 @@ Some problems aren't errors. They land in `theme.warnings` (and `refract build` 
 | `REFRACT_W_DEPRECATED` | an authored form that still builds but goes at 1.0 (`layout.columns.gutter` → `gap: { x }`; a recipe `states` map → the list; the `pressed` state → `aria-pressed`) |
 | `REFRACT_W_UNKNOWN_KEY` | a key nothing reads (`stats` for `states`, `{ compounds }` at the top level, `colr` on a globals element), with the closest known key; a colour recipe value that names no palette and no CSS colour (`background: "brnad"`), with the palette it probably meant; or a breakpoint that isn't a number. Fails at 1.0. Maps of names you choose (tokens, variants, recipes) aren't checked |
 | `REFRACT_W_MODE_SHADE` | a generated shade (`colors.accent.dark`, a step) is used, and a mode changes its colour's base but not the shade, which keeps its default-mode value there; from 1.0 it follows the mode. Fix now with a mode entry `target`ing the shade |
+| `REFRACT_W_LITERAL_PATH` | a token path written as a bare string where CSS is expected (`css: { color: "colors.ink" }`, a globals element): it is emitted as literal CSS, which the browser drops. Write `ref("colors.ink")`; `defineTheme` also fails it in `tsc` |
 | `REFRACT_W_UTILITY_UNKNOWN` | a build's `content` file uses a name that looks like a utility class but isn't one (a typo, or a token the theme lacks); only in the build's `warnings`, one per file |
 
 ### Attributes and adapters
@@ -1547,8 +1587,8 @@ extensionless `import { raw } from "./theme.raw"` resolves:
 
 ```ts
 // theme.raw.ts
-import type { RawTheme } from "@theme-registry/refract/build";
-export const raw = { /* … */ } satisfies RawTheme;   // or defineTheme({ … }), which also checks paths
+import { defineTheme } from "@theme-registry/refract";
+export const raw = defineTheme({ /* … */ });   // or { … } satisfies RawTheme (shape only)
 
 // theme.config.ts
 import { defineConfig } from "@theme-registry/refract/build";

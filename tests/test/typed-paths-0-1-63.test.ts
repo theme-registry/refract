@@ -11,7 +11,7 @@ import { pathToFileURL } from "node:url";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { createNoopAdapter, createTheme } from "@theme-registry/refract";
-import { runBuild, tokenPathsOf } from "@theme-registry/refract/build";
+import { runBuild, runCreate, tokenPathsOf } from "@theme-registry/refract/build";
 import { reactSc, layout, responsiveComponents, statesTheme } from "@theme-registry/theme-fixtures";
 
 const require = createRequire(import.meta.url);
@@ -109,4 +109,21 @@ describe("refract build — types", () => {
     writeFileSync(join(dir, "theme.config.mjs"), `import { createNoopAdapter } from ${JSON.stringify(refract)};\nexport default { raw: { colors: { brand: "#3366ff" } }, targets: [{ adapter: createNoopAdapter(), outDir: "dist" }] };`);
     expect((await runBuild({ cwd: dir })).types).toBeUndefined();
   });
+});
+
+describe("refract create writes a theme defineTheme accepts (§43)", () => {
+  const answers = [
+    { seed: "#3366ff" },
+    { seed: "#e64980", brandCount: 5, mode: "auto" as const, semantics: true, neutral: true, shadows: true },
+    { seed: "oklch(60% 0.15 150)", brandCount: 1, semantics: false, neutral: false, shadows: false, contrast: "none" as const },
+  ];
+  for (const a of answers) {
+    it(`seed ${a.seed}`, () => {
+      const dir = mkdtempSync(join(tmpdir(), "refract-create-"));
+      const result = runCreate({ ...a, cwd: dir, format: "ts", packageName: "@theme-registry/refract" });
+      const source = readFileSync(result.path, "utf8");
+      expect(source).toContain("export const raw = defineTheme(");
+      expect(typecheck({ "theme.raw.ts": source })).toEqual([]);
+    });
+  }
 });

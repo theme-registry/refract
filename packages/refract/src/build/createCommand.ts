@@ -125,8 +125,9 @@ export function renderRawTheme(
 
   return (
     `${banner(options.seed, options.detail)}` +
-    `import type { RawTheme } from "${options.packageName}/build";\n\n` +
-    `export const raw = ${body} satisfies RawTheme;\n`
+    // §43 — `defineTheme` checks every token path in tsc (and the shape, as `satisfies RawTheme` did).
+    `import { defineTheme } from "${options.packageName}";\n\n` +
+    `export const raw = defineTheme(${body});\n`
   );
 }
 

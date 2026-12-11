@@ -167,7 +167,7 @@ value. Give the property a real base, and make each mode redefine an existing fi
 ## General
 
 - The message's quoted path is the location — start there, fix the *theme*, never the engine.
-- If the shape itself is wrong, the `satisfies RawTheme` typecheck usually catches it before
+- If the shape or a token path is wrong, the `defineTheme` typecheck usually catches it before
   runtime — check the red squiggle first.
 - **Validate against the real adapters.** With an MCP server connected, `validateTheme(candidate)`
   builds the edit against every configured target and returns **all** problems at once (per target) —

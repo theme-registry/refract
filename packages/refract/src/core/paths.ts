@@ -110,6 +110,59 @@ type CheckRefs<X, Paths> = X extends { ref: infer R extends string }
   : X extends object ? { [K in keyof X]: CheckRefs<X[K], Paths> }
   : X;
 
+/** Keys whose string values are names (a state, a mode, a breakpoint, a sibling variant), not values. */
+type ConditionKey = "state" | "has" | "within" | "mode" | "target" | "breakpoint" | "query" | "variant" | "orientation" | "container" | "size" | "side" | "as";
+
+/**
+ * §43 — where CSS is expected (a component's `css` / `vars`, a globals element), a bare string is literal
+ * CSS; one that reads like a token path is almost always a missing `ref()`.
+ */
+type CheckCss<X, Paths> = X extends string
+  ? X extends `${TokenSubsystem}.${string}` ? `Write ref("${X}"): a bare string here is literal CSS` : X
+  : X extends { ref: string } ? CheckRefs<X, Paths>
+  : X extends (...args: never[]) => unknown ? X
+  : X extends readonly unknown[] ? { [I in keyof X]: CheckCss<X[I], Paths> }
+  : X extends object ? { [K in keyof X]: K extends ConditionKey ? X[K] : CheckCss<X[K], Paths> }
+  : X;
+
+type CheckGlobals<X, Paths> = { [K in keyof X]: K extends "elements" ? CheckCss<X[K], Paths> : CheckRefs<X[K], Paths> };
+
+type ColorNames<T> = T extends { colors: infer C } ? Exclude<KeysOf<C>, "recipes"> : never;
+type Scoped<Base extends string, V extends string> = V extends "base" ? Base : `${Base}.${V}`;
+type SpacingVerb = "paddingX" | "paddingY" | "marginX" | "marginY" | "gap";
+type SizeVerb = "width" | "minWidth" | "maxWidth" | "height" | "minHeight" | "maxHeight";
+type EffectsField = { boxShadow: "shadow"; backgroundImage: "gradient"; opacity: "opacity"; blur: "blur"; transition: "transitions"; zIndex: "zIndex" };
+type TypographyField = "fontFamily" | "fontSize" | "fontWeight" | "lineHeight" | "letterSpacing" | "fontStyle" | "textTransform" | "textDecoration" | "textAlign";
+
+/** The token a subsystem recipe's bare value names (`never` where the value is a literal, unchecked). */
+type RecipeToken<T, S, F, V extends string> =
+  S extends "colors" ? (V extends ColorNames<T> | `${ColorNames<T>}.${string}` ? `colors.${V}` : never)
+  : S extends "typography" ? (F extends TypographyField ? Scoped<`typography.${F}`, V> : never)
+  : S extends "layout" ? (F extends SpacingVerb ? Scoped<"layout.spacing", V> : F extends SizeVerb ? Scoped<"layout.sizes", V> : never)
+  : S extends "effects" ? (F extends keyof EffectsField ? Scoped<`effects.${EffectsField[F]}`, V> : never)
+  : S extends "animation" ? (F extends "duration" | "easing" | "delay" ? Scoped<`animation.${F}`, V> : F extends "keyframes" ? `animation.keyframes.${V}` : never)
+  : S extends "borders" ? (F extends "width" | "style" | "offset" | "radius" ? Scoped<`borders.${F}`, V> : F extends "color" ? (V extends `${TokenSubsystem}.${string}` ? V : never) : never)
+  : never;
+
+/** §43 — a subsystem recipe's bare values, each checked against the token it names. */
+type CheckRecipeValues<X, T, S, Paths> = X extends { ref: string } ? CheckRefs<X, Paths>
+  : X extends readonly unknown[] ? { [I in keyof X]: CheckRecipeValues<X[I], T, S, Paths> }
+  : X extends object
+    ? {
+        [F in keyof X]: F extends ConditionKey ? X[F]
+          : X[F] extends string
+            ? string extends X[F] ? X[F]
+            : [RecipeToken<T, S, F, X[F]>] extends [never] ? X[F]
+            : RecipeToken<T, S, F, X[F]> extends Paths ? X[F]
+            : `Unknown ${S & string} token "${RecipeToken<T, S, F, X[F]>}"`
+          : CheckRecipeValues<X[F], T, S, Paths>;
+      }
+    : X;
+
+type CheckSubsystem<B, T, S, Paths> = {
+  [P in keyof B]: P extends "recipes" ? { [G in keyof B[P]]: { [I in keyof B[P][G]]: CheckRecipeValues<B[P][G][I], T, S, Paths> } } : CheckRefs<B[P], Paths>;
+};
+
 /** Inside components: a subsystem-named field with a string value names a recipe of that subsystem. */
 type CheckComponents<X, T, Paths> = X extends { ref: string } ? CheckRefs<X, Paths>
   : X extends (...args: never[]) => unknown ? X
@@ -120,7 +173,7 @@ type CheckComponents<X, T, Paths> = X extends { ref: string } ? CheckRefs<X, Pat
           ? X[K] extends string
             ? string extends X[K] ? X[K] : X[K] extends RecipePaths<T, K> ? X[K] : `Unknown ${K} recipe "${X[K]}"`
             : CheckComponents<X[K], T, Paths>
-          : K extends "css" | "vars" ? CheckRefs<X[K], Paths> : CheckComponents<X[K], T, Paths>;
+          : K extends "css" | "vars" ? CheckCss<X[K], Paths> : CheckComponents<X[K], T, Paths>;
       }
     : X;
 
@@ -136,7 +189,10 @@ export type Writable<X> = X extends (...args: never[]) => unknown ? X
 
 /** The theme literal with every unknown path replaced by a type that names it — the shape `defineTheme` asks for. */
 export type CheckedTheme<T> = {
-  [K in keyof T]: K extends "components" ? CheckComponents<T[K], T, TokenPaths<T>> : CheckRefs<T[K], TokenPaths<T>>;
+  [K in keyof T]: K extends "components" ? CheckComponents<T[K], T, TokenPaths<T>>
+    : K extends "globals" ? CheckGlobals<T[K], TokenPaths<T>>
+    : K extends TokenSubsystem ? CheckSubsystem<T[K], T, K, TokenPaths<T>>
+    : CheckRefs<T[K], TokenPaths<T>>;
 };
 
 /**
