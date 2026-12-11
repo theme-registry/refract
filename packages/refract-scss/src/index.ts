@@ -44,6 +44,9 @@ import {
   forcedColorsFix,
   isForcedColorsFocus,
   trimComponents,
+  columnsClassName,
+  nameColumnChildren,
+  recipeGroupSegment,
 } from "@theme-registry/refract/adapter-kit";
 import type { ClassKind, ModeSelectorOptions, UtilityAddress } from "@theme-registry/refract/adapter-kit";
 import { RefractError } from "@theme-registry/refract";
@@ -76,7 +79,7 @@ const scssVarName = (path: string, prefix: string): string =>
 
 /** `dt-colors-solid-primary` from an address + prefix (no leading dot). */
 const scssClassName = (subsystem: string, group: string, variant: string, prefix: string): string =>
-  [prefix, subsystem, group, variant].map(sanitizeSegment).join("-");
+  [prefix, subsystem, recipeGroupSegment(subsystem, group, variant), variant].filter((s): s is string => s !== undefined).map(sanitizeSegment).join("-");
 
 /** Normalize a filename to a `.scss` extension (plan defaults are CSS-centric). */
 const scssName = (name: string): string =>
@@ -145,7 +148,7 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
       // check. Without it every class keeps its built-in name.
       const classSeen = new Map<string, string>();
       const classNameOf = (kind: ClassKind, subsystem: string, group: string, variant: string, utility?: UtilityAddress): string => {
-        const builtIn = kind === "columns" ? `${sanitizeSegment(prefix)}-columns` : scssClassName(subsystem, group, variant, prefix);
+        const builtIn = kind === "columns" ? columnsClassName(sanitizeSegment(prefix), variant) : scssClassName(subsystem, group, variant, prefix);
         if (!options.naming?.className) return builtIn;
         const name = sanitizeSegment(
           options.naming.className(
@@ -166,6 +169,8 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
         classSeen.set(name, key);
         return name;
       };
+      // §39 — the column grid's children take prefixed names (`<prefix>-span-6`), like every other class.
+      model = nameColumnChildren(model, cls => classNameOf("columns", "layout", "columns", cls));
       // §33 — `trimComponents`: only the components whose classes `content` / `keep` name.
       if (ctx.trimComponents && ctx.keepClass) {
         model = trimComponents(model, ctx.keepClass, (group, variant) => classNameOf("recipe", "components", group, variant));

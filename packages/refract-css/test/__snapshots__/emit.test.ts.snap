@@ -290,7 +290,7 @@ a.subtle:hover {
   font-size: var(--dt-typography-fontsize-sm);
 }
 
-.dt-layout-container-container {
+.dt-layout-container {
   box-sizing: border-box;
   width: 100%;
   margin-left: auto;
@@ -301,19 +301,19 @@ a.subtle:hover {
 }
 
 @media (min-width: 768px) {
-  .dt-layout-container-container {
+  .dt-layout-container {
     max-width: 768px;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-container-container {
+  .dt-layout-container {
     max-width: 1024px;
   }
 }
 
 @media (min-width: 1280px) {
-  .dt-layout-container-container {
+  .dt-layout-container {
     max-width: 1280px;
   }
 }

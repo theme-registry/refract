@@ -9,6 +9,7 @@
  * recipes, utilities, the mode registry).
  */
 import { isKnownCssProperty } from "./cssProperties";
+import { CSS_COLOR_KEYWORDS } from "../subsystems/colors/keywords";
 import type { RefractWarning } from "./modes";
 
 type Obj = Record<string, unknown>;
@@ -227,6 +228,58 @@ export function unknownKeyWarnings(raw: Obj): RefractWarning[] {
         }
       }
     }
+  }
+  return warnings;
+}
+
+/** CSS-wide and colour keywords a colour property may take besides the named colours. */
+const COLOR_WORDS = new Set(["transparent", "currentcolor", "inherit", "initial", "unset", "revert", "revert-layer", "none"]);
+/** The declarations in a colour recipe whose value is a colour (not `display: "block"`). */
+const isColorProperty = (property: string): boolean =>
+  /color$/i.test(property) || /^(background|fill|stroke)$/i.test(property);
+
+/**
+ * §39 — a colour recipe reads a bare string as a palette (`"brand"`, `"brand.dark"`) or, when no palette
+ * has that name, as literal CSS. A typo (`"brnad"`) used to pass through as `background: brnad;`. A
+ * colour property whose value looks like a token name but matches no palette and no CSS colour keyword
+ * warns `REFRACT_W_UNKNOWN_KEY`; from 1.0 it fails.
+ */
+export function unknownColorWarnings(raw: Obj): RefractWarning[] {
+  const colors = isObj(raw.colors) ? raw.colors : undefined;
+  const recipes = colors && isObj(colors.recipes) ? colors.recipes : undefined;
+  if (!colors || !recipes) return [];
+  const palettes = Object.keys(colors).filter(k => k !== "recipes" && k !== "lightness");
+  const warnings: RefractWarning[] = [];
+  const checkDeclarations = (node: unknown, at: string): void => {
+    if (!isObj(node)) return;
+    for (const [property, value] of Object.entries(node)) {
+      if (typeof value !== "string" || !isColorProperty(property)) continue;
+      const word = value.trim();
+      if (!/^[a-zA-Z][\w-]*(\.[\w-]+)*$/.test(word)) continue; // hex, rgb(), var(), gradients, …
+      const [name] = word.split(".");
+      if (palettes.includes(name!) || (!word.includes(".") && (CSS_COLOR_KEYWORDS[word.toLowerCase()] || COLOR_WORDS.has(word.toLowerCase())))) continue;
+      const near = closest(name!, palettes);
+      warnings.push({
+        code: "REFRACT_W_UNKNOWN_KEY",
+        path: `${at}.${property}`,
+        message:
+          `"${word}" at ${at}.${property} names no colour in this theme and isn't a CSS colour, so it's written as literal CSS; from 1.0 it fails.` +
+          (near ? ` Did you mean "${word.replace(name!, near)}"?` : ` Palettes: ${palettes.slice(0, 8).join(", ")}${palettes.length > 8 ? ", …" : ""}.`),
+      });
+    }
+  };
+  const item = (node: unknown, at: string): void => {
+    if (!isObj(node)) return;
+    checkDeclarations(node, at);
+    const states = node.states;
+    if (Array.isArray(states)) states.forEach((s, i) => checkDeclarations(s, `${at}.states[${i}]`));
+    else if (isObj(states)) for (const [s, d] of Object.entries(states)) checkDeclarations(d, `${at}.states.${s}`);
+    if (Array.isArray(node.responsive)) node.responsive.forEach((r, i) => checkDeclarations(r, `${at}.responsive[${i}]`));
+    if (isObj(node.variants)) for (const [v, d] of Object.entries(node.variants)) item(d, `${at}.variants.${v}`);
+  };
+  for (const [group, items] of Object.entries(recipes)) {
+    if (!isObj(items)) continue;
+    for (const [name, node] of Object.entries(items)) item(node, `colors.recipes.${group}.${name}`);
   }
   return warnings;
 }

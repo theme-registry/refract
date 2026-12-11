@@ -627,24 +627,25 @@ that also produce rule-sets:
 
 ```ts
 layout: {
-  columns: { size: 12, gap: "compact", inset: "sm" },             // .df-columns grid + span-N / md-N child classes
+  columns: { size: 12, gap: "compact", inset: "sm" },             // .df-columns grid + df-span-N / df-md-N child classes
   grids:   { cards: { templateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: "xl" } },
   stacks:  { toolbar: { direction: "row", gap: "sm", responsive: [{ breakpoint: "sm", query: "max", direction: "column" }] } },
   container: { base: "fixed", inset: "lg", variants: { fluid: { base: "fluid", maxWidth: 1600 } } },
 }
 ```
 
-**Columns.** `columns` writes one grid class for the parent and short classes for its children,
+**Columns.** `columns` writes one grid class for the parent and prefixed classes for its children,
 scoped under it. The parent sets up the grid (one track per column, the `gap`, the inset as
-`padding-inline`); every direct child takes the full row by default; `span-N` / `offset-N`
-apply at every width and `<bp>-N` / `<bp>-offset-N` from each breakpoint up:
+`padding-inline`); every direct child takes the full row by default; `df-span-N` / `df-offset-N`
+apply at every width and `df-<bp>-N` / `df-<bp>-offset-N` from each breakpoint up (before 0.1.61 the
+child classes had no prefix):
 
 ```html
 <div class="df-columns">
   <header>…</header>                       <!-- full row -->
-  <main  class="md-8">…</main>             <!-- full row, 8 of 12 from md -->
-  <aside class="md-4">…</aside>
-  <div class="span-6 lg-4 lg-offset-2">…</div>
+  <main  class="df-md-8">…</main>          <!-- full row, 8 of 12 from md -->
+  <aside class="df-md-4">…</aside>
+  <div class="df-span-6 df-lg-4 df-lg-offset-2">…</div>
 </div>
 ```
 ```css
@@ -652,8 +653,8 @@ apply at every width and `<bp>-N` / `<bp>-offset-N` from each breakpoint up:
               column-gap: var(--df-layout-columns-gap-x); row-gap: var(--df-layout-columns-gap-y);
               padding-inline: var(--df-layout-columns-inset); }
 :where(.df-columns > *) { grid-column-end: span 12; }   /* zero specificity: any class of yours wins */
-.df-columns > .span-8 { grid-column-end: span 8; }
-@media (min-width: 768px) { .df-columns > .md-8 { grid-column-end: span 8; } }
+.df-columns > .df-span-8 { grid-column-end: span 8; }
+@media (min-width: 768px) { .df-columns > .df-md-8 { grid-column-end: span 8; } }
 ```
 
 `gap` takes a `gutters` step (unlike a grid's or stack's `gap`, which takes a `spacing` step): a
@@ -895,7 +896,7 @@ Some problems aren't errors. They land in `theme.warnings` (and `refract build` 
 | `REFRACT_W_MODE_NEAR_DUPLICATE` | two mode names or values differ by a typo (`compact` / `compcat`) |
 | `REFRACT_W_MODE_ARIA` | a mode named like an ARIA state; use a `state` |
 | `REFRACT_W_DEPRECATED` | an authored form that still builds but goes at 1.0 (`layout.columns.gutter` → `gap: { x }`; a recipe `states` map → the list; the `pressed` state → `aria-pressed`) |
-| `REFRACT_W_UNKNOWN_KEY` | a key nothing reads (`stats` for `states`, `{ compounds }` at the top level, `colr` on a globals element), with the closest known key; or a breakpoint that isn't a number. Fails at 1.0. Maps of names you choose (tokens, variants, recipes) aren't checked |
+| `REFRACT_W_UNKNOWN_KEY` | a key nothing reads (`stats` for `states`, `{ compounds }` at the top level, `colr` on a globals element), with the closest known key; a colour recipe value that names no palette and no CSS colour (`background: "brnad"`), with the palette it probably meant; or a breakpoint that isn't a number. Fails at 1.0. Maps of names you choose (tokens, variants, recipes) aren't checked |
 | `REFRACT_W_MODE_SHADE` | a generated shade (`colors.accent.dark`, a step) is used, and a mode changes its colour's base but not the shade, which keeps its default-mode value there; from 1.0 it follows the mode. Fix now with a mode entry `target`ing the shade |
 | `REFRACT_W_UTILITY_UNKNOWN` | a build's `content` file uses a name that looks like a utility class but isn't one (a typo, or a token the theme lacks); only in the build's `warnings`, one per file |
 

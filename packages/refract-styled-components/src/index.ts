@@ -23,7 +23,7 @@ import { defineAdapter } from "@theme-registry/refract";
 import { css, createGlobalStyle } from "styled-components";
 import type { RuleSet } from "styled-components";
 import type { NamingOverrides } from "@theme-registry/refract/adapter-kit";
-import { createNamer, modeAttribute, resolveNaming, sanitizeSegment, withinOverridesOf, withinRecipes, THEME_MODE } from "@theme-registry/refract/adapter-kit";
+import { createNamer, modeAttribute, nameColumnChildren, resolveNaming, sanitizeSegment, withinOverridesOf, withinRecipes, THEME_MODE } from "@theme-registry/refract/adapter-kit";
 import { SC_KNOWN_STATES, SC_KNOWN_PSEUDOS } from "./lowering";
 import { createIdentifiers, themeAccess } from "./identifiers";
 import { buildThemeData, buildRuntimeThemeObject, serializeThemeObject } from "./theme-object";
@@ -136,7 +136,7 @@ export const createStyledComponentsAdapter = (
     bind(themeModel: ThemeModel, ctx: RenderContext) {
       // Utility classes (§28) are class names for markup; a styled-components app composes recipes.
       const { utilities: _utilities, ...subsystems } = themeModel.subsystems;
-      const model: ThemeModel = _utilities ? { ...themeModel, subsystems } : themeModel;
+      let model: ThemeModel = _utilities ? { ...themeModel, subsystems } : themeModel;
       const media = ctx.media as MediaDescriptor<string>;
       const ids = createIdentifiers(options.naming);
 
@@ -146,6 +146,8 @@ export const createStyledComponentsAdapter = (
       // names them; a recipe's `animationName: ref("animation.keyframes.spin")` writes that name. The
       // colours a keyframe reads are variable-backed when theme-moded, so the keyframe follows the mode.
       const namer = createNamer(resolveNaming({ prefix: options.prefix, classPrefix: options.classPrefix }), options.naming);
+      // §39 — the column grid's children take prefixed names (`<ct>-span-6`), as in the CSS adapter.
+      model = nameColumnChildren(model, cls => namer.className("columns", "layout", "columns", cls));
       const keyframes = model.subsystems.animation?.keyframes ?? {};
       const keyframeNames = new Map(Object.keys(keyframes).map(name => [`animation.keyframes.${name}`, `${namer.naming.classToken}-${sanitizeSegment(name)}`]));
       const keyframeRefs = Object.values(keyframes).flatMap(frame => frame.steps.flatMap(step => Object.values(step.declarations).map(ref => ref.ref))).filter((path): path is string => path !== undefined);

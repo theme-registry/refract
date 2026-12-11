@@ -19,7 +19,7 @@
  * build config's `parent` or `extendTheme` gives.
  */
 
-import { unknownKeyWarnings } from "./unknownKeys";
+import { unknownColorWarnings, unknownKeyWarnings } from "./unknownKeys";
 import { modeShadeWarnings } from "./modeShades";
 import { collectModeIssues, normalizeModeRegistry, type ModeRegistry, type RefractWarning } from "./modes";
 import type { ThemeAdapter, NoExtension, RenderContext, RenderScope, ScopeOption, ColorFormat } from "./ThemeAdapter";
@@ -628,7 +628,7 @@ export function createTheme(
       adapter, derivationRegistry, allowedStates, allowedPseudos, mediaConfig, unitConfig, modeRegistry,
       ...(options.scope !== undefined ? { scope: renderScopeOf(options.scope, options.scopeParent, mediaConfig) } : {}),
     },
-    [...modeIssues.warnings, ...modeShadeWarnings(model), ...deprecationWarnings(raw), ...unknownKeyWarnings(raw)],
+    [...modeIssues.warnings, ...modeShadeWarnings(model), ...deprecationWarnings(raw), ...unknownKeyWarnings(raw), ...unknownColorWarnings(raw)],
     (partial, overrideOptions, self) => buildChildTheme(rawTheme, model, partial, options, overrideOptions, self),
   );
 }

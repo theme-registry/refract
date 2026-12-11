@@ -34,15 +34,15 @@ describe("layout columns", () => {
 
   it("writes base spans and offsets, then each breakpoint's, scoped under the grid", () => {
     const css = cssOf();
-    expect(css).toMatch(/^\.df-columns > \.span-8 \{\s*grid-column-end: span 8;/m);
-    expect(css).toMatch(/^\.df-columns > \.offset-0 \{\s*grid-column-start: auto;/m);
-    expect(css).toMatch(/^\.df-columns > \.offset-2 \{\s*grid-column-start: 3;/m);
-    expect(css).toMatch(/@media \(min-width: 768px\) \{\s*\.df-columns > \.md-8 \{\s*grid-column-end: span 8;/);
-    expect(css).toMatch(/@media \(min-width: 1024px\) \{\s*\.df-columns > \.lg-offset-11 \{\s*grid-column-start: 12;/);
+    expect(css).toMatch(/^\.df-columns > \.df-span-8 \{\s*grid-column-end: span 8;/m);
+    expect(css).toMatch(/^\.df-columns > \.df-offset-0 \{\s*grid-column-start: auto;/m);
+    expect(css).toMatch(/^\.df-columns > \.df-offset-2 \{\s*grid-column-start: 3;/m);
+    expect(css).toMatch(/@media \(min-width: 768px\) \{\s*\.df-columns > \.df-md-8 \{\s*grid-column-end: span 8;/);
+    expect(css).toMatch(/@media \(min-width: 1024px\) \{\s*\.df-columns > \.df-lg-offset-11 \{\s*grid-column-start: 12;/);
     expect(css).not.toContain("offset-12");
     // Later wins: base, then md, then lg (equal specificity, so source order decides).
-    expect(css.indexOf(".span-12")).toBeLessThan(css.indexOf(".md-1 "));
-    expect(css.indexOf(".md-offset-11")).toBeLessThan(css.indexOf(".lg-1 "));
+    expect(css.indexOf(".df-span-12")).toBeLessThan(css.indexOf(".df-md-1 "));
+    expect(css.indexOf(".df-md-offset-11")).toBeLessThan(css.indexOf(".df-lg-1 "));
   });
 
   it("adds no classes for a breakpoint at width 0, and no old classes", () => {
@@ -54,8 +54,8 @@ describe("layout columns", () => {
   it("exposes the classes to put in markup", () => {
     const classes = (createTheme(raw() as never, { adapter: createCssAdapter({ prefix: "df" }) }) as any).classes.layout.columns;
     expect(classes.grid).toBe("df-columns");
-    expect(classes["md-8"]).toBe("md-8");
-    expect(classes["span-6"]).toBe("span-6");
+    expect(classes["md-8"]).toBe("df-md-8");
+    expect(classes["span-6"]).toBe("df-span-6");
     expect(classes.all).toBeUndefined();
   });
 
@@ -64,7 +64,7 @@ describe("layout columns", () => {
     const child = parent.override({ layout: { columns: { size: 16, gutter: "compact" } } } as never) as any;
     expect(child.css).toContain("grid-template-columns: repeat(16, minmax(0, 1fr));");
     expect(child.css).toMatch(/:where\(\.df-columns > \*\) \{\s*grid-column-end: span 16;/);
-    expect(child.css).toContain(".df-columns > .lg-16 {");
+    expect(child.css).toContain(".df-columns > .df-lg-16 {");
   });
 
   it("rejects a breakpoint named span or offset", () => {
@@ -75,8 +75,8 @@ describe("layout columns", () => {
     const scss = (createTheme(raw() as never, { adapter: createScssAdapter({ prefix: "df" }) }) as any).scss as string;
     expect(scss).toMatch(/\.df-columns \{\s*display: grid;/);
     expect(scss).toContain(":where(.df-columns > *) {");
-    expect(scss).toContain(".df-columns > .span-8 {");
-    expect(scss).toMatch(/\.df-columns > \.md-8 \{[\s\S]*?@media \(min-width: 768px\)/);
+    expect(scss).toContain(".df-columns > .df-span-8 {");
+    expect(scss).toMatch(/\.df-columns > \.df-md-8 \{[\s\S]*?@media \(min-width: 768px\)/);
   });
 
   it("styled-components nests the children in the grid recipe", () => {
@@ -85,8 +85,8 @@ describe("layout columns", () => {
     const bound = createStyledComponentsAdapter().bind(theme.model, { media, containers: {}, resolve: theme.resolveToken } as any) as any;
     const src = bound.emit().files["theme.ts"] as string;
     expect(src).toContain(":where(& > *) {");
-    expect(src).toContain("& > .span-8 {");
-    expect(src).toContain("& > .md-8 {");
+    expect(src).toContain("& > .dt-span-8 {");
+    expect(src).toContain("& > .dt-md-8 {");
     expect(src).not.toMatch(/layoutColumnsMd8\b/);
     expect(Object.keys(theme.recipes.layout.columns)).toEqual(["grid"]);
   });
