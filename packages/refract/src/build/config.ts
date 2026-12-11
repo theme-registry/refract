@@ -26,7 +26,7 @@ import type { MediaConfig } from "../core/media";
 import type { UnitsConfig } from "../core/units";
 import type { BannerConfig, GuideConfig } from "./emitTheme";
 import type { PreviewConfig } from "./preview";
-import { compileTsConfigGraph } from "./paths";
+import { importTsModule } from "./paths";
 import { extendTheme, removedPaths } from "../core/extendTheme";
 import { loadDTCGProfile } from "./loadDTCG";
 
@@ -142,12 +142,7 @@ export async function importConfigModule(path: string): Promise<Record<string, u
     const url = `${pathToFileURL(path).href}?v=${++importCounter}`;
     return (await import(url)) as Record<string, unknown>;
   }
-  const { entry, cleanup } = await compileTsConfigGraph(path);
-  try {
-    return (await import(pathToFileURL(entry).href)) as Record<string, unknown>;
-  } finally {
-    cleanup();
-  }
+  return importTsModule(path);
 }
 
 /** A loaded config: a profile-file `raw` has been read into a raw theme. */

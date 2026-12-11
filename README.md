@@ -4,7 +4,7 @@
 [![npm](https://img.shields.io/npm/v/@theme-registry/refract)](https://www.npmjs.com/package/@theme-registry/refract)
 [![license](https://img.shields.io/npm/l/@theme-registry/refract)](LICENSE)
 
-**1,435 tests · 5 CI gates · six gzip-budgeted packages (core ≤49.5 KB).** Docs, live playground and the [status page](https://refract.style/reference/status.html) are on **[refract.style](https://refract.style)**.
+**1,442 tests · 5 CI gates · six gzip-budgeted packages (core ≤49.5 KB).** Docs, live playground and the [status page](https://refract.style/reference/status.html) are on **[refract.style](https://refract.style)**.
 
 A framework-agnostic design-token toolkit. You author one **raw theme**; refract
 compiles it into a single, format-neutral **Model** and lowers that Model to whatever
@@ -69,11 +69,11 @@ versioned), and DTCG round-trips can bind to it. Removals/renames are breaking (
 npm install @theme-registry/refract
 ```
 
-`styled-components` and `typescript` are **optional** peers — only needed if you use the
-styled-components adapter or the `.ts` build config, respectively. Install typescript as
-**`typescript@5`**: a bare `npm i -D typescript` now resolves to 7.x, the native port, whose main
-entry exports only a version string — the compiler API a `.ts` config is transpiled with sits behind
-its `./unstable/*` subpaths. A `.mjs` or `.js` config never loads typescript at all.
+`styled-components` is an **optional** peer, needed only for the styled-components adapter. Refract
+doesn't need TypeScript, at any version. A `.ts` build config is loaded by Node itself (type
+stripping, Node 22.18+), so a relative import names its file (`./theme.raw.ts`) and `enum` /
+`namespace` aren't available; with `typescript` 5 or 6 installed, Refract compiles the config
+instead, which also allows extensionless imports.
 
 ## Scaffold a theme
 

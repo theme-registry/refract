@@ -7,6 +7,9 @@
  * *resolution* failure, so this module sailed through and every `.ts` theme.config died three frames
  * later on the opaque `Cannot read properties of undefined (reading 'ESNext')`.
  *
+ * §39 (0.1.60): the guard now only steers Refract to Node's own type stripping, so a `.ts` config
+ * loads with TypeScript 7 installed; `transpileToEsm` (source checkouts only) still fails loud.
+ *
  * Sibling of `typescript-optional.test.ts` (which mocks it as *absent*); the two error paths need
  * separate files because `vi.mock` applies to the whole module graph.
  */
@@ -27,23 +30,18 @@ const makeTmp = (): string => {
 afterAll(() => tmpDirs.forEach(d => rmSync(d, { recursive: true, force: true })));
 
 describe("typescript 7 guard", () => {
-  it("a `.ts` config names the installed version and the two ways out", async () => {
+  it("a `.ts` config still loads: Node strips its types (§39, 0.1.60)", async () => {
     const { loadConfig } = await import("../src/build/config");
     const dir = makeTmp();
     writeFileSync(
       join(dir, "theme.config.ts"),
-      `const config = { raw: {}, targets: [] };\nexport default config;\n`,
+      `const config: { raw: object; targets: unknown[] } = { raw: { colors: { accent: "#703acb" } }, targets: [] };\nexport default config;\n`,
       "utf8",
     );
 
-    // The opaque failure this replaces — assert we never see it again.
-    await expect(loadConfig({ cwd: dir })).rejects.not.toThrow(/reading 'ESNext'/);
-
-    const error = await loadConfig({ cwd: dir }).catch((e: unknown) => e as Error);
-    expect(error.message).toContain("7.0.2"); // the actual installed version, so the fix is obvious
-    expect(error.message).toContain("transpileModule");
-    expect(error.message).toContain("typescript@5");
-    expect(error.message).toContain(".mjs"); // the escape hatch that needs no typescript at all
+    // The opaque failure the guard was written for must never come back.
+    const { config } = await loadConfig({ cwd: dir });
+    expect(config.raw).toEqual({ colors: { accent: "#703acb" } });
   });
 
   it("the `helpers` vendoring path fails the same way (it transpiles too)", async () => {
