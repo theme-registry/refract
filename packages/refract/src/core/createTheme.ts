@@ -20,7 +20,7 @@
  */
 
 import { unknownColorWarnings, unknownKeyWarnings } from "./unknownKeys";
-import { modeShadeWarnings } from "./modeShades";
+import { followModeShades, modeShadeWarnings } from "./modeShades";
 import { collectModeIssues, normalizeModeRegistry, type ModeRegistry, type RefractWarning } from "./modes";
 import type { ThemeAdapter, NoExtension, RenderContext, RenderScope, ScopeOption, ColorFormat } from "./ThemeAdapter";
 import { toHexColor, toOklchColor } from "../subsystems/colors/utils";
@@ -441,6 +441,12 @@ export interface CreateThemeOptions<TAdapter extends ThemeAdapter = ThemeAdapter
   /** Divisor for a deferred length resolving to `rem` (§21). Defaults to 16. */
   readonly baseFontSize?: number;
   /**
+   * §45 — a colour's generated shades (tones, steps, harmonies) follow a mode that changes its base: each is
+   * recomputed from the mode's base, unless the mode sets it. Off by default until 1.0, then on. Stable across
+   * `override()` children.
+   */
+  readonly shadesFollowModes?: boolean;
+  /**
    * DTCG round-trip (§12 Phase 2) — prebuilt property Model to splice in **after** property build,
    * keyed `subsystem → property`. Carries the lossless bits the resolved DTCG token surface can't
    * (appearance `modes` / `responsive` / derivation refs / `external`); a property present here
@@ -596,7 +602,9 @@ export function createTheme(
 
   // Raw-theme aliases (`{ ref }` with no modifiers): fill each alias's value / unit / struct from its
   // target now that every token exists. Missing targets and kind mismatches join the validation below.
-  const { model: aliased, errors: aliasErrors } = resolveAliases(baked, derivationRegistry);
+  const { model: resolvedAliases, errors: aliasErrors } = resolveAliases(baked, derivationRegistry);
+  // §45 — opt-in: generated shades follow a mode that changes their colour's base.
+  const aliased = options.shadesFollowModes ? followModeShades(resolvedAliases, derivationRegistry) : resolvedAliases;
 
   // §28 utility classes: built from every subsystem's tokens, so after aliases resolve.
   const utilities = buildUtilities(raw.utilities, aliased, allowedStates, modeRegistry);
@@ -682,7 +690,7 @@ export function assertScopedChild(partial: RawTheme): void {
   if ((partial as { modes?: unknown }).modes !== undefined) {
     throw new RefractError(
       "REFRACT_E_VALIDATION",
-      "scope: a scoped child theme follows its parent's modes, so its changes can't set `modes`. Remove `modes` from the child (ADR 0005).",
+      "scope: a scoped child theme follows its parent's modes, so its changes can't set `modes`. Remove `modes` from the child.",
     );
   }
 }

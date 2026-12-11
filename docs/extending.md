@@ -307,7 +307,7 @@ interface Subsystem {
 - **`interpretRecipe`** turns one normalized recipe into declaration refs. The generic
   recipe path drives normalization, the cycle-safe resolver, and Model rule-set construction
   around it — you only interpret one recipe. `ctx` gives you `tokens`, `resolveCssVariable`,
-  and lazy sibling resolution. A recipe's optional **`variants`** modifier map (§7A) is a
+  and lazy sibling resolution. A recipe's optional **`variants`** modifier map is a
   reserved recipe-leaf key — alongside `states` / `responsive` — that the shared
   `normalizeRecipeGroup` **expands into flat sibling recipes before your hook runs**, so
   `interpretRecipe` only ever sees plain recipes. Nothing subsystem-specific: it works on
@@ -323,13 +323,13 @@ interface Subsystem {
   `allowedStates` / `allowedPseudos` / `allowedContainers` so a structural rule-set can validate
   recipe-style conditions (globals element `states` and `pseudo` blocks) up front.
 - **`derivations`** contributes value-derivation fns to the shared registry (colors adds
-  `lighten`/`darken`; layout adds `scaleStep` for §10.6 numeric scale synthesis — see below).
+  `lighten`/`darken`; layout adds `scaleStep` for numeric scale synthesis — see below).
   Duplicate fn names across subsystems throw.
 
 `packages/refract/src/subsystems/colors/` is the fullest reference (properties, synthesized derivations,
 and recipes). Adding a subsystem changes no adapter and no core control flow.
 
-**Scale synthesis (`scaleStep`, §10.6).** `normalizeProperties` on layout can *generate* a
+**Scale synthesis (`scaleStep`).** `normalizeProperties` on layout can *generate* a
 property's variant ramp from a `base` + a curve (geometric `ratio` / linear `step`) instead
 of taking hand-listed variants — the same shape colours use for tonal steps. Each generated
 rung is stored as a derived `Ref` (`{ ref: "layout.<prop>", fn: "scaleStep", arg, value, unit: "px" }`)

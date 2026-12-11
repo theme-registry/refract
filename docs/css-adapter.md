@@ -121,7 +121,7 @@ component's CSS in isolation, or a consumer that can't rely on CSS variables.
 ## Length value units — moved to core
 
 Declaration-value length units are **no longer a CSS-adapter option**. They are format-neutral, so
-they live on `createTheme` / the build config (`units` + `baseFontSize`, §21) and every target emits
+they live on `createTheme` / the build config (`units` + `baseFontSize`) and every target emits
 the same units:
 
 ```ts
@@ -236,7 +236,7 @@ with recipe rules: the single file, the split styles file, each subsystem styles
 
 ## Scoped child themes
 
-A child theme can be written **under a selector** (ADR 0005), so one page carries several brands, or a
+A child theme can be written **under a selector**, so one page carries several brands, or a
 micro-frontend keeps its own look next to the host:
 
 ```ts

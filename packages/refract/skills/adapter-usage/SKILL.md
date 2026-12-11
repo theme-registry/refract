@@ -62,7 +62,7 @@ See **consuming-the-output** for wiring these into an app.
 Options are passed when constructing the adapter, never as CLI flags. The common ones:
 
 - **CSS** — `prefix` (default `"dt"`, also the class prefix + MFE isolation), `classPrefix`,
-  `inline` (bake values, drop `var()`), `colorFormat: "rgb" | "hex" | "oklch"`, `naming` (§7B
+  `inline` (bake values, drop `var()`), `colorFormat: "rgb" | "hex" | "oklch"`, `naming` (an
   override hook), `layer: string | boolean | { name, order }` (wrap every emitted file in one `@layer`
   for deterministic precedence under app CSS; `order` writes the order statement, for an app's own theme
   only), `reducedMotion: true` (append a `prefers-reduced-motion` reduce block in the file with the

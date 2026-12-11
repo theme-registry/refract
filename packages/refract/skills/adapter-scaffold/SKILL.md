@@ -65,7 +65,7 @@ export const createMyAdapter = (options: MyAdapterOptions = {}): ThemeAdapter<My
     version: 1,
     // allowedStates: ["hover", "focus", "disabled"],
     bind(model: ThemeModel, ctx: RenderContext) {
-      const { media, containers, resolve } = ctx;   // resolve(ref) → value; containers = §10.5
+      const { media, containers, resolve } = ctx;   // resolve(ref) → value; containers = the container-query map
       void options; void media; void containers;
       // Precompute per-subsystem lowering here (walk model.subsystems.<sub>.properties / .ruleSets).
       return {

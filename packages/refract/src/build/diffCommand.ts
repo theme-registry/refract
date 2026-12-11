@@ -82,7 +82,7 @@ export async function runDiff(options: DiffCommandOptions): Promise<DiffCommandR
   const { config, path: configPath } = await loadConfig({ cwd, configPath: options.configPath });
   const candidatePath = resolve(cwd, options.candidatePath);
   const candidateRaw = await loadCandidate(candidatePath);
-  const buildOpts = { units: config.units, baseFontSize: config.baseFontSize, media: config.media };
+  const buildOpts = { units: config.units, baseFontSize: config.baseFontSize, shadesFollowModes: config.shadesFollowModes, media: config.media };
 
   const adapters: Array<{ name: string; adapter: ThemeAdapter }> = config.targets.map((t, i) => ({
     name: t.name ?? t.outDir ?? `target-${i}`,

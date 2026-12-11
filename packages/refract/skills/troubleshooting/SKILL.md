@@ -107,7 +107,7 @@ and write `maxWidth: "page"`. A knob you leave unset defaults to `0` when its sc
 
 ## `effects.<name>: stroke geometry lives in the \`borders\` subsystem`
 
-`radius`, `borderWidth`, `outline` (and their spellings) moved to `borders` (§14). Under `effects`
+`radius`, `borderWidth`, `outline` (and their spellings) moved to `borders`. Under `effects`
 they used to build a unitless token (`--dt-effects-radius: 8`). Use `borders.radius`,
 `borders.width`, `borders.offset`, or a `borders` recipe with `as: "outline"`.
 

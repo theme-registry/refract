@@ -766,7 +766,7 @@ A `fixed` container steps its `max-width` through the breakpoints; `maxWidth` ca
 number (px: `maxWidth: 1280` never steps wider than 1280px) or a breakpoint name (stop at that
 breakpoint's width). A size name or CSS length belongs to a `fluid` container and fails on `fixed`.
 
-**Synthesized scales (§10.6).** `spacing`, `gutters` and `sizes` can generate their variant
+**Synthesized scales.** `spacing`, `gutters` and `sizes` can generate their variant
 ramp from a `base` + a curve — the same pattern as colours' tonal steps and typography's
 modular scale — instead of hand-listing every rung. Opt-in and additive: no curve key ⇒
 byte-identical to a hand-listed scale. Declare exactly one curve (both is an error):
@@ -852,7 +852,7 @@ colors: {
 [data-tone="danger"]  { --dt-colors-fill: var(--dt-colors-danger); }
 ```
 
-- **A token reacts to one mode:** `theme` or one other, never both (ADR 0003). When a toned value
+- **A token reacts to one mode:** `theme` or one other, never both. When a toned value
   must also follow dark, point it at a token that has the dark value, as `fill` does above. The
   `ref` follows `danger` into dark mode, with no extra rule. The same split works for a brand: put the
   `brand` mode on the palette steps (`accent.400`) and keep dark on the role tokens that point at them
@@ -864,8 +864,12 @@ colors: {
   inside another one works as you'd expect.
 - **`default` returns an area to the base values.** `data-tone="default"` inside a danger area brings
   the base colours back. `default` is reserved for this; a mode can't have a value of that name.
-- **Steps don't follow a mode's base.** Synthesized steps (`fill.light`, `fill.dark`, …) are derived
-  from the base value once. If a step must change too, give it its own entry with `target`.
+- **Generated shades and modes.** Synthesized shades (`fill.light`, `fill.dark`, steps, harmonies) are
+  derived from the base value once, so by default they keep their default-mode value in a mode that
+  changes the base (`REFRACT_W_MODE_SHADE` warns where one is used). Set `shadesFollowModes: true` (a
+  `createTheme` option, or in `theme.config`) and each is recomputed from the mode's base, the same way it
+  was generated; a shade the mode sets itself (`target`) wins. That becomes the default at 1.0. To set
+  one shade by hand, give it its own entry with `target`.
 - `responsive` entries take a `mode` too, but only the token's own mode.
 
 ### Recipes react to a mode
@@ -993,7 +997,7 @@ Some problems aren't errors. They land in `theme.warnings` (and `refract build` 
 | `REFRACT_W_MODE_ARIA` | a mode named like an ARIA state; use a `state` |
 | `REFRACT_W_DEPRECATED` | an authored form that still builds but goes at 1.0 (`layout.columns.gutter` → `gap: { x }`; a recipe `states` map → the list; the `pressed` state → `aria-pressed`) |
 | `REFRACT_W_UNKNOWN_KEY` | a key nothing reads (`stats` for `states`, `{ compounds }` at the top level, `colr` on a globals element), with the closest known key; a colour recipe value that names no palette and no CSS colour (`background: "brnad"`), with the palette it probably meant; or a breakpoint that isn't a number. Fails at 1.0. Maps of names you choose (tokens, variants, recipes) aren't checked |
-| `REFRACT_W_MODE_SHADE` | a generated shade (`colors.accent.dark`, a step) is used, and a mode changes its colour's base but not the shade, which keeps its default-mode value there; from 1.0 it follows the mode. Fix now with a mode entry `target`ing the shade |
+| `REFRACT_W_MODE_SHADE` | a generated shade (`colors.accent.dark`, a step) is used, and a mode changes its colour's base but not the shade, which keeps its default-mode value there; from 1.0 it follows the mode. Fix now with `shadesFollowModes: true`, or a mode entry `target`ing the shade |
 | `REFRACT_W_LITERAL_PATH` | a token path written as a bare string where CSS is expected (`css: { color: "colors.ink" }`, a globals element): it is emitted as literal CSS, which the browser drops. Write `ref("colors.ink")`; `defineTheme` also fails it in `tsc` |
 | `REFRACT_W_UTILITY_UNKNOWN` | a build's `content` file uses a name that looks like a utility class but isn't one (a typo, or a token the theme lacks); only in the build's `warnings`, one per file |
 

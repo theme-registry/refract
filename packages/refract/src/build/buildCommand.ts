@@ -113,7 +113,7 @@ export async function runBuild(options: BuildOptions = {}): Promise<BuildResult>
   if (removed?.length && parentRaw) {
     // What the child's `null`s broke: a value in the parent that referenced a removed token and is still
     // in the child, where it no longer reaches one (a colours name turned CSS literal, say).
-    const opts = { adapter: createNoopAdapter(), media: config.media, units: config.units, baseFontSize: config.baseFontSize };
+    const opts = { adapter: createNoopAdapter(), media: config.media, units: config.units, baseFontSize: config.baseFontSize, shadesFollowModes: config.shadesFollowModes };
     const child = await withRemovedNote(removed, async () => createTheme(config.raw, opts));
     const errors = removedReferenceErrors(createTheme(parentRaw, opts).model, child.model, child.tokens, removed);
     if (errors.length) {
@@ -170,6 +170,7 @@ export async function runBuild(options: BuildOptions = {}): Promise<BuildResult>
         media: config.media,
         units: config.units,
         baseFontSize: config.baseFontSize,
+        shadesFollowModes: config.shadesFollowModes,
         guide: target.guide,
         preview: target.preview,
         banner: target.banner,
@@ -201,7 +202,7 @@ export async function runBuild(options: BuildOptions = {}): Promise<BuildResult>
   let types: string | undefined;
   if (config.types !== undefined) {
     types = isAbsolute(config.types) ? config.types : resolve(configDir, config.types);
-    const opts = { adapter: createNoopAdapter(), media: config.media, units: config.units, baseFontSize: config.baseFontSize };
+    const opts = { adapter: createNoopAdapter(), media: config.media, units: config.units, baseFontSize: config.baseFontSize, shadesFollowModes: config.shadesFollowModes };
     writeTokenPathTypes(types, await withRemovedNote(removed, async () => createTheme(config.raw, opts)));
   }
 
