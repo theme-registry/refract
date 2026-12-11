@@ -64,7 +64,7 @@ describe("profile reader — the example file", () => {
 
   it("reads typography, the layout scale and the easing keyword", () => {
     expect(theme.resolveToken("typography.fontFamily")).toBe("Inter, sans-serif");
-    expect(theme.resolveToken("typography.fontSize.lg")).toBe(20);
+    expect(theme.resolveToken("typography.fontSize.lg")).toBe(1.25); // 20px as rem (the default since 0.1.62)
     expect(theme.resolveToken("layout.spacing.sm")).toBe(8);
     expect(theme.resolveToken("layout.spacing.md")).toBe(12);
     expect(theme.resolveToken("animation.easing")).toBe("ease-in-out");

@@ -167,7 +167,7 @@ describe("globals pseudo blocks", () => {
     });
     expect(css).toContain("input::placeholder {\n  color: var(--t-colors-placeholder);");
     expect(css).toContain("input:is(:disabled, [disabled])::placeholder {\n  opacity: 0.5;");
-    expect(css).toContain("input.quiet::placeholder {\n  opacity: 0.6;");
+    expect(css).toContain("input.t-quiet::placeholder {\n  opacity: 0.6;");
     expect(css).toContain('h1::after,h2::after {\n  content: "#";');
   });
 
@@ -179,7 +179,7 @@ describe("globals pseudo blocks", () => {
         },
       },
     });
-    expect(css).toContain("a.plain::after {\n  opacity: 0;");
+    expect(css).toContain("a.t-plain::after {\n  opacity: 0;");
   });
 });
 

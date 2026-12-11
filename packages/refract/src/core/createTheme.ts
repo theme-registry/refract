@@ -563,8 +563,16 @@ export function createTheme(
 
   // §21: resolve every length leaf to a concrete `{ value, unit }` — the single format-neutral pass
   // that consults the `units` role map. Adapters downstream never see a deferred length. Default (no
-  // `units`) tags px only → CSS/SCSS byte-identical. `unitConfig` is stable across `override()` children.
-  const unitConfig: UnitResolutionConfig = { units: options.units, baseFontSize: options.baseFontSize };
+  // `units`) tags px, and rem for font sizes (§41). `unitConfig` is stable across `override()` children.
+  // §41 — `typography.fontSize.unit` is the theme's own choice for its font sizes (it was read as a scale
+  // setting only, before 0.1.62); a `units["typography.fontSize"]` build option still wins over it.
+  const fontSize = (raw as { typography?: { fontSize?: unknown } }).typography?.fontSize;
+  const fontUnit = fontSize && typeof fontSize === "object" ? (fontSize as { unit?: unknown }).unit : undefined;
+  const units: UnitsConfig | undefined =
+    (fontUnit === "px" || fontUnit === "rem") && options.units?.["typography.fontSize"] === undefined
+      ? { ...options.units, "typography.fontSize": fontUnit }
+      : options.units;
+  const unitConfig: UnitResolutionConfig = { units, baseFontSize: options.baseFontSize };
   const resolved = resolveModelUnits(built, unitConfig);
 
   // DTCG round-trip: splice any prebuilt IR overlay (recipes/keyframes/containers a DTCG document

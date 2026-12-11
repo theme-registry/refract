@@ -76,7 +76,7 @@ describe("scss adapter — Sass output", () => {
     // Tokens → compile-time $variables. Colours pass through; fontSize gains px.
     expect(variablesScss).toContain("$dt-colors-primary: rgb(77, 171, 247);");
     expect(variablesScss).toContain("$dt-colors-primary-text: rgb(255, 255, 255);");
-    expect(variablesScss).toContain("$dt-typography-fontsize-lg: 20px;");
+    expect(variablesScss).toContain("$dt-typography-fontsize-lg: 1.25rem;");
 
     // A recipe → a class whose declarations reference the $variables (not var(--…)).
     expect(scss).toContain(".dt-colors-solid-primary {");
@@ -110,7 +110,7 @@ describe("scss adapter — Sass output", () => {
     const { scss } = buildScss(focused, { inline: true });
     expect(scss).not.toContain("$dt-");
     expect(scss).toContain("background: rgb(77, 171, 247);");
-    expect(scss).toContain("font-size: 20px;");
+    expect(scss).toContain("font-size: 1.25rem;");
   });
 
   it("renders states + composition on a richer fixture (statesTheme)", () => {
@@ -193,7 +193,7 @@ describe("scss adapter — globals (§9)", () => {
     // Themed `a` is a bare, nested block (NOT :where()) with a nested state + nested variant.
     expect(scss).toMatch(/\na \{\n {2}color: \$dt-colors-primary;\n {2}text-decoration: underline;/);
     expect(scss).toContain("&:hover {");
-    expect(scss).toContain("&.subtle {");
+    expect(scss).toContain("&.dt-subtle {");
   });
 });
 

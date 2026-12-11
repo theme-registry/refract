@@ -46,6 +46,7 @@ import {
   trimComponents,
   columnsClassName,
   nameColumnChildren,
+  nameGlobalsVariants,
   recipeGroupSegment,
 } from "@theme-registry/refract/adapter-kit";
 import type { ClassKind, ModeSelectorOptions, UtilityAddress } from "@theme-registry/refract/adapter-kit";
@@ -171,6 +172,8 @@ export const createScssAdapter = (options: ScssAdapterOptions = {}): ThemeAdapte
       };
       // §39 — the column grid's children take prefixed names (`<prefix>-span-6`), like every other class.
       model = nameColumnChildren(model, cls => classNameOf("columns", "layout", "columns", cls));
+      // §41 — a globals element variant is a prefixed class on the element (`a.dt-subtle`).
+      model = nameGlobalsVariants(model, v => `${sanitizeSegment(prefix)}-${sanitizeSegment(v)}`);
       // §33 — `trimComponents`: only the components whose classes `content` / `keep` name.
       if (ctx.trimComponents && ctx.keepClass) {
         model = trimComponents(model, ctx.keepClass, (group, variant) => classNameOf("recipe", "components", group, variant));

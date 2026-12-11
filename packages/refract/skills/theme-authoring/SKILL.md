@@ -80,7 +80,7 @@ Bare-element styling lives in the `globals` key (no separate guide). `preset` is
 normalization base (`"preflight" | "normalize" | "reset" | false`) plus a default `h1`–`h6`
 scale map; `elements` are themed rules — each selector is a recipe-item (flat literal-first leaves,
 `ref()` for tokens, plus `states` / `responsive` / `variants`), no cross-subsystem composition refs. A variant
-is a delta-only modifier the adapters scope higher (CSS `a.subtle`, SC/SCSS nested `&.subtle`).
+is a delta-only modifier the adapters scope higher (CSS `a.dt-subtle`, SC/SCSS nested `&.dt-subtle` — the class carries your prefix).
 There is no `modes` axis — light/dark rides the referenced token's own modes (a `states` entry may
 carry a non-theme `mode`, see **theme-foundations** → Other modes). Unknown refs fail
 loud; preset default headings drop opportunistically.
@@ -94,7 +94,7 @@ globals: {
       textDecoration: "underline",                        // bare string = literal (raw CSS)
       states: [{ state: "hover", color: ref("colors.link.dark") }],
       responsive: [{ breakpoint: "md", query: "min", fontSize: ref("typography.fontSize.lg") }],
-      variants: { subtle: { color: ref("colors.muted") } }, // → a.subtle
+      variants: { subtle: { color: ref("colors.muted") } }, // → a.dt-subtle
     },
   },
 }

@@ -463,6 +463,29 @@ export const trimComponents = (
  * the Model; an adapter names them like every other class (`<classToken>-span-6`, overridable as
  * `kind: "columns"`): `name` maps a bare child class to its emitted name. Untouched when there's no grid.
  */
+/**
+ * §41 — a globals element's variants are classes on the element (`a.dt-subtle`, since 0.1.62; `a.subtle`
+ * before): `name` maps each variant name to its class. Returns the model with the variants re-keyed.
+ */
+export const nameGlobalsVariants = (model: ThemeModel, name: (variant: string) => string): ThemeModel => {
+  const globals = model.subsystems.globals;
+  if (!globals?.ruleSets) return model;
+  let changed = false;
+  const ruleSets = Object.fromEntries(
+    Object.entries(globals.ruleSets).map(([group, items]) => [
+      group,
+      Object.fromEntries(
+        Object.entries(items).map(([item, ruleSet]) => {
+          if (ruleSet.kind !== "globals" || !ruleSet.variants || !Object.keys(ruleSet.variants).length) return [item, ruleSet];
+          changed = true;
+          return [item, { ...ruleSet, variants: Object.fromEntries(Object.entries(ruleSet.variants).map(([v, d]) => [name(v), d])) }];
+        }),
+      ),
+    ]),
+  );
+  return changed ? { ...model, subsystems: { ...model.subsystems, globals: { ...globals, ruleSets } } } : model;
+};
+
 export const nameColumnChildren = (model: ThemeModel, name: (childClass: string) => string): ThemeModel => {
   const layout = model.subsystems.layout;
   const columns = layout?.ruleSets?.columns;

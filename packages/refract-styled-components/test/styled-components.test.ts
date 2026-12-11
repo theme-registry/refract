@@ -72,8 +72,8 @@ describe("styled-components adapter — runtime surface", () => {
     // its own delta. effects/card is structured (deferred) → contributes nothing.
     const button = renderLive(theme.recipes.components.buttons.primary, theme.theme);
     expect(button).toContain("background: rgb(77, 171, 247);"); // from colors.solid.primary
-    expect(button).toContain("font-size: 20px;"); // from typography.button.large
-    expect(button).toContain("padding-left: 24px;"); // from layout.padding.button-lg
+    expect(button).toContain("font-size: 1.25rem;"); // from typography.button.large
+    expect(button).toContain("padding-inline: 24px;"); // from layout.padding.button-lg
     expect(button).toContain("border-radius: 6px;"); // from borders.box.default
     expect(button).toContain("cursor: pointer;"); // own delta
   });
@@ -189,7 +189,7 @@ describe("styled-components adapter — emit()", () => {
     expect(emitted.files["global.ts"]).toContain("createGlobalStyle`");
   });
 
-  it("emit: globals → a nested GlobalStyle reading tokens off the theme (base + &.subtle)", () => {
+  it("emit: globals → a nested GlobalStyle reading tokens off the theme (base + &.app-subtle)", () => {
     const theme = buildReactSc();
     const src = boundFor(theme, { prefix: "app" }).emit().files["theme.ts"];
 
@@ -198,9 +198,9 @@ describe("styled-components adapter — emit()", () => {
     expect(src).toContain("a {");
     expect(src).toContain("color: ${({ theme }) => theme.colors.primary};");
     expect(src).toContain("text-decoration: underline;");
-    // …a nested `&:hover` state, a responsive `theme.media` block, and the delta-only `&.subtle` variant.
+    // …a nested `&:hover` state, a responsive `theme.media` block, and the delta-only `&.app-subtle` variant.
     expect(src).toContain("&:hover {");
-    expect(src).toContain("&.subtle {");
+    expect(src).toContain("&.app-subtle {");
     expect(src).toContain("color: ${({ theme }) => theme.colors.neutral};");
     expect(src).not.toContain("var(");
   });
@@ -338,8 +338,8 @@ describe("styled-components adapter — public surface (STAT-1)", () => {
   it("surfaces typography leaves — families, sizes (incl. numeric-prefixed), unit-less weights/line-heights", () => {
     const t = buildReactSc().theme.typography;
     expect(t.fontFamily).toBe("system-ui, -apple-system, sans-serif");
-    expect(t.fontSizeXl).toBe("24px");
-    expect(t.fontSize2xl).toBe("32px"); // variant "2xl" folds to a valid key
+    expect(t.fontSizeXl).toBe("1.5rem");
+    expect(t.fontSize2xl).toBe("2rem"); // variant "2xl" folds to a valid key
     expect(t.fontWeightBold).toBe(700); // unit-less number stays a number
     expect(t.lineHeightTight).toBe(1.2); // unit-less
   });

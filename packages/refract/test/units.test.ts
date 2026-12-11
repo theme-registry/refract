@@ -46,7 +46,9 @@ describe("§21 parseLength", () => {
 
 describe("§21 resolveRoleUnit — most-specific wins", () => {
   it("built-in seed: length subsystems px, lineHeight none, letterSpacing em", () => {
-    expect(resolveRoleUnit("typography.fontSize", undefined)).toBe("px");
+    expect(resolveRoleUnit("typography.fontSize", undefined)).toBe("rem"); // §41: font sizes default to rem (0.1.62)
+    expect(resolveRoleUnit("typography.fontSize", { typography: "px" })).toBe("px"); // the user's subsystem grain still wins
+    expect(resolveRoleUnit("typography.fontSize", { default: "px" })).toBe("px");
     expect(resolveRoleUnit("borders.width", undefined)).toBe("px");
     expect(resolveRoleUnit("typography.lineHeight", undefined)).toBe("none");
     expect(resolveRoleUnit("typography.letterSpacing", undefined)).toBe("em");
@@ -119,8 +121,8 @@ describe("§21 resolveModelUnits — Model pass", () => {
   it("default (px) tags length leaves, leaves unit-less + unregistered leaves alone", () => {
     const out = resolveModelUnits(model());
     const t = out.subsystems.typography.properties!;
-    expect(t.fontSize.base).toEqual({ value: 16, unit: "px" });
-    expect(t.fontSize.variants!.lg.base).toEqual({ value: 24, unit: "px" });
+    expect(t.fontSize.base).toEqual({ value: 1, unit: "rem" }); // §41: font sizes default to rem
+    expect(t.fontSize.variants!.lg.base).toEqual({ value: 1.5, unit: "rem" });
     expect(t.lineHeight.base).toEqual({ value: 1.5 }); // seed none → unit-less
     expect(t.letterSpacing.variants!.tight.base).toEqual({ value: -0.02, unit: "em" }); // parsed
     expect(out.subsystems.effects.properties!.opacity.variants!.muted.base).toEqual({ value: 0.5 }); // not a length

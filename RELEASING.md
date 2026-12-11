@@ -133,9 +133,9 @@ CI step, and fails if any pending changeset declares `minor`/`major` while core 
 > changeset config **and** widen the four adapters' peer range from `workspace:^` to `>=0.1.0 <1.0.0`
 > (which loosens the matched-set guarantee). Prefer waiting for 1.0.
 
-### Output stays put from 0.1.62
+### Output stays put after 0.1.62
 
-Since 0.1.61, a patch leaves an unchanged theme's output **byte-identical**. Fixes, new warnings, new
+Every patch after 0.1.62 leaves an unchanged theme's output **byte-identical**. Fixes, new warnings, new
 opt-in features (off by default) and docs ship in patches; anything that changes what an existing theme
 emits (a name, a selector, a rule's order, a value) waits for 1.0.0, where it's listed on the migration
 page. Check it before every release: build a real multi-brand theme (Diffract) with the release and with

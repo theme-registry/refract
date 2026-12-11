@@ -182,25 +182,25 @@ exports[`json adapter — full document > lowers the whole Model to flat address
       "value": "'Fira Code', monospace"
     },
     "typography.fontSize": {
-      "value": 16
+      "value": 1
     },
     "typography.fontSize.xs": {
-      "value": 12
+      "value": 0.75
     },
     "typography.fontSize.sm": {
-      "value": 14
+      "value": 0.875
     },
     "typography.fontSize.lg": {
-      "value": 20
+      "value": 1.25
     },
     "typography.fontSize.xl": {
-      "value": 24
+      "value": 1.5
     },
     "typography.fontSize.2xl": {
-      "value": 32
+      "value": 2
     },
     "typography.fontSize.3xl": {
-      "value": 40
+      "value": 2.5
     },
     "typography.fontWeight": {
       "value": 400
@@ -452,7 +452,7 @@ exports[`json adapter — full document > lowers the whole Model to flat address
         },
         "font-size": {
           "ref": "typography.fontSize.3xl",
-          "value": 40
+          "value": 2.5
         },
         "font-weight": {
           "ref": "typography.fontWeight.bold",
@@ -478,7 +478,7 @@ exports[`json adapter — full document > lowers the whole Model to flat address
         },
         "font-size": {
           "ref": "typography.fontSize.2xl",
-          "value": 32
+          "value": 2
         },
         "font-weight": {
           "ref": "typography.fontWeight.bold",
@@ -500,7 +500,7 @@ exports[`json adapter — full document > lowers the whole Model to flat address
         },
         "font-size": {
           "ref": "typography.fontSize.xl",
-          "value": 24
+          "value": 1.5
         },
         "font-weight": {
           "ref": "typography.fontWeight.semibold",
@@ -514,7 +514,7 @@ exports[`json adapter — full document > lowers the whole Model to flat address
       "declarations": {
         "font-size": {
           "ref": "typography.fontSize",
-          "value": 16
+          "value": 1
         },
         "line-height": {
           "ref": "typography.lineHeight",
@@ -528,7 +528,7 @@ exports[`json adapter — full document > lowers the whole Model to flat address
       "declarations": {
         "font-size": {
           "ref": "typography.fontSize.sm",
-          "value": 14
+          "value": 0.875
         },
         "line-height": {
           "ref": "typography.lineHeight",
@@ -542,7 +542,7 @@ exports[`json adapter — full document > lowers the whole Model to flat address
       "declarations": {
         "font-size": {
           "ref": "typography.fontSize.lg",
-          "value": 20
+          "value": 1.25
         },
         "line-height": {
           "ref": "typography.lineHeight.loose",
@@ -556,7 +556,7 @@ exports[`json adapter — full document > lowers the whole Model to flat address
       "declarations": {
         "font-size": {
           "ref": "typography.fontSize.lg",
-          "value": 20
+          "value": 1.25
         },
         "font-weight": {
           "ref": "typography.fontWeight.medium",
@@ -570,7 +570,7 @@ exports[`json adapter — full document > lowers the whole Model to flat address
       "declarations": {
         "font-size": {
           "ref": "typography.fontSize.sm",
-          "value": 14
+          "value": 0.875
         },
         "font-weight": {
           "ref": "typography.fontWeight.medium",
@@ -588,7 +588,7 @@ exports[`json adapter — full document > lowers the whole Model to flat address
         },
         "font-size": {
           "ref": "typography.fontSize.sm",
-          "value": 14
+          "value": 0.875
         }
       },
       "overrides": []
@@ -602,17 +602,10 @@ exports[`json adapter — full document > lowers the whole Model to flat address
         "width": {
           "value": "100%"
         },
-        "margin-left": {
+        "margin-inline": {
           "value": "auto"
         },
-        "margin-right": {
-          "value": "auto"
-        },
-        "padding-left": {
-          "ref": "layout.container--inset",
-          "value": 8
-        },
-        "padding-right": {
+        "padding-inline": {
           "ref": "layout.container--inset",
           "value": 8
         },
@@ -653,19 +646,11 @@ exports[`json adapter — full document > lowers the whole Model to flat address
     "layout.padding.card": {
       "kind": "recipe",
       "declarations": {
-        "padding-top": {
+        "padding-block": {
           "ref": "layout.spacing.xl",
           "value": 24
         },
-        "padding-bottom": {
-          "ref": "layout.spacing.xl",
-          "value": 24
-        },
-        "padding-left": {
-          "ref": "layout.spacing.xl",
-          "value": 24
-        },
-        "padding-right": {
+        "padding-inline": {
           "ref": "layout.spacing.xl",
           "value": 24
         }
@@ -675,19 +660,11 @@ exports[`json adapter — full document > lowers the whole Model to flat address
     "layout.padding.section": {
       "kind": "recipe",
       "declarations": {
-        "padding-top": {
+        "padding-block": {
           "ref": "layout.spacing.3xl",
           "value": 48
         },
-        "padding-bottom": {
-          "ref": "layout.spacing.3xl",
-          "value": 48
-        },
-        "padding-left": {
-          "ref": "layout.spacing.lg",
-          "value": 16
-        },
-        "padding-right": {
+        "padding-inline": {
           "ref": "layout.spacing.lg",
           "value": 16
         }
@@ -697,19 +674,11 @@ exports[`json adapter — full document > lowers the whole Model to flat address
     "layout.padding.button-lg": {
       "kind": "recipe",
       "declarations": {
-        "padding-top": {
+        "padding-block": {
           "ref": "layout.spacing.md",
           "value": 12
         },
-        "padding-bottom": {
-          "ref": "layout.spacing.md",
-          "value": 12
-        },
-        "padding-left": {
-          "ref": "layout.spacing.xl",
-          "value": 24
-        },
-        "padding-right": {
+        "padding-inline": {
           "ref": "layout.spacing.xl",
           "value": 24
         }
@@ -719,19 +688,11 @@ exports[`json adapter — full document > lowers the whole Model to flat address
     "layout.padding.button-sm": {
       "kind": "recipe",
       "declarations": {
-        "padding-top": {
+        "padding-block": {
           "ref": "layout.spacing.sm",
           "value": 6
         },
-        "padding-bottom": {
-          "ref": "layout.spacing.sm",
-          "value": 6
-        },
-        "padding-left": {
-          "ref": "layout.spacing.md",
-          "value": 12
-        },
-        "padding-right": {
+        "padding-inline": {
           "ref": "layout.spacing.md",
           "value": 12
         }
@@ -1093,7 +1054,7 @@ exports[`json adapter — full document > lowers the whole Model to flat address
       "declarations": {
         "font-size": {
           "ref": "typography.fontSize.3xl",
-          "value": 40
+          "value": 2.5
         }
       },
       "overrides": []
@@ -1104,7 +1065,7 @@ exports[`json adapter — full document > lowers the whole Model to flat address
       "declarations": {
         "font-size": {
           "ref": "typography.fontSize.2xl",
-          "value": 32
+          "value": 2
         }
       },
       "overrides": []
@@ -1115,7 +1076,7 @@ exports[`json adapter — full document > lowers the whole Model to flat address
       "declarations": {
         "font-size": {
           "ref": "typography.fontSize.xl",
-          "value": 24
+          "value": 1.5
         }
       },
       "overrides": []
@@ -1126,7 +1087,7 @@ exports[`json adapter — full document > lowers the whole Model to flat address
       "declarations": {
         "font-size": {
           "ref": "typography.fontSize.lg",
-          "value": 20
+          "value": 1.25
         }
       },
       "overrides": []
@@ -1169,7 +1130,7 @@ exports[`json adapter — full document > lowers the whole Model to flat address
           "declarations": {
             "font-size": {
               "ref": "typography.fontSize.lg",
-              "value": 20
+              "value": 1.25
             }
           }
         }
@@ -1369,17 +1330,10 @@ exports[`json adapter — the parts DTCG can't represent > keeps states, respons
         "width": {
           "value": "100%"
         },
-        "margin-left": {
+        "margin-inline": {
           "value": "auto"
         },
-        "margin-right": {
-          "value": "auto"
-        },
-        "padding-left": {
-          "ref": "layout.container--inset",
-          "value": 0
-        },
-        "padding-right": {
+        "padding-inline": {
           "ref": "layout.container--inset",
           "value": 0
         },

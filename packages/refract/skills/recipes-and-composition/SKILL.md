@@ -44,7 +44,7 @@ gate on a breakpoint too. An optional `target` scopes a state onto a recipe **va
 (`<item>-<variant>`), so two same-state entries can differ per variant:
 `states: [{ state: "hover", … }, { state: "hover", target: "lg", … }]`.
 
-State names: a CSS state (`hover`, `focus-visible`, `checked`, `open` → `[open]`, `read-only`, `disabled`,
+State names: `rtl` / `ltr` (→ `:dir(rtl)`, written first), a CSS state (`hover`, `focus-visible`, `checked`, `open` → `[open]`, `read-only`, `disabled`,
 `placeholder` → `::placeholder`, …), `data-<name>` / `data-<name>=<value>` for a library's own state
 attribute (`data-state=open` → `[data-state="open"]`, sorted after the rest),
 `aria-<name>` (`aria-selected` → `[aria-selected="true"]`), or `aria-<name>=<value>` for an ARIA token

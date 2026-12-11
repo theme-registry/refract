@@ -29,12 +29,10 @@ exports[`emitTheme — CSS adapter \`components\` mode, inline (9d) > writes one
 ".dt-components-buttons-primary {
   background: rgb(77, 171, 247);
   color: rgb(255, 255, 255);
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 500;
-  padding-top: 12px;
-  padding-bottom: 12px;
-  padding-left: 24px;
-  padding-right: 24px;
+  padding-block: 12px;
+  padding-inline: 24px;
   box-shadow: 0px 1px 3px rgba(0, 0, 0, 0.1);
   transition: all 150ms ease;
   border-radius: 6px;
@@ -65,10 +63,8 @@ exports[`emitTheme — CSS adapter \`components\` mode, non-inline (9e) > styles
   color: var(--dt-colors-primary-text);
   font-size: var(--dt-typography-fontsize-lg);
   font-weight: var(--dt-typography-fontweight-medium);
-  padding-top: var(--dt-layout-spacing-md);
-  padding-bottom: var(--dt-layout-spacing-md);
-  padding-left: var(--dt-layout-spacing-xl);
-  padding-right: var(--dt-layout-spacing-xl);
+  padding-block: var(--dt-layout-spacing-md);
+  padding-inline: var(--dt-layout-spacing-xl);
   box-shadow: var(--dt-effects-shadow);
   transition: var(--dt-effects-transitions);
   border-radius: var(--dt-borders-radius);
@@ -98,14 +94,14 @@ exports[`emitTheme — CSS adapter \`components\` mode, non-inline (9e) > styles
 ":root {
   --dt-colors-primary: rgb(77, 171, 247);
   --dt-colors-primary-text: rgb(255, 255, 255);
-  --dt-typography-fontsize-lg: 20px;
+  --dt-typography-fontsize-lg: 1.25rem;
   --dt-typography-fontweight-medium: 500;
   --dt-layout-spacing-md: 12px;
   --dt-layout-spacing-xl: 24px;
   --dt-effects-shadow: 0px 1px 3px var(--dt-colors-shadow-a10);
   --dt-effects-transitions: all 150ms ease;
   --dt-borders-radius: 6px;
-  --dt-typography-fontsize-sm: 14px;
+  --dt-typography-fontsize-sm: 0.875rem;
   --dt-layout-spacing-sm: 6px;
   --dt-colors-danger: rgb(255, 107, 107);
   --dt-colors-danger-text: rgb(255, 255, 255);
@@ -206,11 +202,11 @@ a:hover {
   color: var(--dt-colors-primary-dark);
 }
 
-a.subtle {
+a.dt-subtle {
   color: var(--dt-colors-neutral);
 }
 
-a.subtle:hover {
+a.dt-subtle:hover {
   color: var(--dt-colors-primary);
 }
 
@@ -293,10 +289,8 @@ a.subtle:hover {
 .dt-layout-container {
   box-sizing: border-box;
   width: 100%;
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: var(--dt-layout-container-inset);
-  padding-right: var(--dt-layout-container-inset);
+  margin-inline: auto;
+  padding-inline: var(--dt-layout-container-inset);
   max-width: 576px;
 }
 
@@ -319,31 +313,23 @@ a.subtle:hover {
 }
 
 .dt-layout-padding-card {
-  padding-top: var(--dt-layout-spacing-xl);
-  padding-bottom: var(--dt-layout-spacing-xl);
-  padding-left: var(--dt-layout-spacing-xl);
-  padding-right: var(--dt-layout-spacing-xl);
+  padding-block: var(--dt-layout-spacing-xl);
+  padding-inline: var(--dt-layout-spacing-xl);
 }
 
 .dt-layout-padding-section {
-  padding-top: var(--dt-layout-spacing-3xl);
-  padding-bottom: var(--dt-layout-spacing-3xl);
-  padding-left: var(--dt-layout-spacing-lg);
-  padding-right: var(--dt-layout-spacing-lg);
+  padding-block: var(--dt-layout-spacing-3xl);
+  padding-inline: var(--dt-layout-spacing-lg);
 }
 
 .dt-layout-padding-button-lg {
-  padding-top: var(--dt-layout-spacing-md);
-  padding-bottom: var(--dt-layout-spacing-md);
-  padding-left: var(--dt-layout-spacing-xl);
-  padding-right: var(--dt-layout-spacing-xl);
+  padding-block: var(--dt-layout-spacing-md);
+  padding-inline: var(--dt-layout-spacing-xl);
 }
 
 .dt-layout-padding-button-sm {
-  padding-top: var(--dt-layout-spacing-sm);
-  padding-bottom: var(--dt-layout-spacing-sm);
-  padding-left: var(--dt-layout-spacing-md);
-  padding-right: var(--dt-layout-spacing-md);
+  padding-block: var(--dt-layout-spacing-sm);
+  padding-inline: var(--dt-layout-spacing-md);
 }
 
 .dt-effects-card-default {
@@ -463,13 +449,13 @@ exports[`emitTheme — CSS adapter \`split\` mode (9b) > writes styles.css + var
   --dt-typography-fontfamily: system-ui, -apple-system, sans-serif;
   --dt-typography-fontfamily-heading: Georgia, serif;
   --dt-typography-fontfamily-mono: 'Fira Code', monospace;
-  --dt-typography-fontsize: 16px;
-  --dt-typography-fontsize-xs: 12px;
-  --dt-typography-fontsize-sm: 14px;
-  --dt-typography-fontsize-lg: 20px;
-  --dt-typography-fontsize-xl: 24px;
-  --dt-typography-fontsize-2xl: 32px;
-  --dt-typography-fontsize-3xl: 40px;
+  --dt-typography-fontsize: 1rem;
+  --dt-typography-fontsize-xs: 0.75rem;
+  --dt-typography-fontsize-sm: 0.875rem;
+  --dt-typography-fontsize-lg: 1.25rem;
+  --dt-typography-fontsize-xl: 1.5rem;
+  --dt-typography-fontsize-2xl: 2rem;
+  --dt-typography-fontsize-3xl: 2.5rem;
   --dt-typography-fontweight: 400;
   --dt-typography-fontweight-medium: 500;
   --dt-typography-fontweight-semibold: 600;

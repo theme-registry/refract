@@ -13,7 +13,7 @@ import { mergeComponentRuleSet } from "@theme-registry/refract";
 import { toHexColor, toOklchColor } from "@theme-registry/refract/color-math";
 import type { AdapterSpec, PreviewDescriptor, RenderContext, ThemeAdapter, UsageRecipe } from "@theme-registry/refract";
 import { defineAdapter } from "@theme-registry/refract";
-import { FORCED_COLORS_QUERY, forcedColorsFix, isForcedColorsFocus, modeAttribute, nameColumnChildren, THEME_MODE, trimComponents, withinRecipes } from "@theme-registry/refract/adapter-kit";
+import { FORCED_COLORS_QUERY, forcedColorsFix, isForcedColorsFocus, modeAttribute, nameColumnChildren, nameGlobalsVariants, THEME_MODE, trimComponents, withinRecipes } from "@theme-registry/refract/adapter-kit";
 import type { CssDeclaration, CssKeyframesNode, CssNode, CssRuleNode, CssVariablesNode } from "./nodes";
 import {
   deriveColorsVariableNodes,
@@ -389,6 +389,8 @@ export const createCssAdapter = (options: CssAdapterOptions = {}): ThemeAdapter<
       const namer = createNamer(naming, options.naming);
       // §39 — the column grid's children take prefixed names (`<ct>-span-6`), like every other class.
       model = nameColumnChildren(model, cls => namer.className("columns", "layout", "columns", cls));
+      // §41 — a globals element variant is a prefixed class on the element (`a.dt-subtle`).
+      model = nameGlobalsVariants(model, v => `${namer.naming.classToken}-${sanitizeIdentifierSegment(v)}`);
       const varName = namer.variableName;
       // §33 — `trimComponents`: only the components whose classes `content` / `keep` name.
       if (ctx.trimComponents && ctx.keepClass) {

@@ -251,6 +251,10 @@ fontSize: {
 }
 ```
 
+Font sizes are written in `rem` by default (since 0.1.62; `16` → `1rem`, divided by the
+`baseFontSize` option), so text follows the reader's browser font size. `unit: "px"` keeps px; a
+`units: { "typography.fontSize": … }` option on `createTheme` wins over `unit`.
+
 The default steps are `xs`…`4xl` (`md` = `base`). `steps` names your own ladder, in order, anchored
 on `md`: `steps: ["xs", "sm", "md", "lg", "xl", "2xl", "3xl", "4xl", "5xl", "6xl"]` adds two display
 sizes that still follow `base` and `ratio` (step = `base × ratio^(position − position of md)`).
@@ -346,6 +350,9 @@ An entry needs `state`, `has` or both (`{ state: "hover", has: "checked" }` → 
 **State names.** A state is something the element *is*. The CSS, SCSS and styled-components adapters
 accept these forms, and an unknown name fails the build (so a typo never becomes a silent selector):
 
+- `rtl` / `ltr` (since 0.1.62) → `:dir(rtl)` / `:dir(ltr)`: the element's text direction, inherited from any
+  ancestor's `dir` attribute or the page. Written before every other state, so `hover` still wins. Flip an
+  icon with `{ state: "rtl", css: { transform: "scaleX(-1)" } }`;
 - a CSS state from this list, emitted in this order (later wins at equal specificity):
   `link`, `visited`, `hover`, `focus`, `focus-visible`, `focus-within`, `active`, `checked`,
   `indeterminate`, `open` (→ `[open]`, for `<details>` and `<dialog>`), `placeholder-shown`, `read-only`,
@@ -540,7 +547,7 @@ globals: { elements: {
 - **One level deep.** No `variants` and no `pseudo` inside a block. A recipe variant carries its own
   `pseudo` delta instead, merged by pseudo-element name (the usual rules inside: `css` shallow,
   `states` by name, `responsive` concatenated); `pseudo: { after: null }` drops an inherited block.
-  A globals element variant's block is a delta on `a.subtle::after`.
+  A globals element variant's block is a delta on `a.dt-subtle::after`.
 - **`before` / `after` need `content`** in the block's own style — the browser draws nothing without
   it. Use `content: '""'` for a decorative box. (A globals variant's block is exempt: the element's
   own block carries it.)
@@ -1072,8 +1079,8 @@ globals: {
 Element rules render at a **higher tier than the preset** but below your minted component
 classes: the base is a bare `a { … }` (specificity `0,0,1`) — it beats the `:where()` reset
 but loses to a recipe class. A **variant** is a delta-only modifier the adapter scopes to a
-higher-specificity selector — the CSS adapter as a self-scoped class (`a.subtle`), the
-styled-components / SCSS adapters as a nested `&.subtle` — so `<a class="subtle">` wins over
+higher-specificity selector — the CSS adapter as a self-scoped class (`a.dt-subtle`), the
+styled-components / SCSS adapters as a nested `&.dt-subtle` — so `<a class="dt-subtle">` wins over
 the base. There is **no `modes` axis**: light/dark rides the *referenced token's* own modes,
 so an `a` that refs `colors.link` flips automatically wherever that token defines a `dark` mode.
 
@@ -1097,7 +1104,7 @@ utilities: {
   motion: { keywords: true }, // transition ← effects.transitions; duration, ease, delay ← animation.*; + transition-none
   sizing: { keywords: true }, // w, h, min-/max- ← layout.sizes + layout.spacing; + full, screen, auto, 1-2 …
   aspect: true,       // aspect ← layout.aspectRatio
-  layout: { breakpoints: ["display", "flex"] }, // keywords: display, position, overflow, flex, items, justify, self, text-align, visibility, object-fit
+  layout: { breakpoints: ["display", "flex"] }, // keywords: display, position, overflow, flex, items, justify, self, text-align (start · end · left · center · right · justify), visibility, object-fit
   interaction: true,  // keywords: cursor, pointer-events, user-select
 }
 ```
@@ -1124,6 +1131,7 @@ utilities: {
   - a **mode value**: `dark`, or `tone.danger` for a general mode (`df-utilities-dark-background-accent`
     applies under `[data-theme="dark"]` and, where the theme follows the OS, under
     `prefers-color-scheme: dark`; every value of every mode is accepted);
+  - **`rtl`** / **`ltr`**: the class applies when the element's direction matches (`df-utilities-rtl-margin-start-lg:dir(rtl)`);
   - **`print`**, **`motion-reduce`**, **`motion-safe`**: the class applies inside `@media print`,
     `(prefers-reduced-motion: reduce)` or `(prefers-reduced-motion: no-preference)`;
   - **`group-<state>`** / **`peer-<state>`**: the class reads the state of a marked ancestor or an
