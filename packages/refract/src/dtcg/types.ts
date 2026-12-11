@@ -149,7 +149,7 @@ export type ResolvedDTCGToken = {
 // --- refract round-trip extension ---
 
 /**
- * The reverse-DNS `$extensions` key under which `toDTCG(theme, { includeRecipes: true })` stashes the
+ * The reverse-DNS `$extensions` key under which `toDTCG(theme, { includeModel: true })` stashes the
  * built rule-set / keyframe / container IR so a document round-trips `refract → DTCG → refract` without
  * loss. Standard DTCG tools ignore unknown extensions, so the payload is **refract-specific and not
  * portable** — property tokens are the interoperable surface; recipes ride here.

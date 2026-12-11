@@ -735,18 +735,80 @@ const withoutPatchedOverlays = (options: CreateThemeOptions, partial: RawTheme):
   };
 };
 
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
 /** Authored forms that still build but are on their way out (removed at 1.0). */
 function deprecationWarnings(raw: Record<string, unknown>): RefractWarning[] {
+  const warnings: RefractWarning[] = [];
   const columns = (raw.layout as { columns?: unknown } | undefined)?.columns;
   if (columns && typeof columns === "object" && (columns as { gutter?: unknown }).gutter !== undefined) {
     const step = JSON.stringify((columns as { gutter: unknown }).gutter);
-    return [{
+    warnings.push({
       code: "REFRACT_W_DEPRECATED",
       path: "layout.columns.gutter",
       message: `layout.columns.gutter is deprecated (removed at 1.0): write gap: { x: ${step} }.`,
-    }];
+    });
   }
-  return [];
+  // §37 — a `states` map and the `pressed` state, looked for only where states live: every subsystem's
+  // `recipes`, `globals.elements`, and the utilities' `states` lists (a colour group may be named `states`).
+  const pressed = (path: string): void => {
+    warnings.push({
+      code: "REFRACT_W_DEPRECATED",
+      path,
+      message: `the "pressed" state is deprecated (removed at 1.0): write "aria-pressed".`,
+    });
+  };
+  const isHas = (has: unknown): boolean =>
+    has === "pressed" || (isPlainObject(has) && (has as { state?: unknown }).state === "pressed");
+  const walk = (node: unknown, path: string): void => {
+    if (Array.isArray(node)) {
+      node.forEach((item, i) => walk(item, `${path}[${i}]`));
+      return;
+    }
+    if (!isPlainObject(node)) return;
+    for (const [key, value] of Object.entries(node as Record<string, unknown>)) {
+      const at = `${path}.${key}`;
+      if (key === "states" && isPlainObject(value)) {
+        const names = Object.keys(value as Record<string, unknown>);
+        warnings.push({
+          code: "REFRACT_W_DEPRECATED",
+          path: at,
+          message: `a states map is deprecated (removed at 1.0): write a list, states: [${names.map(n => `{ state: ${JSON.stringify(n)}, … }`).join(", ")}].`,
+        });
+        if (names.includes("pressed")) pressed(`${at}.pressed`);
+      } else if (key === "state" && value === "pressed") {
+        pressed(at);
+      } else if (key === "has" && (isHas(value) || (Array.isArray(value) && value.some(isHas)))) {
+        pressed(at);
+      }
+      walk(value, at);
+    }
+  };
+  for (const [key, subsystem] of Object.entries(raw)) {
+    if (!isPlainObject(subsystem)) continue;
+    const recipes = (subsystem as { recipes?: unknown }).recipes;
+    if (recipes !== undefined) walk(recipes, `${key}.recipes`);
+  }
+  const elements = (raw.globals as { elements?: unknown } | undefined)?.elements;
+  if (elements !== undefined) walk(elements, "globals.elements");
+  const utilities = raw.utilities;
+  if (isPlainObject(utilities)) {
+    for (const [category, options] of Object.entries(utilities as Record<string, unknown>)) {
+      if (!isPlainObject(options)) continue;
+      const lists: Array<[string, unknown]> = [[`utilities.${category}.states`, (options as { states?: unknown }).states]];
+      const families = (options as { families?: unknown }).families;
+      if (isPlainObject(families)) {
+        for (const [family, f] of Object.entries(families as Record<string, unknown>)) {
+          if (isPlainObject(f)) lists.push([`utilities.${category}.families.${family}.states`, (f as { states?: unknown }).states]);
+        }
+      }
+      for (const [at, list] of lists) {
+        if (Array.isArray(list)) list.forEach((s, i) => s === "pressed" && pressed(`${at}[${i}]`));
+      }
+    }
+  }
+  return warnings;
 }
 
 /**

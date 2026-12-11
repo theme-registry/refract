@@ -1829,7 +1829,7 @@ report.unmapped;   <span class="c">// [{ path: "dimension.350", reason: "no plac
 
           <h3>Export — Theme → DTCG</h3>
           <p><code>toDTCG</code> walks the flat <code>theme.tokens</code> map, resolves each path to a concrete literal (following aliases and running <code>lighten</code>/<code>darken</code>), and re-groups into DTCG. <b>Property tokens only</b> — recipes and composition are out of standard scope; synthesized tonal steps are included. Values are written in <b>DTCG 2025.10</b> shapes: a colour is a colour object (<code>{ colorSpace, components, hex }</code>), a px / rem length or a breakpoint is <code>{ value, unit }</code>, a shadow is a layer object, a single transition is <code>{ duration, delay, timingFunction }</code>, and a base is the group's <code>$root</code> token. A length in a unit DTCG doesn't define (<code>em</code>, <code>%</code>) stays CSS text. For a whole theme as DTCG files (recipes included), see the Refract DTCG profile: <code>toDTCG(raw, { profile: true })</code>.</p>
-          <p><b>Recipe round-trip (opt-in).</b> <code>toDTCG(theme, { includeRecipes: true })</code> additionally stashes the built rule-set IR under a reverse-DNS <code>$extensions</code> key — <code>com.theme-registry.refract</code> (with a <code>version</code>) — so a document can round-trip <code>refract → DTCG → refract</code> without losing recipes. Restore it with <code>fromDTCGTheme(doc, { adapter })</code> (property tokens <i>and</i> recipes in one call), or read the raw payload with <code>readRefractExtension(doc)</code>. This is <b>refract-specific and not portable</b>: other DTCG tools ignore the extension and see property tokens only, and standard output is byte-identical when the flag is off.</p>
+          <p><b>Recipe round-trip (opt-in).</b> <code>toDTCG(theme, { includeModel: true })</code> (<code>includeRecipes</code> before 0.1.58) additionally stashes the built rule-set IR under a reverse-DNS <code>$extensions</code> key — <code>com.theme-registry.refract</code> (with a <code>version</code>) — so a document can round-trip <code>refract → DTCG → refract</code> without losing recipes. Restore it with <code>fromDTCGTheme(doc, { adapter })</code> (property tokens <i>and</i> recipes in one call), or read the raw payload with <code>readRefractExtension(doc)</code>. This is <b>refract-specific and not portable</b>: other DTCG tools ignore the extension and see property tokens only, and standard output is byte-identical when the flag is off.</p>
           <div class="codeblock">
             <div class="cb-head"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-file">export.ts</span><button class="cb-copy" data-copy>Copy</button></div>
             <pre><span class="k">import</span> { toDTCG } <span class="k">from</span> <span class="s">"@theme-registry/refract/dtcg"</span>;
@@ -3775,7 +3775,7 @@ solid.brand: {
         <section class="doc-section" id="c-states">
           <div class="eyebrow">Core concepts <b>/ States</b></div>
           <h2>States</h2>
-          <p class="lead">A recipe's <code>states</code> map compiles to selector rules — <code>:hover</code>, <code>:disabled</code>, focus, and so on. The <b>adapter</b> owns the set of known states; core validates every <code>state:</code> ref against it (so a typo is a build error, not silent CSS).</p>
+          <p class="lead">A recipe's <code>states</code> list compiles to selector rules — <code>:hover</code>, <code>:disabled</code>, focus, and so on. The <b>adapter</b> owns the set of known states; core validates every <code>state:</code> ref against it (so a typo is a build error, not silent CSS).</p>
           <div class="codeblock">
             <div class="cb-head"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-file">colors.recipes.ts</span><button class="cb-copy" data-copy>Copy</button></div>
             <pre>solid.brand: {
@@ -5098,7 +5098,7 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
           <div class="note"><b>What the lineage proves — and doesn't.</b> The <b>design</b> (author → override → runtime-or-prebuilt, foundations included) is battle-tested across real multi-brand estates: a flagship + ~130 regional sites on one shared infrastructure; a multi-brand media group with per-brand child overrides side by side; a pan-European NGO federation, override-per-member at federation scale; and a multi-identity civic institution, distinct identities on one platform without forking. <b>The idea has the better part of a decade of production behind it; the published package is new</b> — a clean, standardized rewrite that earns its own miles. Client names are withheld — the credibility is in the shapes, not the logos.</div>
 
           <h3>Tested &amp; gated</h3>
-          <p>Beta doesn't mean untested. refract ships with a real safety net: <b data-q="testcases">1419</b> tests across <b data-q="testfiles">138</b> files (unit · golden-output · integration), and <b>every push to <code>main</code> runs six gates in CI</b> — a green run is a precondition for merge and for the docs deploy. The counts and budgets on this page are <b>drift-gated against a live compile</b>, so they can't quietly go stale.</p>
+          <p>Beta doesn't mean untested. refract ships with a real safety net: <b data-q="testcases">1425</b> tests across <b data-q="testfiles">139</b> files (unit · golden-output · integration), and <b>every push to <code>main</code> runs six gates in CI</b> — a green run is a precondition for merge and for the docs deploy. The counts and budgets on this page are <b>drift-gated against a live compile</b>, so they can't quietly go stale.</p>
           <div class="tbl-wrap">
             <table class="doc-table">
               <thead><tr><th>CI gate</th><th>What every push must pass</th></tr></thead>
@@ -5106,7 +5106,7 @@ JSON.<span class="n">stringify</span>(theme.json);  <span class="c">// { breakpo
                 <tr><td class="prop">Build</td><td><code>pnpm -r build</code> — every package compiles</td></tr>
                 <tr><td class="prop">Typecheck</td><td><code>pnpm -r typecheck</code> — no <code>tsc</code> errors across the monorepo</td></tr>
                 <tr><td class="prop">Lint</td><td><code>pnpm run lint</code> — ESLint with typescript-eslint over every package's source</td></tr>
-                <tr><td class="prop">Test</td><td><code>pnpm -r test</code> — the full <b data-q="testcases">1419</b>-case suite</td></tr>
+                <tr><td class="prop">Test</td><td><code>pnpm -r test</code> — the full <b data-q="testcases">1425</b>-case suite</td></tr>
                 <tr><td class="prop">Docs drift</td><td><code>docs:validate</code> — every documented error message, emitted name, perf figure, and the counts above are checked against the live library</td></tr>
                 <tr><td class="prop">Size budget</td><td><code>pnpm run size</code> — the gzip footprint stays under a committed ceiling (below)</td></tr>
               </tbody>
