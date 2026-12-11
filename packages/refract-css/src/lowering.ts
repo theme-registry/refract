@@ -119,9 +119,6 @@ const computeEntryUpdates = (
   return updates;
 };
 
-const rootNode = (variables: Record<string, string>): CssVariablesNode[] =>
-  Object.keys(variables).length ? [{ kind: "variables", selector: ":root", variables }] : [];
-
 // ---------------------------------------------------------------------------
 // Shared mode expansion (§10.3, general modes §27)
 // ---------------------------------------------------------------------------
@@ -633,9 +630,10 @@ export const deriveColorsVariableNodes = <TBreakpoint extends string = string>(
   for (const [name, model] of Object.entries(properties)) {
     if (model.base.external !== undefined) continue; // §W6b — parent owns the var; emit no definition
     variables[nameFor(name)] = formatColor(model.base.value);
-    const text = model.extras?.text;
-    if (text && text.value != null && text.value !== "") {
-      variables[nameFor(name, undefined, "text")] = formatColor(text.value);
+    // §34 — every extra (`text`, `subtle`, …) → `--<t>-colors-<name>-<extra>`, as the mode blocks and the
+    // variants already write them; only `text` used to be written here.
+    for (const [ex, exRef] of Object.entries(model.extras ?? {})) {
+      if (exRef.value != null && exRef.value !== "") variables[nameFor(name, undefined, ex)] = formatColor(exRef.value);
     }
     for (const [variant, v] of Object.entries(model.variants ?? {})) {
       variables[nameFor(name, variant)] = formatColor(v.base.value);

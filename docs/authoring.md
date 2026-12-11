@@ -104,8 +104,9 @@ colors: {
 ```
 
 A variant you write gets the property's extras: `brand.light.text` is an alias of `brand.text` (so it
-follows its modes) unless the variant sets its own `text`. Generated steps and alias variants don't.
-A `text` may itself be an alias: `text: { ref: "colors.ink" }`.
+follows its modes) unless the variant sets its own `text` (a derived one too: `{ modifiers: [{ darken: 10 }],
+text: "#eee" }`). Generated steps and alias variants don't. A `text`, or any other extra (`subtle`), may
+itself be an alias: `text: { ref: "colors.ink" }`.
 
 **References.** Inside a recipe, a value that names another token is emitted as a
 reference (in CSS, `var(--…)`), not inlined — so overriding the source cascades for free:
@@ -167,6 +168,8 @@ borders: { radius: { base: 6, variants: { card: { ref: "layout.spacing.md" } } }
 - `theme.tokens` keeps the link and the resolved value: `{ ref: "colors.accent", value: "rgb(230, 73, 128)" }`.
 - An alias must point at an existing token of the same kind (colour, length, duration, number, text);
   every bad alias is reported at once. A loop throws `REFRACT_E_CYCLE`.
+- A variant or a mode is an alias or a literal: `{ ref: "colors.teal", base: "#f00" }` fails with
+  `REFRACT_E_VALIDATION`.
 - An aliased property generates nothing of its own: `tones`, `steps`, `harmony`, a type `ratio` or a
   layout `ratio`/`step` on it is an error. Use the target's variants instead.
 - With `modifiers`, `{ ref }` is a colour derivation, as before.
@@ -858,6 +861,8 @@ and markup in that order gets exact values; a mode set inside a later one (`tone
 isn't promised. Several modes on one element are fine. A mode the list leaves out ranks innermost.
 The theme on the root (the OS preference, or `data-theme` on `<html>`) is around every mode whatever the
 order, so a mode listed before `theme` still gets dark on a dark OS when it's set on a wrapper.
+styled-components' `<GlobalStyle />` follows the same order: a mode listed before `theme` keeps its
+values under a `data-theme` set inside it.
 
 **Dark written once: `colorScheme: "light-dark"`.** By default every colour the theme mode changes is
 written again for dark: in an OS-preference block, in the `[data-theme="dark"]` block, and for each

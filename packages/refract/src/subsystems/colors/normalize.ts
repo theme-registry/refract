@@ -699,12 +699,14 @@ const bakeDerivationVariants = (
     }
     baking.add(variantName);
     const modifiers = parseSpecModifiers(spec, propertyName, variantName);
+    // §34 — the variant's own extras (`text`, …) stay with it; they used to fall back to the property's.
+    const { ref: _ref, modifiers: _modifiers, ...extras } = spec as PaletteDerivationSpec & Record<string, unknown>;
     spec = { ...spec, ref: ownPathStripped(spec.ref, propertyName) };
     // dec.4 — a CROSS-property source is deferred: emit UNBAKED (no `base`), carrying the dotted ref
     // + chain. The post-build `bakeCrossPropertyDerivations` pass fills the value; `buildPropertyModel`
     // tolerates a base-less variant that carries a `derive.ref`.
     if (isCrossPropertyRef(spec.ref, propertyName)) {
-      result[variantName] = { derive: { ref: spec.ref as string, modifiers } } as PaletteVariant;
+      result[variantName] = { ...extras, derive: { ref: spec.ref as string, modifiers } } as PaletteVariant;
       baking.delete(variantName);
       return;
     }
@@ -712,7 +714,7 @@ const bakeDerivationVariants = (
     // dec.2 — fold the chain over the resolved source, in author order.
     let value = source.value;
     for (const m of modifiers) value = DERIVE_FNS[m.fn](value, m.arg);
-    result[variantName] = { base: value, derive: { ref: source.path, modifiers } } as PaletteVariant;
+    result[variantName] = { ...extras, base: value, derive: { ref: source.path, modifiers } } as PaletteVariant;
     baking.delete(variantName);
   }
 

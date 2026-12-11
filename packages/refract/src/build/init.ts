@@ -138,7 +138,7 @@ export default defineConfig({
   raw: ${expression},
   targets: [
     // The CSS adapter (from @theme-registry/refract-css). Pass its options here, at construction.
-    { adapter: createCssAdapter(/* { colors: { prefix: "app" } } */), outDir: "dist/theme" },
+    { adapter: createCssAdapter(/* { prefix: "app" } */), outDir: "dist/theme" },
 
     // Add another adapter target once its package is installed, e.g.:
     // import { createStyledComponentsAdapter } from "@theme-registry/refract-styled-components";
@@ -175,7 +175,7 @@ export default defineConfig({
   },
   targets: [
     // The CSS adapter (from @theme-registry/refract-css). Pass its options here, at construction.
-    { adapter: createCssAdapter(/* { colors: { prefix: "app" } } */), outDir: "dist/theme" },
+    { adapter: createCssAdapter(/* { prefix: "app" } */), outDir: "dist/theme" },
 
     // Add another adapter target once its package is installed, e.g.:
     // import { createStyledComponentsAdapter } from "@theme-registry/refract-styled-components";

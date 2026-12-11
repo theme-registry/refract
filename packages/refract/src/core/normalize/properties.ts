@@ -32,6 +32,22 @@ const isModeDerivation = (value: unknown): value is ModeDerivation =>
  * A plain `{ ref }` alias — an object naming a `ref` with no `modifiers` chain: "this value IS that
  * token". (With `modifiers` it is a derivation, which the owning subsystem bakes.)
  */
+/** §34 — `{ ref, base }`: an alias and a literal value at once; the base used to be dropped without a word. */
+const rejectRefWithBase = (value: unknown, where: string): void => {
+  if (
+    typeof value === "object" &&
+    value !== null &&
+    Object.prototype.hasOwnProperty.call(value, "ref") &&
+    Object.prototype.hasOwnProperty.call(value, "base") &&
+    !Array.isArray((value as { modifiers?: unknown }).modifiers)
+  ) {
+    throw new RefractError(
+      "REFRACT_E_VALIDATION",
+      `${where} has both a { ref } and a base; it can be an alias of ${JSON.stringify((value as { ref: unknown }).ref)} or a literal, not both.`,
+    );
+  }
+};
+
 const isPlainAlias = (value: unknown): value is { ref: unknown } =>
   typeof value === "object" &&
   value !== null &&
@@ -101,6 +117,7 @@ const normalizeMode = <TValue, TExtra extends Record<string, unknown>, TBreakpoi
   const modePath = options.propertyPath ? `${options.propertyPath}.modes.${name}` : `modes.${name}`;
   // A `{ mode, ref }` (or `{ mode, base: { ref } }`) with no modifiers aliases a token in that mode: an
   // unbaked `derive` whose value the post-build alias pass fills in.
+  rejectRefWithBase(value, modePath);
   const modeAlias =
     aliasPathOf(value, options.propertyPath, modePath) ??
     aliasPathOf((value as { base?: unknown }).base, options.propertyPath, `${modePath}.base`);
@@ -288,6 +305,7 @@ const normalizeVariant = <
     : `variants.${name}`;
   // A `{ ref }` variant (or `{ base: { ref }, …extras }`) aliases a token: an unbaked `derive` with no
   // base, the shape a cross-property derivation already uses; the post-build alias pass fills it.
+  rejectRefWithBase(variant, variantPath);
   const variantAlias =
     aliasPathOf(variant, options.propertyPath, variantPath) ??
     aliasPathOf((variant as { base?: unknown } | null)?.base, options.propertyPath, `${variantPath}.base`);

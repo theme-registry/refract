@@ -21,7 +21,7 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "clean": "pnpm -r clean",
-    "lint": "eslint --ext .ts packages/*/src",
+    "lint": "eslint \"packages/*/src/**/*.ts\"",
     "size": "node scripts/size.mjs",
     "bench": "node scripts/bench.mjs",
     "docs:bundle": "pnpm --filter @theme-registry/website run bundle",
@@ -37,11 +37,11 @@
   },
   "devDependencies": {
     "@changesets/cli": "^2.31.1",
-    "eslint": "^8.57.1",
+    "@eslint/js": "^10.0.1",
+    "eslint": "^9.39.5",
     "eslint-config-prettier": "^9.1.0",
-    "eslint-plugin-prettier": "^5.2.2",
-    "eslint-plugin-react": "^7.37.2",
     "prettier": "^3.3.3",
-    "typescript": "^5.4.2"
+    "typescript": "^5.4.2",
+    "typescript-eslint": "^8.75.0"
   }
 }

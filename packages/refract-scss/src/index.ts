@@ -22,7 +22,6 @@
  */
 import type { Literal, Ref, RuleSet, RuleSetGroup, RuleSetOverride, StructuredValue, ThemeModel } from "@theme-registry/refract";
 import { buildTokenMap, mergeComponentRuleSet, parseRuleSetReference } from "@theme-registry/refract";
-import type { MergedRuleSet } from "@theme-registry/refract";
 import type { MediaDescriptor, MediaVariant } from "@theme-registry/refract";
 import type { AdapterSpec, PreviewDescriptor, RenderContext, ThemeAdapter, UsageDescriptor, UsageRecipe } from "@theme-registry/refract";
 import { defineAdapter } from "@theme-registry/refract";

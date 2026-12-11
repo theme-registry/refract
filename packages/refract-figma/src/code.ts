@@ -1,3 +1,4 @@
+// eslint-disable-next-line @typescript-eslint/triple-slash-reference -- the Figma plugin globals
 /// <reference path="./figma-env.d.ts" />
 /**
  * refract → Figma plugin — the sandbox entry (the thin `figma.*` glue). It receives a DTCG document

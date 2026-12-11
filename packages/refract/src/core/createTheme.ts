@@ -41,7 +41,6 @@ import type {
 import type { InterpretedRecipeVariant } from "./model";
 import {
   buildThemeModel,
-  buildSubsystemModel,
   buildTokenMap,
   buildRuleSetFromInterpreted,
   buildComponentRuleSetFromInterpreted,

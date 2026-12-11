@@ -179,7 +179,9 @@ export const buildThemeData = (
 
   const modeVars: Record<string, Record<string, ThemeLiteral>> = {};
   const backPaths = (options.backPaths ?? []).filter(path => modeNames.some(m => modeOverridePaths[m]?.has(path)));
-  const modeCss = toned.length || backPaths.length ? variableBacking(toned, backPaths, { tree, modes, modeNames, locations, aliases, modeOverridePaths, modeVars }, options) : "";
+  const modeCss = toned.length || backPaths.length
+    ? variableBacking(toned, backPaths, { tree, modes, modeNames, locations, aliases, modeOverridePaths, modeVars }, { ...options, nesting: model.modeNesting })
+    : "";
   return { tree, modes, modeNames, tokenPaths, modeOverridePaths, modeCss, modeVars, localVar: address => varNameFromPath(options.varToken, address) };
 };
 
@@ -202,7 +204,7 @@ const variableBacking = (
     modeOverridePaths: Record<string, Set<string>>;
     modeVars: Record<string, Record<string, ThemeLiteral>>;
   },
-  options: ThemeDataOptions,
+  options: ThemeDataOptions & { nesting?: readonly string[] },
 ): string => {
   const { tree, modes, modeNames, locations, aliases, modeOverridePaths } = data;
   const name = (path: string): string => varNameFromPath(options.varToken, path);
@@ -289,15 +291,47 @@ const variableBacking = (
     (resets.get(mode) ?? resets.set(mode, {}).get(mode)!)[name(entry.path)] = backed.get(entry.path)!;
   }
   for (const [mode, vars] of resets) out.push(block(attr(mode, RESET_MODE_VALUE), vars));
+  // ADR 0006 — with a `nesting` order, an outer mode's blocks come first so an inner one on the same
+  // element wins; a mode the list leaves out ranks innermost. Without one, theme blocks come first.
+  const nesting = options.nesting;
+  const rank = (mode: string): number => {
+    const at = nesting?.indexOf(mode) ?? -1;
+    return at === -1 ? Number.MAX_SAFE_INTEGER : at;
+  };
+  const themeRank = nesting ? rank(THEME_MODE) : -1;
+  const themeOut: string[] = [];
   for (const [mode, vars] of themeBlocks) {
     const { media, attribute } = schemeRealizations(mode, options.scheme);
-    if (media) out.push(`${PREFERS[mode]} {\n${block(`:root:not(${attr(THEME_MODE, mode === "light" ? "dark" : "light")})`, vars).replace(/^/gm, "  ")}\n}`);
-    if (attribute) out.push(block(`:root${attr(THEME_MODE, mode)}, ${attr(THEME_MODE, mode)}`, vars));
+    if (media) themeOut.push(`${PREFERS[mode]} {\n${block(`:root:not(${attr(THEME_MODE, mode === "light" ? "dark" : "light")})`, vars).replace(/^/gm, "  ")}\n}`);
+    if (attribute) themeOut.push(block(`:root${attr(THEME_MODE, mode)}, ${attr(THEME_MODE, mode)}`, vars));
   }
-  for (const [mode, vars] of byMode) {
+  const moded = [...byMode].map(([mode, vars], order) => ({ mode, vars, order, rank: rank(splitMode(mode).mode) }));
+  const outer = moded.filter(entry => entry.rank < themeRank).sort((a, b) => a.rank - b.rank || a.order - b.order);
+  const inner = moded.filter(entry => entry.rank >= themeRank).sort((a, b) => (nesting ? a.rank - b.rank : 0) || a.order - b.order);
+  const modeBlock = ({ mode, vars }: { mode: string; vars: Record<string, ThemeLiteral> }): string => {
     const { mode: m, value } = splitMode(mode);
-    out.push(block(attr(m, value), vars));
     data.modeVars[mode] = vars;
+    return block(attr(m, value), vars);
+  };
+  out.push(...outer.map(modeBlock), ...themeOut, ...inner.map(modeBlock));
+  // ADR 0006 — a mode listed before the theme stays around a theme attribute set inside it: the theme
+  // block re-values the mode's variables, so `:where(<mode>) <theme>` puts the mode's values back.
+  if (outer.length) {
+    // Every `[data-theme]` block that sets variables: the light restore and each attribute-realized value.
+    const themeAttrBlocks = new Map<string, Record<string, ThemeLiteral>>();
+    if (Object.keys(lightRestore).length) themeAttrBlocks.set("light", { ...lightRestore });
+    for (const [mode, vars] of themeBlocks) {
+      if (schemeRealizations(mode, options.scheme).attribute) themeAttrBlocks.set(mode, { ...themeAttrBlocks.get(mode), ...vars });
+    }
+    for (const { mode, vars } of outer) {
+      const { mode: m, value } = splitMode(mode);
+      const outerAttr = attr(m, value);
+      for (const [themeValue, themeVars] of themeAttrBlocks) {
+        const back = Object.fromEntries(Object.entries(vars).filter(([name]) => name in themeVars));
+        const themeAttr = attr(THEME_MODE, themeValue);
+        out.push(block(`:where(${outerAttr}) ${themeAttr}, ${themeAttr}:where(${outerAttr})`, back));
+      }
+    }
   }
   return out.filter(Boolean).join("\n\n");
 };

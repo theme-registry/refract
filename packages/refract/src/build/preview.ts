@@ -1697,7 +1697,7 @@ export function buildPreview(source: PreviewSource, options: PreviewOptions): Pr
     // A section earns its place on tokens OR recipes — a subsystem can declare rule-sets without
     // contributing a single token of its own.
     if (!own.length && !sectionRecipes.length) continue;
-    let body = "";
+    let body: string;
     if (section.id === "palette") {
       const palette = renderPalette(own.flatMap(([, l]) => l), model, tokenName);
       body = palette.html;

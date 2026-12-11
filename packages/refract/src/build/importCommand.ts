@@ -19,7 +19,7 @@
  * in-repo gate resolves with no dist build — the same pattern as the rest of `src/build/`.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, dirname, isAbsolute, join, resolve } from "node:path";
+import { basename, dirname, isAbsolute, resolve } from "node:path";
 import {
   dtcgImporter,
   importDTCG,
@@ -167,7 +167,7 @@ export function runImport(options: ImportOptions): ImportResult {
   try {
     doc = JSON.parse(readFileSync(inputFile, "utf8"));
   } catch (err) {
-    throw new Error(`"${inputFile}" is not valid JSON: ${(err as Error).message}`);
+    throw new Error(`"${inputFile}" is not valid JSON: ${(err as Error).message}`, { cause: err });
   }
 
   // --- Convert (one-shot at import time only; the report says what was placed, chosen or left out) ---

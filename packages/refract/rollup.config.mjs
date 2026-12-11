@@ -31,8 +31,8 @@ const runtime = {
     'color-math': 'src/subsystems/colors/utils.ts'
   },
   output: [
-    { dir: 'dist', format: 'cjs', sourcemap: true, exports: 'named', entryFileNames: '[name].cjs.js', chunkFileNames: '_[name]-[hash].cjs.js' },
-    { dir: 'dist', format: 'esm', sourcemap: true, exports: 'named', entryFileNames: '[name].esm.js', chunkFileNames: '_[name]-[hash].esm.js' }
+    { dir: 'dist', format: 'cjs', sourcemap: true, sourcemapExcludeSources: true, exports: 'named', entryFileNames: '[name].cjs.js', chunkFileNames: '_[name]-[hash].cjs.js' },
+    { dir: 'dist', format: 'esm', sourcemap: true, sourcemapExcludeSources: true, exports: 'named', entryFileNames: '[name].esm.js', chunkFileNames: '_[name]-[hash].esm.js' }
   ],
   plugins: [external(), typescript({ tsconfig: './tsconfig.json' }), terser()]
 };
@@ -51,8 +51,8 @@ const buildApi = {
   input: 'src/build/index.ts',
   external: nodeExternal,
   output: [
-    { file: 'dist/build.cjs.js', format: 'cjs', sourcemap: true, exports: 'named' },
-    { file: 'dist/build.esm.js', format: 'esm', sourcemap: true, exports: 'named' }
+    { file: 'dist/build.cjs.js', format: 'cjs', sourcemap: true, sourcemapExcludeSources: true, exports: 'named' },
+    { file: 'dist/build.esm.js', format: 'esm', sourcemap: true, sourcemapExcludeSources: true, exports: 'named' }
   ],
   plugins: [...buildLayerPlugins, terser()]
 };
@@ -63,7 +63,7 @@ const buildApi = {
 const cli = {
   input: 'src/build/cli.ts',
   external: nodeExternal,
-  output: { file: 'dist/cli.js', format: 'cjs', sourcemap: true, exports: 'named', banner: '#!/usr/bin/env node' },
+  output: { file: 'dist/cli.js', format: 'cjs', sourcemap: true, sourcemapExcludeSources: true, exports: 'named', banner: '#!/usr/bin/env node' },
   plugins: buildLayerPlugins
 };
 
