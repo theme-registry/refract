@@ -2,7 +2,7 @@
  * Output that must be correct CSS / Sass, found on a full theme:
  * - an inline `components` file bakes a token's base value, never a mode's (dark, tone);
  * - a composite token (a shadow) bakes whole, not as its colour;
- * - a column class that starts with a digit (`2xl-6`) is escaped in its selector;
+ * - a breakpoint that starts with a digit (`2xl`) still names a valid column class (`df-2xl-6`, prefixed since 0.1.61);
  * - SCSS defines shadow and transition tokens and writes `@keyframes`;
  * - a `components` file names its keyframe and carries the `@keyframes` (CSS and SCSS).
  */
@@ -90,11 +90,11 @@ describe("a composite token (a shadow) keeps every part", () => {
 describe("a column class starting with a digit", () => {
   it("is escaped in CSS, SCSS and styled-components selectors", () => {
     const css = (createTheme(raw as never, { adapter: createCssAdapter({ prefix: "df" }) }) as unknown as { css: string }).css;
-    expect(css).toContain(".df-columns > .\\32 xl-6 {");
-    expect(css).toContain(".df-columns > .md-6 {");
+    expect(css).toContain(".df-columns > .df-2xl-6 {");
+    expect(css).toContain(".df-columns > .df-md-6 {");
     expect(css).not.toMatch(/> \.\d/);
     const scss = (createTheme(raw as never, { adapter: createScssAdapter({ prefix: "df" }) }) as unknown as { scss: string }).scss;
-    expect(scss).toContain(".df-columns > .\\32 xl-6 {");
+    expect(scss).toContain(".df-columns > .df-2xl-6 {");
     const sc = createTheme(raw as never, { adapter: createStyledComponentsAdapter({ prefix: "df" }) }) as any;
     const live = (rs: unknown): string =>
       (rs as unknown[])
@@ -103,12 +103,12 @@ describe("a column class starting with a digit", () => {
         .map(x => (Array.isArray(x) ? live(x) : x))
         .filter(x => typeof x === "string")
         .join("");
-    expect(live(sc.recipes.layout.columns.grid)).toContain("& > .\\32 xl-6 {");
+    expect(live(sc.recipes.layout.columns.grid)).toContain("& > .df-2xl-6 {");
   });
 
   it("keeps the plain name for the markup", () => {
     const theme = createTheme(raw as never, { adapter: createCssAdapter({ prefix: "df" }) }) as any;
-    expect(theme.classes.layout.columns["2xl-6"]).toBe("2xl-6");
+    expect(theme.classes.layout.columns["2xl-6"]).toBe("df-2xl-6");
   });
 });
 

@@ -6,6 +6,10 @@ emits TS/JS theme modules: a literal `theme` object, tree-shakeable `css` recipe
 
 **Docs, live playground & API:** <https://refract.style>
 
+> **Status:** Stable and supported through 1.x. styled-components itself has been in maintenance mode since
+> 2025, so for a new project the CSS adapter (`@theme-registry/refract-css`) is the default choice; this one is
+> for apps already on styled-components.
+
 ```bash
 npm install @theme-registry/refract @theme-registry/refract-styled-components styled-components
 ```

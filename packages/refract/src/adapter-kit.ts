@@ -44,6 +44,18 @@ export const resolveNaming = (options: { prefix?: string; classPrefix?: string }
 export const varNameFromPath = (varToken: string, path: string): string =>
   `--${varToken}-${path.split(".").map(sanitizeSegment).filter(Boolean).join("-")}`;
 
+/**
+ * §39 — the group segment of a recipe class, or `undefined` to leave it out. Layout's structural groups
+ * name their items by type already (`stacks` → `stack-row`, `grids` → `grid-cards`, `container` →
+ * `container-wide`), so the plural group is dropped instead of repeated: `layout-stack-row`, not
+ * `layout-stacks-stack-row`.
+ */
+export const recipeGroupSegment = (subsystem: string, group: string, variant: string): string | undefined => {
+  if (subsystem !== "layout") return group;
+  const one = group.replace(/s$/, "");
+  return variant === one || variant.startsWith(`${one}-`) ? undefined : group;
+};
+
 /** The recipe/rule-set identity: `<classToken>-<sub>-<group>-<variant>` (sanitized). */
 export const recipeClassName = (
   naming: AdapterNaming,
@@ -51,7 +63,14 @@ export const recipeClassName = (
   group: string,
   variant: string,
 ): string =>
-  [naming.classToken, subsystem, group, variant].map(sanitizeSegment).filter(Boolean).join("-");
+  [naming.classToken, subsystem, recipeGroupSegment(subsystem, group, variant) ?? "", variant]
+    .map(sanitizeSegment)
+    .filter(Boolean)
+    .join("-");
+
+/** §39 — a layout column-grid class: the grid is `<classToken>-columns`, a child `<classToken>-span-6`. */
+export const columnsClassName = (classToken: string, variant: string): string =>
+  variant === "grid" ? `${classToken}-columns` : `${classToken}-${sanitizeSegment(variant)}`;
 
 // ---------------------------------------------------------------------------
 // §7B — adapter naming-override hook
@@ -82,7 +101,8 @@ export type ClassKind = "recipe" | "container" | "columns" | "utility";
 export type NamingOverrides = {
   /**
    * Remap a recipe class (`kind: "recipe"`), a container-context utility (`kind: "container"`,
-   * the `-cq-<name>` class), the layout column grid (`kind: "columns"`, `<classToken>-columns`) or a
+   * the `-cq-<name>` class), the layout column grid and its child classes (`kind: "columns"`;
+   * `variant` is `"grid"` for `<classToken>-columns`, else the child: `span-6` → `<classToken>-span-6`) or a
    * utility class (`kind: "utility"`, with `address.utility` = its family, token, state, breakpoint).
    * `address.variant` is the recipe variant, or — for a container — its name. Return `defaults.name`
    * to keep the built-in name for the kinds you don't care about.
@@ -191,7 +211,7 @@ export const createNamer = (naming: AdapterNaming, overrides?: NamingOverrides):
         kind === "container"
           ? `${naming.classToken}-cq-${sanitizeSegment(variant)}`
           : kind === "columns"
-            ? `${naming.classToken}-columns`
+            ? columnsClassName(naming.classToken, variant)
             : recipeClassName(naming, subsystem, group, variant);
       const key = `${kind}:${subsystem}.${group}.${variant}`;
       if (!overrides?.className) {
@@ -437,3 +457,23 @@ export const trimComponents = (
   }
   return { ...model, subsystems: { ...model.subsystems, components: { ...components, ruleSets } } };
 };
+
+/**
+ * §39 — the layout column grid's child rule-sets (`span-6`, `md-6`, `offset-2`) carry bare class names in
+ * the Model; an adapter names them like every other class (`<classToken>-span-6`, overridable as
+ * `kind: "columns"`): `name` maps a bare child class to its emitted name. Untouched when there's no grid.
+ */
+export const nameColumnChildren = (model: ThemeModel, name: (childClass: string) => string): ThemeModel => {
+  const layout = model.subsystems.layout;
+  const columns = layout?.ruleSets?.columns;
+  if (!layout || !columns) return model;
+  const named = Object.fromEntries(
+    Object.entries(columns).map(([variant, ruleSet]) =>
+      ruleSet.child?.class
+        ? [variant, { ...ruleSet, child: { ...ruleSet.child, class: name(ruleSet.child.class) } }]
+        : [variant, ruleSet],
+    ),
+  );
+  return { ...model, subsystems: { ...model.subsystems, layout: { ...layout, ruleSets: { ...layout.ruleSets, columns: named } } } };
+};
+

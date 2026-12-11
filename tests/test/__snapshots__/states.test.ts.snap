@@ -42,7 +42,7 @@ exports[`states — CSS output > full css snapshot 1`] = `
   --dt-layout-container-inset: 0;
 }
 
-.dt-layout-container-container {
+.dt-layout-container {
   box-sizing: border-box;
   width: 100%;
   margin-left: auto;
@@ -53,13 +53,13 @@ exports[`states — CSS output > full css snapshot 1`] = `
 }
 
 @media (min-width: 768px) {
-  .dt-layout-container-container {
+  .dt-layout-container {
     max-width: 768px;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-container-container {
+  .dt-layout-container {
     max-width: 1024px;
   }
 }
@@ -117,7 +117,7 @@ exports[`states — CSS output > recipesCss snapshot 1`] = `
   color: var(--dt-colors-primary);
 }
 
-.dt-layout-container-container {
+.dt-layout-container {
   box-sizing: border-box;
   width: 100%;
   margin-left: auto;
@@ -128,13 +128,13 @@ exports[`states — CSS output > recipesCss snapshot 1`] = `
 }
 
 @media (min-width: 768px) {
-  .dt-layout-container-container {
+  .dt-layout-container {
     max-width: 768px;
   }
 }
 
 @media (min-width: 1024px) {
-  .dt-layout-container-container {
+  .dt-layout-container {
     max-width: 1024px;
   }
 }

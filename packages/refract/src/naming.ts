@@ -4,6 +4,7 @@
  * adapter's collision check: two classes that come out the same fail the build, naming both.
  */
 import type { NamingOverrides } from "./adapter-kit";
+import { recipeGroupSegment } from "./adapter-kit";
 
 /** A utility family's short name (Tailwind-style). An empty string writes the token alone (`df-flex`). */
 export const SHORT_FAMILY_NAMES: Readonly<Record<string, string>> = {
@@ -104,7 +105,9 @@ export function shortNames(options: ShortNamesOptions = {}): NamingOverrides {
         const condition = [breakpoint, state?.replace(/[^a-zA-Z0-9-]/g, "-"), container && `cq-${container}-${size}`];
         return [defaults.classToken, ...condition, short, token === "base" ? "" : token].filter(Boolean).join("-");
       }
-      if (address.kind === "recipe" && recipes) return [defaults.classToken, address.group, address.variant].filter(Boolean).join("-");
+      if (address.kind === "recipe" && recipes) {
+        return [defaults.classToken, recipeGroupSegment(address.subsystem, address.group, address.variant), address.variant].filter(Boolean).join("-");
+      }
       return defaults.name;
     },
   };

@@ -127,7 +127,9 @@ Merge rules, per field:
   (which stays a real value like `border: none`).
 
 The emitted class joins with `-` (`primary-sm`). A desugared name that collides with an existing
-sibling throws. Variants are a flat axis — no nesting.
+sibling throws. Variants are a flat axis — no nesting. A combination (size × tone) is its own named variant with
+everything it needs (`"sm-ghost": { colors: null, css: { padding: "6px 12px", background: "transparent" } }`
+→ `…-primary-sm-ghost`); it doesn't build on the `sm` sibling, so repeat what it shares.
 
 **Naming a variant in a reference** — a dot between every level, like a token path, read relative to
 where it's written: `colors: "solid.primary.sm"`, `variant: "primary.sm"`, `within: "root.sm"`.

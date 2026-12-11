@@ -44,21 +44,23 @@ tokens by name.
 - **`columns`** — `number` or `{ size, gap?, inset? }`. One grid class for the parent,
   `<prefix>-columns` (`display: grid`, `size` tracks, `gap`, inset as `padding-inline`). `gap` is a
   `gutters` step: a string sets column + row gap, `{ x?, y? }` each (`{ y: "compact" }` = rows only).
-  `gutter` (column gap only) is deprecated: same output, `REFRACT_W_DEPRECATED` warning, removed at 1.0; and short child classes scoped under it: every direct child takes the full row
-  by default (`:where(.df-columns > *)`); `span-N` / `offset-N` at every width; `<bp>-N` /
-  `<bp>-offset-N` from each breakpoint up (`.df-columns > .md-8`). Offsets `0…size−1`. Markup:
-  `<div class="df-columns"><main class="md-8">…</main><aside class="md-4">…</aside></div>`.
+  `gutter` (column gap only) is deprecated: same output, `REFRACT_W_DEPRECATED` warning, removed at 1.0; and prefixed child classes scoped under it: every direct child takes the full row
+  by default (`:where(.df-columns > *)`); `df-span-N` / `df-offset-N` at every width; `df-<bp>-N` /
+  `df-<bp>-offset-N` from each breakpoint up (`.df-columns > .df-md-8`; a naming override renames
+  them as `kind: "columns"`). Offsets `0…size−1`. Markup:
+  `<div class="df-columns"><main class="df-md-8">…</main><aside class="df-md-4">…</aside></div>`.
   A width-0 breakpoint adds no classes; a breakpoint named `span` / `offset` fails. Plus
   `columns--size` / `gap-x` / `gap-y` (or `gutter`) / `inset` config tokens.
 - **`grids`** — `{ <name>: { templateColumns, templateRows, autoRows, autoColumns, justifyItems,
-  alignItems, justifyContent, alignContent, gap, responsive } }`. Each emits a `grid-<name>` recipe
-  (`display: grid` + template props; `gap` resolves to a `spacing` ref).
+  alignItems, justifyContent, alignContent, gap, responsive } }`. Each emits a `grid-<name>` recipe,
+  class `df-layout-grid-<name>` (`display: grid` + template props; `gap` resolves to a `spacing` ref).
 - **`stacks`** — `{ <name>: { direction: "row"|"column", align, justify, wrap, inline, gap,
-  responsive } }`. Each emits a `stack-<name>` recipe (flex / inline-flex, direction, align, justify,
+  responsive } }`. Each emits a `stack-<name>` recipe, class
+  `df-layout-stack-<name>` (flex / inline-flex, direction, align, justify,
   wrap; `gap` → `spacing` ref).
 - **`container`** — a mode string (`"fixed"` / `"fluid"` / a width) or `{ base, inset, gutter,
-  direction, align, justify, maxWidth, variants, responsive }`. Always emits a default container
-  (defaults to `"fixed"`). `fixed` steps `max-width` per breakpoint, capped by `maxWidth` when it is
+  direction, align, justify, maxWidth, variants, responsive }`. Always emits a default container,
+  class `df-layout-container` (defaults to `"fixed"`; a variant is `df-layout-container-<name>`). `fixed` steps `max-width` per breakpoint, capped by `maxWidth` when it is
   a number (px) or a breakpoint name (anything else throws — use `fluid`); `fluid` applies a `maxWidth` cap
   (a `sizes` variant name → unit-aware ref, a breakpoint name → its px width, else a literal); a
   custom width becomes that `max-width`. Emits `container--inset/gutter` config tokens.

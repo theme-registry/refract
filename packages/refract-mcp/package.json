@@ -45,14 +45,6 @@
     "@modelcontextprotocol/sdk": "^1.29.0",
     "@theme-registry/refract": "workspace:^"
   },
-  "peerDependencies": {
-    "typescript": ">=5.0.0 <6"
-  },
-  "peerDependenciesMeta": {
-    "typescript": {
-      "optional": true
-    }
-  },
   "devDependencies": {
     "@rollup/plugin-typescript": "^11.1.6",
     "@theme-registry/refract-css": "workspace:^",

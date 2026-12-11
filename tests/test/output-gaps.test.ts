@@ -47,7 +47,7 @@ describe("styled-components output", () => {
     const theme = (await sc())["theme.ts"];
     expect(theme).toContain('theme.media["2xl"].min`');
     expect(theme).not.toContain("theme.media.2xl");
-    expect(theme).toContain("& > .\\\\32 xl-6 {"); // `.\\32 xl-6` in source → `.\32 xl-6` in CSS
+    expect(theme).toContain("& > .df-2xl-6 {"); // prefixed since 0.1.61, so no digit to escape
   });
 
   it("a js emit imports its helpers with the extension; ts stays extensionless", async () => {
