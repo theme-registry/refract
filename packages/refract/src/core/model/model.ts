@@ -230,8 +230,8 @@ export type PropertyOverride = OverrideCondition & {
 };
 
 /**
- * @deprecated Use {@link PropertyOverride}. Retained as an alias during the unified-override-array
- * migration; a property `responsive` entry is a `PropertyOverride`.
+ * @deprecated Use {@link PropertyOverride} (removed at 1.0). A property `responsive` entry is a
+ * `PropertyOverride`.
  */
 export type PropertyResponsiveOverride = PropertyOverride;
 

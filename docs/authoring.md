@@ -338,7 +338,8 @@ A state entry in the list form can carry four keys, each answering one question:
 | `target` | Which variant of this recipe? | `target: "big"` | `.x-big:hover` |
 
 An entry needs `state`, `has` or both (`{ state: "hover", has: "checked" }` → `.x:hover:has(:checked)`).
-`has` and `within` only exist in the list form; the `{ hover: {…} }` map form takes `state` names only.
+`has` and `within` only exist in the list form. The older `{ hover: {…} }` map form still builds but is deprecated
+(`REFRACT_W_DEPRECATED`, removed at 1.0): write the list.
 
 **State names.** A state is something the element *is*. The CSS, SCSS and styled-components adapters
 accept these forms, and an unknown name fails the build (so a typo never becomes a silent selector):
@@ -374,7 +375,7 @@ With the CSS adapter's `reducedMotion` (a blanket rule that stops every animatio
 recipe's `motion-reduce` declarations are written `!important` too, so its own form wins; everything
 without one is still stopped. CSS, SCSS and styled-components write it; JSON carries `env: "motion-reduce"`.
 
-`pressed` is an alias of `aria-pressed`.
+`pressed`, an alias of `aria-pressed`, is deprecated (`REFRACT_W_DEPRECATED`, removed at 1.0): write `aria-pressed`.
 
 **`has` — what the element contains** (components). `has` is a condition, not a state: it styles a
 wrapper from a control inside it, such as a label from its checkbox or a field box from its input.
@@ -800,7 +801,7 @@ components: {
   token, it doesn't reach into the subtree.
 - **A list is a combination:** all of its values must apply. It may hold one value per mode.
 - **The theme mode isn't a recipe condition.** Dark lives in the tokens the recipe reads.
-- **States and modes:** an ARIA state (`selected`, `expanded`, `pressed`, …) is a `state`, not a mode.
+- **States and modes:** an ARIA state (`aria-selected`, `aria-expanded`, `aria-pressed`, …) is a `state`, not a mode.
   A mode named like one gets a warning.
 
 ### A component part fixes a mode
@@ -891,7 +892,7 @@ Some problems aren't errors. They land in `theme.warnings` (and `refract build` 
 | `REFRACT_W_MODE_OVERLAP` | two recipe modes set the same property and no combination entry says which wins |
 | `REFRACT_W_MODE_NEAR_DUPLICATE` | two mode names or values differ by a typo (`compact` / `compcat`) |
 | `REFRACT_W_MODE_ARIA` | a mode named like an ARIA state; use a `state` |
-| `REFRACT_W_DEPRECATED` | an authored form that still builds but goes at 1.0 (`layout.columns.gutter` → `gap: { x }`) |
+| `REFRACT_W_DEPRECATED` | an authored form that still builds but goes at 1.0 (`layout.columns.gutter` → `gap: { x }`; a recipe `states` map → the list; the `pressed` state → `aria-pressed`) |
 | `REFRACT_W_UTILITY_UNKNOWN` | a build's `content` file uses a name that looks like a utility class but isn't one (a typo, or a token the theme lacks); only in the build's `warnings`, one per file |
 
 ### Attributes and adapters
@@ -1888,7 +1889,7 @@ per context of an `"as": "themes"` modifier, for `override()`) and the report. A
 doesn't follow the profile still goes through `importDTCG` / `refract import`.
 
 **Recipe round-trip (opt-in).** DTCG has no component model, so recipes are out of standard scope.
-For a lossless `refract → DTCG → refract` trip, `toDTCG(theme, { includeRecipes: true })` stashes the
+For a lossless `refract → DTCG → refract` trip, `toDTCG(theme, { includeModel: true })` (named `includeRecipes` before 0.1.58; the old name still works until 1.0) stashes the
 rule-set IR under a reverse-DNS `$extensions` key (`com.theme-registry.refract`, versioned), and
 `fromDTCGTheme(doc, { adapter })` restores property tokens **and** recipes in one call. It's
 refract-specific — other tools ignore the extension — and off by default (byte-identical output).

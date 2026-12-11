@@ -16,6 +16,7 @@ export type {
   Ref,
   ResponsiveQueryKind,
   Orientation,
+  PropertyOverride,
   PropertyResponsiveOverride,
   PropertyModel,
   VariantModel,

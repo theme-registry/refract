@@ -1,5 +1,5 @@
 /**
- * DTCG recipe round-trip (F2) — opt-in `toDTCG(theme, { includeRecipes: true })` stashes the built
+ * DTCG recipe round-trip (F2) — opt-in `toDTCG(theme, { includeModel: true })` (`includeRecipes` before 0.1.58) stashes the built
  * rule-set / keyframe / container IR under the reverse-DNS `com.theme-registry.refract` `$extensions`
  * key, and `fromDTCGTheme` reinjects it via createTheme's overlay so `refract → DTCG → refract`
  * preserves recipes. The extension is refract-specific: other DTCG tools ignore it, and standard
@@ -28,14 +28,14 @@ describe("DTCG recipe round-trip", () => {
   it("emits no $extensions by default — standard output stays byte-identical", () => {
     const t = build();
     expect(toDTCG(t).$extensions).toBeUndefined();
-    expect(toDTCG(t, { includeRecipes: false }).$extensions).toBeUndefined();
+    expect(toDTCG(t, { includeModel: false }).$extensions).toBeUndefined();
     // flag-off and no-options produce the same document
-    expect(toDTCG(t, { includeRecipes: false })).toEqual(toDTCG(t));
+    expect(toDTCG(t, { includeModel: false })).toEqual(toDTCG(t));
   });
 
   it("stashes the built rule-set IR under the reverse-DNS key with a schema version", () => {
     const t = build();
-    const doc = toDTCG(t, { includeRecipes: true });
+    const doc = toDTCG(t, { includeModel: true });
     const ext = doc.$extensions?.[REFRACT_DTCG_EXTENSION] as any;
     expect(ext).toBeTruthy();
     expect(ext.version).toBe(1);
@@ -48,7 +48,7 @@ describe("DTCG recipe round-trip", () => {
 
   it("round-trips recipes losslessly via fromDTCGTheme", () => {
     const t = build();
-    const doc = toDTCG(t, { includeRecipes: true });
+    const doc = toDTCG(t, { includeModel: true });
     const t2 = fromDTCGTheme(doc, { adapter: createCssAdapter() });
     // the rule-set IR survives verbatim for every subsystem that had recipes
     expect(t2.model.subsystems.colors.ruleSets).toEqual(t.model.subsystems.colors.ruleSets);
@@ -79,7 +79,7 @@ describe("DTCG recipe round-trip", () => {
       },
       { adapter: createCssAdapter() },
     );
-    const doc = toDTCG(t, { includeRecipes: true });
+    const doc = toDTCG(t, { includeModel: true });
 
     // the portable surface omits the external token (no coercion-hostile var() colour to re-import)
     expect((doc.color as any)?.surface).toBeUndefined();
@@ -101,7 +101,7 @@ describe("DTCG recipe round-trip", () => {
 
   it("throws on an unreadable extension version", () => {
     const t = build();
-    const doc = toDTCG(t, { includeRecipes: true });
+    const doc = toDTCG(t, { includeModel: true });
     (doc.$extensions![REFRACT_DTCG_EXTENSION] as any).version = 2;
     expect(() => readRefractExtension(doc)).toThrow(/Unsupported refract DTCG extension version 2/);
     expect(() => fromDTCGTheme(doc, { adapter: createCssAdapter() })).toThrow(/version 2/);
@@ -109,7 +109,7 @@ describe("DTCG recipe round-trip", () => {
 
   it("validates reinjected refs — an overlay rule-set ref to a missing token throws", () => {
     const t = build();
-    const doc = toDTCG(t, { includeRecipes: true });
+    const doc = toDTCG(t, { includeModel: true });
     // inject a component rule-set whose declaration references a token that doesn't exist
     (doc.$extensions![REFRACT_DTCG_EXTENSION] as any).ruleSets.components.bad = {
       x: { declarations: { color: { ref: "colors.nope" } }, overrides: [] },

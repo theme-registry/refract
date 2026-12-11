@@ -179,11 +179,11 @@ plain round-trip. For a lossless refract-to-refract trip, opt in:
 ```ts
 import { toDTCG, fromDTCGTheme } from "@theme-registry/refract/dtcg";
 
-const doc = toDTCG(theme, { includeRecipes: true }); // stashes the whole built Model under a $extensions key
+const doc = toDTCG(theme, { includeModel: true }); // stashes the whole built Model under a $extensions key
 const restored = fromDTCGTheme(doc, { adapter: createCssAdapter() }); // byte-identical Model back
 ```
 
-- `toDTCG(theme, { includeRecipes: true })` writes the built **property Model** (incl. modes /
+- `toDTCG(theme, { includeModel: true })` (`includeRecipes` before 0.1.58, deprecated) writes the built **property Model** (incl. modes /
   responsive / derivations / external) **and** rule-set / keyframe / container IR under the
   reverse-DNS `$extensions` key **`com.theme-registry.refract`** (with a `version`). Off by default →
   standard output is byte-identical.
@@ -209,7 +209,7 @@ The same conversions are on the `@theme-registry/refract/dtcg` subpath:
 - `fromDTCG(doc, opts?)` → a raw theme input (`importDTCG(doc).raw`).
 - `defineImporter(spec)` → an importer; pass it as `importDTCG(doc, { importer })`. `dtcgImporter` is
   the default; `runImporter(importer, doc, opts)` runs one directly.
-- `toDTCG(theme, opts?)` → a DTCG document (`opts.includeRecipes` adds the round-trip extension).
+- `toDTCG(theme, opts?)` → a DTCG document (`opts.includeModel` adds the round-trip extension).
 - `toDTCG(raw, { profile: true })` → `{ resolver, files }`, profile files for a raw theme.
 - `importDTCGProfile(input)` → `{ raw, themes, report }` for a profile token file or
   `{ resolver, files }`; `fromDTCGProfile(input)` → its `raw`. (`loadDTCG` / `loadDTCGProfile` from

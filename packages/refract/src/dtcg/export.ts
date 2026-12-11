@@ -72,6 +72,9 @@ export type ToDTCGOptions = {
    * portable** — other DTCG tools ignore the extension and see the resolved property tokens only.
    * Default `false` (standard output stays byte-identical).
    */
+  includeModel?: boolean;
+
+  /** @deprecated Since 0.1.58, removed at 1.0: the same as {@link ToDTCGOptions.includeModel} (it stores the whole Model). */
   includeRecipes?: boolean;
 };
 
@@ -252,9 +255,9 @@ const toPlainDTCG = (theme: Theme, options?: ToDTCGOptions): DTCGDocument => {
   writeAliases(doc, theme);
 
   // §DTCG round-trip — opt-in: stash the built rule-set/keyframe/container IR under the refract
-  // extension key. Only touched when `includeRecipes` is set AND the theme actually has recipes, so
+  // extension key. Only touched when `includeModel` (or its deprecated name `includeRecipes`) is set, so
   // the standard property-token document stays byte-identical by default.
-  if (options?.includeRecipes) {
+  if (options?.includeModel ?? options?.includeRecipes) {
     const ext = buildRefractExtension(theme.model);
     if (ext) doc.$extensions = { ...(doc.$extensions ?? {}), [REFRACT_DTCG_EXTENSION]: ext };
   }

@@ -12,8 +12,7 @@ import type {
   Keyframe,
   MergedRuleSet,
   PropertyModel,
-  PropertyResponsiveOverride,
-  PropertyResponsiveOverride as PropertyOverride,
+  PropertyOverride,
   Ref,
   RuleSet,
   RuleSetGroup,
@@ -96,7 +95,7 @@ const combineMedia = (a: string, b: string): string => {
 
 const computeEntryUpdates = (
   propertyName: string,
-  entry: PropertyResponsiveOverride,
+  entry: PropertyOverride,
   resolveName: ResolveVariableName,
   formatValue: (ref: Ref) => string,
 ): Record<string, string> => {

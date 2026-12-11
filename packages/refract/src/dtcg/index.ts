@@ -14,7 +14,7 @@
  *
  * Model-first: `toDTCG` walks the flat `theme.tokens` map + `theme.resolveToken` + the Model's
  * breakpoints. The interoperable surface is **property tokens only** — recipes / composition are out
- * of standard DTCG scope. Opt-in `toDTCG(theme, { includeRecipes: true })` stashes the built rule-set
+ * of standard DTCG scope. Opt-in `toDTCG(theme, { includeModel: true })` stashes the built rule-set
  * IR under the reverse-DNS `com.theme-registry.refract` `$extensions` key so a document round-trips
  * back through `fromDTCGTheme`; other DTCG tools ignore that key. DTCG does not go through the
  * `ThemeAdapter` contract.
