@@ -1,5 +1,13 @@
 # @theme-registry/refract-scss
 
+## 0.1.58
+
+### Patch Changes
+
+- Updated dependencies [625f6a2]
+  - @theme-registry/refract@0.1.58
+  - @theme-registry/refract-css@0.1.58
+
 ## 0.1.57
 
 ### Patch Changes
