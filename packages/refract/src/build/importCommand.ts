@@ -167,7 +167,8 @@ export function runImport(options: ImportOptions): ImportResult {
   try {
     doc = JSON.parse(readFileSync(inputFile, "utf8"));
   } catch (err) {
-    throw new Error(`"${inputFile}" is not valid JSON: ${(err as Error).message}`, { cause: err });
+    // eslint-disable-next-line preserve-caught-error -- the message carries the parse error; the lib target has no `cause`
+    throw new Error(`"${inputFile}" is not valid JSON: ${(err as Error).message}`);
   }
 
   // --- Convert (one-shot at import time only; the report says what was placed, chosen or left out) ---
