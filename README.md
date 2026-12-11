@@ -4,7 +4,7 @@
 [![npm](https://img.shields.io/npm/v/@theme-registry/refract)](https://www.npmjs.com/package/@theme-registry/refract)
 [![license](https://img.shields.io/npm/l/@theme-registry/refract)](LICENSE)
 
-**1,425 tests · 5 CI gates · six gzip-budgeted packages (core ≤47.5 KB).** Docs, live playground and the [status page](https://refract.style/reference/status.html) are on **[refract.style](https://refract.style)**.
+**1,435 tests · 5 CI gates · six gzip-budgeted packages (core ≤49.5 KB).** Docs, live playground and the [status page](https://refract.style/reference/status.html) are on **[refract.style](https://refract.style)**.
 
 A framework-agnostic design-token toolkit. You author one **raw theme**; refract
 compiles it into a single, format-neutral **Model** and lowers that Model to whatever
