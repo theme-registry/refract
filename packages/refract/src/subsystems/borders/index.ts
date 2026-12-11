@@ -6,6 +6,7 @@
  * It grows a hook, never the spine.
  */
 
+import { synthesizeScale } from "../../core/scale";
 import type { Subsystem, NormalizedProperties } from "../../core/subsystem";
 import type { NormalizedPropertyValue, NormalizedRecipeVariant } from "../../core/normalize";
 import {
@@ -31,9 +32,11 @@ export const bordersSubsystem: Subsystem = {
         propertyPath: `borders.${name}`,
         allowedBreakpoints: ctx.allowedBreakpoints,
       });
-      validateNormalizedResponsiveRefs(normalized, { propertyPath: `borders.${name}` });
+      // §44 — a `ratio` / `step` declares a generated scale (xs…4xl by default), as on layout.
+      const scaled = synthesizeScale("borders", "REFRACT_E_PROPERTY", name, normalized as unknown as NormalizedPropertyValue<unknown>);
+      validateNormalizedResponsiveRefs(scaled, { propertyPath: `borders.${name}` });
 
-      out[name] = normalized as NormalizedPropertyValue<unknown, Record<string, unknown>>;
+      out[name] = scaled as NormalizedPropertyValue<unknown, Record<string, unknown>>;
     }
 
     return out;

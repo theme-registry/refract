@@ -183,7 +183,7 @@ const doc = toDTCG(theme, { includeModel: true }); // stashes the whole built Mo
 const restored = fromDTCGTheme(doc, { adapter: createCssAdapter() }); // byte-identical Model back
 ```
 
-- `toDTCG(theme, { includeModel: true })` (`includeRecipes` before 0.1.58, deprecated) writes the built **property Model** (incl. modes /
+- `toDTCG(theme, { includeModel: true })` (`includeRecipes` is the deprecated old name) writes the built **property Model** (incl. modes /
   responsive / derivations / external) **and** rule-set / keyframe / container IR under the
   reverse-DNS `$extensions` key **`com.theme-registry.refract`** (with a `version`). Off by default →
   standard output is byte-identical.

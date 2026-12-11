@@ -124,3 +124,17 @@ export const literalPath = defineTheme({
     color: "colors.ink",
   } } },
 });
+
+// §44 — generated scales on borders / effects / animation name real paths.
+export const moreScales = defineTheme({
+  borders: { radius: { base: 2, ratio: 2, steps: ["sm", "md", "lg"] }, width: { base: 1, step: 1, steps: { thin: 1, thick: 2 } },
+    recipes: { card: { base: { radius: "lg", width: "thin" } } } },
+  animation: { duration: { base: 200, ratio: 1.5 } },
+  components: { recipes: { c: { x: { css: { borderRadius: ref("borders.radius.md"), transitionDuration: ref("animation.duration.xl") } } } } },
+});
+
+export const badScale = defineTheme({
+  borders: { radius: { base: 2, ratio: 2, steps: ["sm", "md"] }, recipes: { card: {
+    // @ts-expect-error — borders.radius.xl isn't one of the named steps
+    base: { radius: "xl" } } } },
+});

@@ -38,7 +38,7 @@ fontSize: {
   ratio: "minor-third",   // one of the named ratios below
   precision: 4,           // decimal places (default 4)
   baseFontSize: 16,        // scale origin if it differs from `base` (defaults to `base`)
-  unit: "rem",             // "px" | "rem" — rem is the default (since 0.1.62); "px" keeps px
+  unit: "rem",             // "px" | "rem" — rem is the default; "px" keeps px
 }
 ```
 

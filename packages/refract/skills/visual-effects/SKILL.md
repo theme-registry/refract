@@ -87,8 +87,20 @@ borders: {
 }
 ```
 
+**Generated scales.** Any numeric property in `borders`, `effects` or `animation` takes a `ratio`
+(geometric, `steps` an ordered name array) or a `step` (linear, `steps` a name→multiplier map), exactly
+like layout spacing; without `steps` the names are `xs`…`4xl`. Authored `variants` win over a generated
+step of the same name (`pill` above). A `ratio` needs a number `base`. Shadows, gradients and transitions
+don't take one.
+
+```ts
+borders:   { radius: { base: 2, ratio: 2, steps: ["sm", "md", "lg", "xl"], variants: { pill: "9999px" } } },
+effects:   { zIndex: { base: 0, step: 100, steps: { dropdown: 10, modal: 14, toast: 16 } } },
+animation: { duration: { base: 150, ratio: 1.5, steps: ["fast", "normal", "slow"] } },
+```
+
 Reserved `recipes` (BordersRecipeProps): `as` (`"border"` default | `"outline"`) and `side`
-(`top`/`right`/`bottom`/`left`, or since 0.1.62 the logical `start`/`end` → `border-inline-start/end-*`,
+(`top`/`right`/`bottom`/`left`, or the logical `start`/`end` → `border-inline-start/end-*`,
 flipping in RTL, and `inline`/`block` → both edges of an axis; border only) are **modifiers** that route each aspect to its
 longhand. The geometry aspects `width` / `style` / `offset` / `radius` name a **variant** of the
 matching property by bare name (`"thick"` → `borders.width.thick`). `color` is a **value-level
