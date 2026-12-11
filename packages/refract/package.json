@@ -2,6 +2,18 @@
   "name": "@theme-registry/refract",
   "version": "0.1.56",
   "description": "The framework-agnostic, format-neutral theme compiler core — build a ThemeModel from a RawTheme, then lower it with any adapter package (CSS, SCSS, JSON, styled-components).",
+  "keywords": [
+    "refract",
+    "design-tokens",
+    "design-system",
+    "theming",
+    "theme",
+    "css-variables",
+    "dtcg",
+    "w3c-design-tokens",
+    "compiler",
+    "framework-agnostic"
+  ],
   "author": {
     "name": "Petyo Stoyanov",
     "email": "petyosv@gmail.com"

@@ -51,6 +51,8 @@ export interface BuildTargetSummary {
   readonly outDir: string;
   /** Absolute paths of every file written for this target. */
   readonly files: string[];
+  /** §35 — files the previous build of this target wrote and this one didn't, now removed. */
+  readonly removed: string[];
   /** The theme's warnings, printed by the CLI after the files. */
   readonly warnings: EmitThemeResult["warnings"];
 }
@@ -171,6 +173,7 @@ export async function runBuild(options: BuildOptions = {}): Promise<BuildResult>
         content: options.content ?? target.content,
         keep: target.keep,
         trimComponents: target.trimComponents,
+        removeStale: true,
         contentRoot: options.content ? cwd : configDir,
         ...(config.scope !== undefined && parentRaw ? { scope: config.scope, scopeParent: parentRaw } : {}),
       }));
@@ -180,13 +183,14 @@ export async function runBuild(options: BuildOptions = {}): Promise<BuildResult>
       adapter: target.adapter.name,
       outDir: result.outDir,
       files: result.files,
+      removed: result.removed,
       warnings: onceEach(result.warnings),
     });
     // A child theme is a complete theme of its own — same class names, its own values — built into a
     // subfolder, so an app switches theme by swapping the stylesheet (or module).
     for (const child of children) {
       const childResult = await emitWith(child.raw, join(outDir, child.folder));
-      summaries.push({ name: target.name, theme: child.folder, adapter: target.adapter.name, outDir: childResult.outDir, files: childResult.files, warnings: onceEach(childResult.warnings) });
+      summaries.push({ name: target.name, theme: child.folder, adapter: target.adapter.name, outDir: childResult.outDir, files: childResult.files, removed: childResult.removed, warnings: onceEach(childResult.warnings) });
     }
   }
 

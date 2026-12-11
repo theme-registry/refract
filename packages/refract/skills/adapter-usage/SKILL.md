@@ -66,7 +66,7 @@ Options are passed when constructing the adapter, never as CLI flags. The common
   override hook), `layer: string | boolean | { name, order }` (wrap every emitted file in one `@layer`
   for deterministic precedence under app CSS; `order` writes the order statement, for an app's own theme
   only), `reducedMotion: true` (append a `prefers-reduced-motion` reduce block in the file with the
-  animations; not with `components` emit), `forcedColors: true` (append a `@media (forced-colors: active)`
+  animations; not with `components` emit; `"scoped"` reaches only elements carrying the theme's classes), `forcedColors: true` (append a `@media (forced-colors: active)`
   block for Windows High Contrast, derived from the recipes; also on SCSS and styled-components),
   `minify: true` (CSS: no whitespace or comments, values untouched), `colorScheme: "light-dark"` (CSS and
   SCSS: each colour the theme mode changes written once as `light-dark(<light>, <dark>)`, `color-scheme` on the
