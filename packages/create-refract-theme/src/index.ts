@@ -19,7 +19,7 @@ import {
   type AgentTarget,
 } from "@theme-registry/refract/build";
 import { createTheme, createNoopAdapter } from "@theme-registry/refract";
-import { scaffoldProject, isDirectoryUsable } from "./scaffoldProject";
+import { scaffoldProject } from "./scaffoldProject";
 import { ADAPTERS, type AdapterChoice } from "./templates";
 
 /** npm-safe package name: optional scope, lowercase, no leading dot/underscore. */

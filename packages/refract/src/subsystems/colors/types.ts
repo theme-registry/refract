@@ -7,6 +7,7 @@ import type {
   ResponsiveOverride,
   TokenAlias,
 } from "../../core/normalize";
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- named by the {@link AdjustDials} below
 import type { AdjustDials, RGBTuple } from "./utils";
 
 export type { AdjustDials } from "./utils";

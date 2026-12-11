@@ -266,6 +266,7 @@ export const runImporter = (importer: Importer, doc: DTCGDocument, options: From
   };
 
   let current: DTCGGraphToken | undefined;
+  // eslint-disable-next-line prefer-const -- assigned after `ctx`, whose getters read it
   let graph: DTCGTokenGraph | undefined;
   const ctx: ImportContext = {
     doc,

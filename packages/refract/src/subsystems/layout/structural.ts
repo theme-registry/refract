@@ -17,7 +17,7 @@
  * The math forms variant keys from raw breakpoint keys + span numbers (`col-sm-3`); the adapter
  * prepends the class prefix + sanitizes. No CSS syntax is produced here — core stays format-neutral.
  */
-import type { PropertyModel, Ref, RuleSet, RuleSetGroup, RuleSetOverride } from "../../core/model";
+import type { PropertyModel, Ref, RuleSetGroup, RuleSetOverride } from "../../core/model";
 import { RefractError } from "../../core/errors";
 import { type MediaConfig, formatWidth, resolveMediaConfig } from "../../core/media";
 import type {

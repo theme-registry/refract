@@ -14,8 +14,8 @@ export default {
   input: 'src/index.ts',
   external: [/^@theme-registry\/refract(-css)?(\/.*)?$/],
   output: [
-    { file: 'dist/index.cjs.js', format: 'cjs', sourcemap: true, exports: 'named' },
-    { file: 'dist/index.esm.js', format: 'esm', sourcemap: true, exports: 'named' }
+    { file: 'dist/index.cjs.js', format: 'cjs', sourcemap: true, sourcemapExcludeSources: true, exports: 'named' },
+    { file: 'dist/index.esm.js', format: 'esm', sourcemap: true, sourcemapExcludeSources: true, exports: 'named' }
   ],
   plugins: [external(), typescript({ tsconfig: './tsconfig.json' }), terser()]
 };

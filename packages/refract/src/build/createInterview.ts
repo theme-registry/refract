@@ -112,7 +112,7 @@ export async function promptCreateAnswers(p: Prompter, given: InterviewGiven = {
   p.write();
 
   const manual = Boolean(given.manual);
-  let brandCount = 2;
+  let brandCount: number;
   let scheme: BrandScheme | undefined;
   let extraColors: string[] = [];
 
