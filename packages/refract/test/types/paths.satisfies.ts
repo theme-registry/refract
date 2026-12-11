@@ -91,3 +91,36 @@ export const badShape = defineTheme({
   // @ts-expect-error — not a RawTheme: a colour can't be a number
   colors: { brand: 5 },
 });
+
+// §43 — subsystem recipe values are checked against the tokens they name; a literal passes.
+export const recipeValues = defineTheme({
+  colors: { brand: { base: "#3366ff", text: "#fff" }, recipes: { solid: { brand: { background: "brand", color: "brand.text", borderColor: "transparent" } } } },
+  typography: { fontSize: { base: 16, variants: { lg: 20 } }, recipes: { body: { lg: { fontSize: "lg" }, base: { fontSize: "base" } } } },
+  layout: { spacing: { base: 16, variants: { lg: 24 } }, sizes: { base: 40 }, recipes: { box: { card: { paddingX: "lg", height: "base", background: "white" } } } },
+  borders: { width: { base: 1 }, recipes: { edge: { lead: { side: "start", width: "base", color: "colors.brand" } } } },
+});
+
+export const badRecipeValues = defineTheme({
+  colors: { brand: "#3366ff", recipes: { solid: {
+    // @ts-expect-error — colors.brand.nope doesn't exist
+    brand: { background: "brand.nope" } } } },
+  typography: { fontSize: { base: 16 }, recipes: { body: {
+    // @ts-expect-error — typography.fontSize.xxl doesn't exist
+    big: { fontSize: "xxl" } } } },
+  layout: { spacing: { base: 16 }, recipes: { box: {
+    // @ts-expect-error — layout.spacing.huge doesn't exist
+    card: { paddingX: "huge" } } } },
+});
+
+// §43 — a token path as a bare string where CSS is expected is a missing ref().
+export const literalPath = defineTheme({
+  colors: { ink: "#222222" },
+  components: { recipes: { b: { x: { css: {
+    // @ts-expect-error — bare string in css is literal CSS
+    color: "colors.ink",
+  } } } } },
+  globals: { elements: { a: {
+    // @ts-expect-error — bare string in a globals element is literal CSS
+    color: "colors.ink",
+  } } },
+});

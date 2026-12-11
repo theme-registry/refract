@@ -211,7 +211,7 @@ export async function promptCreateAnswers(p: Prompter, given: InterviewGiven = {
   const format = (given.format as RawFormat | undefined) ?? await p.select<RawFormat>(
     "Format",
     [
-      { value: "ts", label: "theme.raw.ts", hint: "typed, `satisfies RawTheme`" },
+      { value: "ts", label: "theme.raw.ts", hint: "typed: `defineTheme` checks every token path" },
       { value: "js", label: "theme.raw.js", hint: "plain ESM, no build step" },
       { value: "json", label: "theme.raw.json", hint: "portable, no code at all" },
     ],

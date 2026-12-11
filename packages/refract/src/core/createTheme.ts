@@ -47,6 +47,7 @@ import {
   buildRuleSetFromInterpreted,
   buildComponentRuleSetFromInterpreted,
 } from "./model";
+import { literalPathWarnings } from "./literalPaths";
 import { resolveModelUnits, type UnitsConfig, type UnitResolutionConfig } from "./units";
 import type { RawTheme } from "./rawTheme";
 import { buildUtilities } from "./utilities";
@@ -636,7 +637,7 @@ export function createTheme(
       adapter, derivationRegistry, allowedStates, allowedPseudos, mediaConfig, unitConfig, modeRegistry,
       ...(options.scope !== undefined ? { scope: renderScopeOf(options.scope, options.scopeParent, mediaConfig) } : {}),
     },
-    [...modeIssues.warnings, ...modeShadeWarnings(model), ...deprecationWarnings(raw), ...unknownKeyWarnings(raw), ...unknownColorWarnings(raw)],
+    [...modeIssues.warnings, ...modeShadeWarnings(model), ...deprecationWarnings(raw), ...unknownKeyWarnings(raw), ...unknownColorWarnings(raw), ...literalPathWarnings(raw)],
     (partial, overrideOptions, self) => buildChildTheme(rawTheme, model, partial, options, overrideOptions, self),
   );
 }

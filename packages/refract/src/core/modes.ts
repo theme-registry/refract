@@ -54,7 +54,8 @@ export type RefractWarning = {
     | "REFRACT_W_DEPRECATED"
     | "REFRACT_W_UTILITY_UNKNOWN"
     | "REFRACT_W_UNKNOWN_KEY"
-    | "REFRACT_W_MODE_SHADE";
+    | "REFRACT_W_MODE_SHADE"
+    | "REFRACT_W_LITERAL_PATH";
   /** Where: a token (`colors.fill`), a recipe (`components.recipes.step.root`), `modes`, or a scanned file. */
   readonly path: string;
   readonly message: string;

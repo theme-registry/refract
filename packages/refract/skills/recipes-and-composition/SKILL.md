@@ -127,9 +127,11 @@ Merge rules, per field:
   (which stays a real value like `border: none`).
 
 The emitted class joins with `-` (`primary-sm`). A desugared name that collides with an existing
-sibling throws. Variants are a flat axis — no nesting. A combination (size × tone) is its own named variant with
-everything it needs (`"sm-ghost": { colors: null, css: { padding: "6px 12px", background: "transparent" } }`
-→ `…-primary-sm-ghost`); it doesn't build on the `sm` sibling, so repeat what it shares.
+sibling throws. Variants are a flat axis — no nesting. **Independent axes (size × tone) are modes, not
+variants:** colours react to `tone.*` (`modes: [{ mode: "tone.danger", base: … }]`), the recipe's `states`
+react to `size.*` (`{ mode: "size.sm", css: { … } }`), and one class takes `data-tone` + `data-size` for
+every combination. A pair that needs more gets `{ mode: ["size.sm", "tone.ghost"], css: { … } }`. Don't
+write a `sm-ghost` variant per pair (it repeats what it shares and multiplies classes).
 
 **Naming a variant in a reference** — a dot between every level, like a token path, read relative to
 where it's written: `colors: "solid.primary.sm"`, `variant: "primary.sm"`, `within: "root.sm"`.

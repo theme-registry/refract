@@ -27,6 +27,7 @@ import { createNoopAdapter } from "../core/noopAdapter";
 import { audit } from "../subsystems/colors/audit";
 import type { WcagLevel } from "../subsystems/colors/audit";
 import { darken, rotateHue, parseColor, convertRgbToHex, rgbToOklch } from "../subsystems/colors/utils";
+import { coerceColorInput } from "../subsystems/colors/colorInput";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Tunable constants — the generator's opinions, deliberately in the open.
@@ -246,7 +247,8 @@ export interface ScaffoldResult {
 const round = (n: number, places: number): number => Number(n.toFixed(places));
 
 /** Normalize any accepted colour input to a `#rrggbb` literal, so the written file is uniform. */
-const toHex = (value: string): string => convertRgbToHex(parseColor(value).rgb);
+// §43 — any colour input a theme accepts (oklch(), hsl(), a keyword), not only hex / rgb().
+const toHex = (value: string): string => convertRgbToHex(parseColor(coerceColorInput(value)).rgb);
 
 /** Leading for a size, from the curve above. */
 export const deriveLeading = (sizePx: number): number =>

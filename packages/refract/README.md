@@ -106,9 +106,10 @@ The raw theme is the file you live in. It is one key per **subsystem**, each wit
 properties and an optional nested `recipes` block:
 
 ```ts
-import type { RawTheme } from "@theme-registry/refract/build";
+import { defineTheme } from "@theme-registry/refract";
 
-const raw = {
+// defineTheme checks the shape and every token path in tsc (a typo fails on its line)
+const raw = defineTheme({
   breakpoints: { sm: 576, md: 768, lg: 1024 },
 
   colors:     { /* palettes: hex | { base, text, variants, steps, responsive } + recipes */ },
@@ -116,7 +117,7 @@ const raw = {
   effects:    { /* radius/shadow/transitions/opacity/zIndex/blur/… + recipes */ },
   layout:     { /* spacing/gutters + columns/grids/stacks/container + recipes */ },
   components: { /* composition-only: recipes that reference other subsystems' recipes */ },
-} satisfies RawTheme;
+});
 ```
 
 Property values can be **literals** (`"#4c6ef5"`, `16`), **references** to other tokens
